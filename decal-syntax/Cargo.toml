@@ -1,0 +1,18 @@
+[package]
+name = "decal-syntax"
+description = "Syntax tree and parser for the Decal DSL"
+version = "0.7.1"
+edition = "2024"
+license.workspace = true
+rust-version = "1.90.0"
+repository = "https://github.com/zignis/decal"
+keywords = ["svg", "dsl", "parser", "syntax"]
+categories = ["parser-implementations", "development-tools::procedural-macro-helpers"]
+
+[features]
+extra-traits = ["syn/extra-traits"]
+
+[dependencies]
+proc-macro2 = "1.0.95"
+quote = "1.0.40"
+syn = { version = "2.0.104", features = ["full"] }

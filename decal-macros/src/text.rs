@@ -1,103 +1,33 @@
+use decal_syntax::text::{
+    StyledTextSpan,
+    TextSpanItem,
+    TextSpanStyle,
+    TextSpans,
+};
 use proc_macro::TokenStream;
 use quote::quote;
-use syn::{
-    Expr,
-    Token,
-    braced,
-    parenthesized,
-    parse::{
-        Parse,
-        ParseStream,
-    },
-    parse2,
-    punctuated::Punctuated,
-    token,
-};
-
-struct Style {
-    attr: syn::Ident,
-    #[allow(dead_code)]
-    colon: Token![:],
-    value: Expr,
-}
-
-impl Parse for Style {
-    fn parse(input: ParseStream) -> syn::Result<Self> {
-        Ok(Self {
-            attr: input.parse()?,
-            colon: input.parse()?,
-            value: input.parse()?,
-        })
-    }
-}
-
-struct Item {
-    expr: Expr,
-    style: Option<Vec<Style>>,
-}
-
-impl Parse for Item {
-    fn parse(input: ParseStream) -> syn::Result<Self> {
-        // item with style
-        if input.peek(token::Paren) {
-            let content;
-            parenthesized!(content in input);
-
-            let expr: Expr = content.parse()?;
-            content.parse::<Token![,]>()?;
-
-            let style_expr;
-            braced!(style_expr in content);
-
-            let styles = Punctuated::<Style, Token![,]>::parse_terminated(&style_expr)?
-                .into_iter()
-                .collect();
-
-            return Ok(Self {
-                expr,
-                style: Some(styles),
-            });
-        }
-
-        // normal item
-        Ok(Self {
-            expr: input.parse()?,
-            style: None,
-        })
-    }
-}
-
-struct TextSpans(Punctuated<Item, Token![,]>);
-
-impl Parse for TextSpans {
-    fn parse(input: ParseStream) -> syn::Result<Self> {
-        Ok(Self(Punctuated::parse_terminated(input)?))
-    }
-}
+use syn::parse2;
 
 fn expand(tokens: proc_macro2::TokenStream) -> proc_macro2::TokenStream {
-    let TextSpans(items) = match parse2(tokens.clone()) {
+    let TextSpans { items } = match parse2(tokens) {
         Ok(parsed) => parsed,
         Err(err) => return err.to_compile_error(),
     };
 
     let num_items = items.len();
-    let span_expr = items.into_iter().map(|item| {
-        let expr = item.expr;
-
-        if let Some(styles) = item.style {
+    let span_expr = items.into_iter().map(|item| match item {
+        TextSpanItem::Styled(StyledTextSpan { expr, styles, .. }) => {
             let mut expr = quote! {
                 decal::prelude::TextSpan::from(#expr.into_text_span())
             };
 
-            for Style { attr, value, .. } in styles {
+            for TextSpanStyle { attr, value, .. } in styles {
                 expr = quote! { #expr.#attr(#value) };
             }
 
-            return quote! { text_spans.push(#expr); };
+            quote! { text_spans.push(#expr); }
         }
-
-        quote! { text_spans.extend(#expr.into_text_spans()); }
+        TextSpanItem::Plain(expr) => quote! { text_spans.extend(#expr.into_text_spans()); },
     });
 
     quote! {{
