@@ -1,7 +1,4 @@
-use crate::utils::{
-    get_sample_image,
-    setup_engine,
-};
+use crate::utils::setup_engine;
 use criterion::Criterion;
 use decal::prelude::*;
 use std::hint::black_box;
