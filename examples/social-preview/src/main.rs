@@ -2,7 +2,11 @@ use decal::prelude::*;
 use std::fs;
 
 fn main() {
-    let mut engine = Engine::new(EngineOptions::default());
+    // scene uses generic system `monospace` font
+    let mut engine = Engine::new(EngineOptions {
+        fonts: FontRegistry::new().load_system_fonts(),
+        ..Default::default()
+    });
 
     // https://css-tricks.com/creating-patterns-with-svg-filters/#aa-island-group
     let backdrop = Filter::new(|ctx| {
