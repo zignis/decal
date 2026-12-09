@@ -75,7 +75,7 @@ pub struct EngineOptions {
 /// (and font cache) and share the image cache with the engine it was cloned
 /// from. Fonts appended to a clone are not added to the other engines.
 ///
-/// ```no_run
+/// ```rust,no_run
 /// use decal::prelude::*;
 /// use std::thread;
 ///
