@@ -3,7 +3,6 @@ use crate::{
     layout::{
         BASE_FONT_SIZE,
         BASE_LINE_HEIGHT,
-        DEFAULT_FONT_FAMILY,
         FontRegistry,
         RenderContext,
         Stencil,
@@ -57,6 +56,10 @@ use thiserror::Error;
 use zeno::Point;
 
 const DEFAULT_COLOR: Color = Color::rgb(0, 0, 0);
+/// The ID of the glyphs missing from font.
+const NOTDEF_GLYPH_ID: u16 = 0;
+/// The max number of missing chars to print in a warning.
+const MAX_MISSING_CHARS: usize = 32;
 
 /// Errors that can occur while vectorizing text nodes.
 #[derive(Error, Debug)]
@@ -201,14 +204,14 @@ impl TextMeta {
         W: Write,
     {
         if self.stencil.is_none() {
-            self.render_text(ctx.out, &ctx.scene.fonts, GlyphRenderMode::All)
+            self.render_text(ctx.out, ctx.scene.fonts(), GlyphRenderMode::All)
         } else {
             let Size { width, height } = layout.size;
             let mask = {
                 Mask::build(|out| {
                     self.render_text(
                         out,
-                        &ctx.scene.fonts,
+                        ctx.scene.fonts(),
                         if matches!(self.stencil.scope, StencilScope::VectorGlyphs) {
                             GlyphRenderMode::Vector
                         } else {
@@ -225,7 +228,7 @@ impl TextMeta {
 
             // render bitmaps on top
             if matches!(self.stencil.scope, StencilScope::VectorGlyphs) {
-                self.render_text(ctx.out, &ctx.scene.fonts, GlyphRenderMode::Bitmap)?;
+                self.render_text(ctx.out, ctx.scene.fonts(), GlyphRenderMode::Bitmap)?;
             }
 
             Ok(())
@@ -241,6 +244,11 @@ impl TextMeta {
     /// - `fonts`: The mutable [`FontRegistry`] reference.
     fn init_buffer(&mut self, fonts: &mut FontRegistry) {
         if self.buffer.is_some() {
+            return;
+        }
+
+        // shaping requires a font
+        if !fonts.check_fonts_loaded() {
             return;
         }
 
@@ -311,11 +319,21 @@ impl TextMeta {
 
         let skip_vector = matches!(mode, GlyphRenderMode::Bitmap);
         let skip_bitmap = matches!(mode, GlyphRenderMode::Vector);
+        // chars drawn with the `.notdef` glyph of a font
+        let mut missing = Vec::new();
 
         for run in buffer.layout_runs() {
             let line_y = run.line_y;
 
             for glyph in run.glyphs.iter() {
+                if glyph.glyph_id == NOTDEF_GLYPH_ID {
+                    for c in run.text[glyph.start..glyph.end].chars() {
+                        if !c.is_whitespace() && !missing.contains(&c) {
+                            missing.push(c);
+                        }
+                    }
+                }
+
                 let physical = glyph.physical((0.0, 0.0), 1.0);
                 let glyph_x = physical.x as f32;
                 let glyph_y = physical.y as f32;
@@ -399,6 +417,13 @@ impl TextMeta {
                     }
                 }
             }
+        }
+
+        if !missing.is_empty() {
+            font_registry.warn_once(format!(
+                "no loaded font has glyphs for `{}`",
+                missing.iter().take(MAX_MISSING_CHARS).collect::<String>()
+            ));
         }
 
         Ok(())
@@ -495,10 +520,7 @@ fn typography_to_attrs<'a>(
         line_height: tp.line_height.unwrap_or(BASE_LINE_HEIGHT),
     };
 
-    let alias = tp.family.clone().unwrap_or(fonts.get_default_family());
-    tp.resolved_family = fonts
-        .resolve_family_name(alias.as_str())
-        .unwrap_or(DEFAULT_FONT_FAMILY.to_string());
+    tp.resolved_family = fonts.resolve_text_family(tp.family.as_deref());
 
     let family = match tp.resolved_family.as_str() {
         "sans-serif" => Family::SansSerif,
