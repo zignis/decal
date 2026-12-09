@@ -32,7 +32,11 @@ fn make_badge(label: &str, value: &str, color: u32, icon: Option<&str>) -> Scene
 }
 
 fn main() {
-    let mut engine = Engine::new(EngineOptions::default());
+    // scene uses generic system `monospace` family
+    let mut engine = Engine::new(EngineOptions {
+        fonts: FontRegistry::new().load_system_fonts(),
+        ..Default::default()
+    });
     let mut badges = decal! {
         Column {
             Scene(make_badge("build", "passing", 0x2a7a40, Some(GITHUB_ICON)))
