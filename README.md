@@ -41,6 +41,22 @@ fn main() {
 }
 ```
 
+## Fonts
+
+The engine does not load fonts by default, and text is not rendered until fonts are loaded into its `FontRegistry`.
+
+```rust
+let mut engine = Engine::new(EngineOptions {
+    fonts: FontRegistry::new()
+        .load_font("Inconsolata", include_bytes!("Inconsolata.ttf"))
+        .default_family("Inconsolata")
+        .load_system_fonts(),
+    ..Default::default()
+});
+```
+
+Missing fonts, font families, and glyphs are logged as warnings at runtime.
+
 Explore [examples](https://github.com/zignis/decal/tree/main/examples).
 
 ## License
