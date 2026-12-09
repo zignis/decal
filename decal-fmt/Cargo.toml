@@ -1,0 +1,18 @@
+[package]
+name = "decal-fmt"
+description = "Formatter for Decal scene DSL"
+version = "0.7.1"
+edition = "2024"
+license.workspace = true
+rust-version = "1.90.0"
+repository = "https://github.com/zignis/decal"
+readme = "README.md"
+keywords = ["decal", "formatter", "rustfmt", "macro", "dsl"]
+categories = ["development-tools", "command-line-utilities"]
+
+[[bin]]
+name = "decal-fmt"
+path = "src/main.rs"
+
+[dependencies]
+decal-syntax = { path = "../decal-syntax" }
