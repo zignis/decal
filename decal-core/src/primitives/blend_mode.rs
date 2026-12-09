@@ -7,6 +7,7 @@ use enum_display::EnumDisplay;
 ///
 /// https://drafts.csswg.org/compositing-2
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, EnumDisplay)]
+#[non_exhaustive]
 pub enum BlendMode {
     /// The node is rendered without any blending.
     ///

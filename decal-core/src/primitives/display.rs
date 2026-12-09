@@ -1,5 +1,6 @@
 /// Controls how a node and its children participate in layout.
 #[derive(Debug, Clone, Copy, Default)]
+#[non_exhaustive]
 pub enum Display {
     /// Uses the block layout algorithm.
     #[default]

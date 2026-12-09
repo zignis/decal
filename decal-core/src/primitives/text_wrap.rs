@@ -1,5 +1,6 @@
 /// The text wrap property.
 #[derive(Debug, Clone, Copy)]
+#[non_exhaustive]
 pub enum TextWrap {
     /// Disables wrapping entirely.
     None,

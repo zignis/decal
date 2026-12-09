@@ -31,6 +31,7 @@ use thiserror::Error;
 
 /// The error that may occur during vectorization of a scene.
 #[derive(Debug, Error)]
+#[non_exhaustive]
 pub enum VectorizeError {
     #[error("cannot vectorize an empty scene")]
     EmptyScene,

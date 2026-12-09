@@ -1,5 +1,6 @@
 /// The text alignment property.
 #[derive(Debug, Clone, Copy)]
+#[non_exhaustive]
 pub enum TextAlign {
     /// Align text to the start of the line.
     Left,

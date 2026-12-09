@@ -1,5 +1,6 @@
 /// The text ellipsis behavior.
 #[derive(Debug, Clone, Copy, Default)]
+#[non_exhaustive]
 pub enum Ellipsize {
     /// No ellipsizing.
     #[default]

@@ -1,5 +1,6 @@
 /// Specifies how a node is positioned within its parent layout.
 #[derive(Debug, Copy, Clone, Default)]
+#[non_exhaustive]
 pub enum Position {
     /// Positions the node relative to its computed layout position.
     #[default]

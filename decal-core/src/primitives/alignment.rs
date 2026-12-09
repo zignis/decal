@@ -3,6 +3,7 @@
 /// - For flexbox, this aligns items along the cross axis.
 /// - For grid, this aligns items along the block axis.
 #[derive(Debug, Copy, Clone)]
+#[non_exhaustive]
 pub enum AlignItems {
     /// Items are packed toward the start of the axis.
     Start,
@@ -38,6 +39,7 @@ pub enum AlignItems {
 /// - For flexbox, this aligns content along the cross axis.
 /// - For grid, this aligns content along the block axis.
 #[derive(Debug, Copy, Clone)]
+#[non_exhaustive]
 pub enum AlignContent {
     /// Items are packed toward the start of the axis.
     Start,

@@ -5,6 +5,7 @@ use crate::primitives::{
 
 /// Specifies which glyphs participate in stencil mask generation.
 #[derive(Debug, Copy, Clone, Default)]
+#[non_exhaustive]
 pub enum StencilScope {
     /// Includes only vector glyphs when generating the stencil mask.
     ///
@@ -17,6 +18,7 @@ pub enum StencilScope {
 
 /// Specifies how the stencil mask is derived from glyphs.
 #[derive(Debug, Copy, Clone, Default)]
+#[non_exhaustive]
 pub enum StencilType {
     /// Uses the alpha channel of the glyphs to control stencil opacity.
     ///

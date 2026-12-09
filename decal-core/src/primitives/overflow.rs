@@ -1,5 +1,6 @@
 /// Controls how content that overflows the bounds of a node is handled.
 #[derive(Debug, Clone, Copy, Default)]
+#[non_exhaustive]
 pub enum Overflow {
     /// Overflowing content is visible and may extend outside the node's bounds.
     #[default]

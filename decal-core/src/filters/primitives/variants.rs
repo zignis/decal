@@ -30,6 +30,7 @@ use std::fmt::{
 
 /// The filter primitive wrapper.
 #[derive(Debug, Hash, Eq, PartialEq, Clone)]
+#[non_exhaustive]
 pub enum FilterPrimitive {
     Flood(Flood),
     Image(Image),
