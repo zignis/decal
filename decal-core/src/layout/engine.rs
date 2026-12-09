@@ -58,7 +58,7 @@ const DEFAULT_IMAGE_CACHE_CAP: NonZeroUsize = NonZeroUsize::new(128).expect("128
 /// Configuration options controlling engine-wide behavior.
 #[derive(Debug, SmartDefault)]
 pub struct EngineOptions {
-    /// Font registry used for text layout and rendering.
+    /// Font registry used for text layout and rendering (empty by default).
     pub fonts: FontRegistry,
     /// Maximum number of images retained in the image cache.
     #[default(DEFAULT_IMAGE_CACHE_CAP)]
@@ -67,12 +67,50 @@ pub struct EngineOptions {
 
 /// The rendering engine responsible for preparing scenes and performing
 /// vectorization or rasterization.
+///
+/// # Parallel rendering
+///
+/// This engine renders one scene at a time. To render on multiple threads,
+/// clone this engine on each thread. Each clone has its own copy of the fonts
+/// (and font cache) and share the image cache with the engine it was cloned
+/// from. Fonts appended to a clone are not added to the other engines.
+///
+/// ```no_run
+/// use decal::prelude::*;
+/// use std::thread;
+///
+/// let engine = Engine::new(EngineOptions {
+///     fonts: FontRegistry::new().load_system_fonts(),
+///     ..Default::default()
+/// });
+///
+/// thread::scope(|scope| {
+///     for title in ["alice", "bob", "tom"] {
+///         let mut engine = engine.clone();
+///         scope.spawn(move || {
+///             let mut scene = decal! {
+///                 Text(title)
+///             };
+///             engine.vectorize(&mut scene, &VectorizeOptions::default())
+///         });
+///     }
+/// });
+/// ```
 #[derive(Debug)]
 pub struct Engine {
     /// Shared font registry.
     fonts: Arc<Mutex<FontRegistry>>,
     /// Global image cache.
     image_cache: ImageCache,
+}
+
+impl Clone for Engine {
+    fn clone(&self) -> Self {
+        Self {
+            fonts: Arc::new(Mutex::new(self.fonts.lock().clone())),
+            image_cache: self.image_cache.clone(),
+        }
+    }
 }
 
 impl Engine {
@@ -343,5 +381,36 @@ impl Engine {
         scene.set_fonts(self.fonts.clone());
         scene.compute_layout();
         scene
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn can_be_sent_between_threads() {
+        fn assert_send_sync<T>()
+        where
+            T: Send + Sync,
+        {
+        }
+
+        assert_send_sync::<Engine>();
+        assert_send_sync::<FontRegistry>();
+    }
+
+    #[test]
+    fn clones_have_local_fonts_and_shared_images() {
+        let engine = Engine::new(EngineOptions::default());
+        let mut clone = engine.clone();
+        clone.append_font(
+            "code",
+            include_bytes!("../../tests/fixtures/Inconsolata.ttf"),
+        );
+
+        assert!(!Arc::ptr_eq(&engine.fonts, &clone.fonts));
+        assert!(engine.fonts.lock().system.db().is_empty());
+        assert!(Arc::ptr_eq(&engine.image_cache, &clone.image_cache));
     }
 }
