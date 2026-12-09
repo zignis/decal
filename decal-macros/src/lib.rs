@@ -1,13 +1,11 @@
 extern crate proc_macro;
-mod ast;
+mod codegen;
 mod ident_gen;
 mod text;
 
 use crate::text::text_impl;
-use ast::{
-    child::Tokenize,
-    tree::SceneTree,
-};
+use codegen::Tokenize;
+use decal_syntax::SceneTree;
 use ident_gen::IdentGen;
 use proc_macro::TokenStream;
 use syn::parse_macro_input;
