@@ -75,7 +75,8 @@ pub enum RasterizeError {
 /// management.
 #[derive(Debug)]
 pub struct Scene {
-    pub(crate) fonts: Arc<Mutex<FontRegistry>>,
+    /// The font registry of the engine rendering the scene.
+    fonts: Option<Arc<Mutex<FontRegistry>>>,
     pub(crate) resources: Mutex<Resources>,
     pub(crate) image_refs: HashSet<String>,
     nodes: Vec<Node>,
@@ -105,7 +106,7 @@ impl Scene {
         }
 
         Self {
-            fonts: Arc::new(Mutex::new(FontRegistry::new())),
+            fonts: None,
             resources: Mutex::new(resources),
             nodes: vec![root],
             image_refs,
@@ -115,7 +116,7 @@ impl Scene {
     #[cfg(test)]
     pub(crate) fn empty() -> Self {
         Self {
-            fonts: Arc::new(Mutex::new(FontRegistry::new())),
+            fonts: None,
             resources: Mutex::new(Resources::default()),
             nodes: Vec::new(),
             image_refs: HashSet::new(),
@@ -412,7 +413,18 @@ impl Scene {
     /// # Arguments
     /// - `fonts`: The next font registry.
     pub(crate) fn set_fonts(&mut self, fonts: Arc<Mutex<FontRegistry>>) {
-        self.fonts = fonts;
+        self.fonts = Some(fonts);
+    }
+
+    /// Returns the inner font registry.
+    ///
+    /// # Panics
+    ///
+    /// If font registry is not set by the engine.
+    pub(crate) fn fonts(&self) -> &Arc<Mutex<FontRegistry>> {
+        self.fonts
+            .as_ref()
+            .expect("font registry not set by the engine")
     }
 
     /// Panics if the node with the given `id` is atomic (cannot have children).
@@ -643,14 +655,21 @@ impl LayoutPartialTree for Scene {
                 }
                 #[cfg(feature = "grid")]
                 NodeKind::Grid => compute_grid_layout(tree, node_id, inputs),
-                NodeKind::Text(ref mut meta) => compute_leaf_layout(
-                    inputs,
-                    &node.layout,
-                    |_val, _basis| 0.0,
-                    |known_dimensions, available_space| {
-                        meta.measure(known_dimensions, available_space, tree.fonts.clone())
-                    },
-                ),
+                NodeKind::Text(ref mut meta) => {
+                    let fonts = tree
+                        .fonts
+                        .as_ref()
+                        .expect("font registry not set by engine");
+
+                    compute_leaf_layout(
+                        inputs,
+                        &node.layout,
+                        |_val, _basis| 0.0,
+                        |known_dimensions, available_space| {
+                            meta.measure(known_dimensions, available_space, fonts.clone())
+                        },
+                    )
+                }
                 NodeKind::Image(ref mut meta) => compute_leaf_layout(
                     inputs,
                     &node.layout,
@@ -788,5 +807,28 @@ impl PrintTree for Scene {
 
     fn get_final_layout(&self, node_id: taffy::NodeId) -> taffy::Layout {
         self.node_from_id(node_id).final_layout
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::paint::Appearance;
+
+    fn block() -> Node {
+        Node::new(
+            NodeKind::Block,
+            taffy::Style::default(),
+            Appearance::default(),
+            None,
+            Vec::new(),
+        )
+    }
+
+    #[test]
+    fn scenes_do_not_create_font_registries() {
+        let mut scene = Scene::new(block());
+        scene.append_scene(scene.root_id(), Scene::new(block()));
+        assert!(scene.fonts.is_none());
     }
 }
