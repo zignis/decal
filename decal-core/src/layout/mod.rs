@@ -1,5 +1,6 @@
 mod context;
 mod engine;
+#[cfg(any(target_arch = "wasm32", feature = "fetch", feature = "fetch-async"))]
 mod fetch;
 mod font;
 mod glyph_path;
@@ -23,6 +24,7 @@ pub use stencil::*;
 pub use text::*;
 
 pub(crate) use context::*;
+#[cfg(any(target_arch = "wasm32", feature = "fetch", feature = "fetch-async"))]
 pub(crate) use fetch::*;
 pub(crate) use glyph_path::*;
 pub(crate) use typography::*;

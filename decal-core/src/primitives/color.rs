@@ -150,6 +150,7 @@ impl From<String> for Color {
     }
 }
 
+#[cfg(feature = "helpers")]
 pub(super) mod helpers {
     use super::Color;
 
@@ -240,10 +241,7 @@ pub(super) mod helpers {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        helpers::*,
-        *,
-    };
+    use super::*;
 
     #[test]
     fn rgb_constructor() {
@@ -315,7 +313,13 @@ mod tests {
         assert_eq!(Color::from(([1, 2, 3], 0.5)), Color::rgba(1, 2, 3, 0.5));
     }
 
-    // helpers
+    #[cfg(feature = "helpers")]
+    mod with_helpers {
+        use super::*;
+        use crate::primitives::{
+            rgb,
+            rgba,
+        };
 
     #[test]
     fn from_hex_helper() {

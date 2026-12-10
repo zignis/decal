@@ -244,6 +244,7 @@ impl_into_unit_length!(u8, u16, u32, u64, usize, i8, i16, i32, i64, isize, f32, 
 
 //
 
+#[cfg(feature = "helpers")]
 pub(super) mod helpers {
     use super::Length;
 
@@ -330,10 +331,7 @@ pub(super) mod helpers {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        helpers::*,
-        *,
-    };
+    use super::*;
 
     type Len = Length<true, true>;
     type LenNoAutoNoPct = Length<false, false>;
@@ -441,7 +439,15 @@ mod tests {
         assert_eq!(Len::from(2.5_f32), Len::units(2.5));
     }
 
-    // helpers
+    #[cfg(feature = "helpers")]
+    mod with_helpers {
+        use super::*;
+        use crate::primitives::{
+            auto,
+            pct,
+            units,
+            zero,
+        };
 
     #[test]
     fn from_zero_helper() {

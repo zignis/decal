@@ -66,4 +66,4 @@ criterion = { version = "0.8.2", features = ["html_reports"] }
 name = "decal_bench"
 path = "benches/main.rs"
 harness = false
-required-features = ["fetch-async"]
+required-features = ["fetch-async", "helpers"]

@@ -36,6 +36,10 @@ use usvg::{
 #[derive(Clone)]
 pub(crate) enum CachedImage {
     Resolved(Box<ImageKind>),
+    #[cfg_attr(
+        not(any(target_arch = "wasm32", feature = "fetch", feature = "fetch-async")),
+        allow(dead_code)
+    )]
     DeferredSvg(Arc<Vec<u8>>),
 }
 
@@ -355,6 +359,7 @@ impl Engine {
 
     /// Returns `true` if the image referenced by `href` must be freshly
     /// fetched.
+    #[cfg(any(target_arch = "wasm32", feature = "fetch", feature = "fetch-async"))]
     fn must_refetch_image(href: &str, opts: &ImageOptions<'_>) -> bool {
         opts.disable_caching
             || opts.cache_ignore_list.iter().any(|item| item == href)
