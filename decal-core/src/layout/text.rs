@@ -194,7 +194,11 @@ impl TextMeta {
             });
         let height = total_lines as f32 * buffer.metrics().line_height;
 
-        Size { width, height }
+        // round up so the text fits in the width it was measured at
+        Size {
+            width: width.ceil(),
+            height,
+        }
     }
 
     /// Renders the text node.
