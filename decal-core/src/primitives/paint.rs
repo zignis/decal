@@ -390,6 +390,41 @@ impl From<ImagePaint> for Paint {
     }
 }
 
+impl From<Color> for Option<Paint> {
+    #[inline]
+    fn from(value: Color) -> Self {
+        Some(value.into())
+    }
+}
+
+impl From<LinearGradient> for Option<Paint> {
+    #[inline]
+    fn from(value: LinearGradient) -> Self {
+        Some(value.into())
+    }
+}
+
+impl From<RadialGradient> for Option<Paint> {
+    #[inline]
+    fn from(value: RadialGradient) -> Self {
+        Some(value.into())
+    }
+}
+
+impl From<Pattern> for Option<Paint> {
+    #[inline]
+    fn from(value: Pattern) -> Self {
+        Some(value.into())
+    }
+}
+
+impl From<ImagePaint> for Option<Paint> {
+    #[inline]
+    fn from(value: ImagePaint) -> Self {
+        Some(value.into())
+    }
+}
+
 /// The paint layer with blending and opacity.
 #[derive(Debug, Clone, SmartDefault)]
 pub struct PaintLayer {
@@ -590,6 +625,15 @@ mod tests {
     #[test]
     fn renders_none() {
         assert_eq!(Paint::none().to_string(), "none");
+    }
+
+    #[test]
+    fn converts_into_optional_paint() {
+        let paint: Option<Paint> = Color::rgb(255, 0, 0).into();
+        assert_eq!(
+            paint.map(|p| p.to_string()).as_deref(),
+            Some("rgb(255,0,0)")
+        );
     }
 
     #[test]
