@@ -58,8 +58,14 @@ use usvg::{
 const ROOT_ID: usize = 0;
 const INLINE_FRAG_CASCADE: usize = 16;
 
+// rough avg len of a node
+const NODE_LEN: usize = 128;
+// rough avg len of a glyph outline of a byte of text
+const TEXT_BYTE_LEN: usize = 512;
+
 /// The error that may occur during rasterization of a scene.
 #[derive(Debug, Error)]
+#[non_exhaustive]
 pub enum RasterizeError {
     #[error("failed to vectorize")]
     Vectorize(#[from] VectorizeError),
@@ -325,9 +331,20 @@ impl Scene {
         &self,
         options: &VectorizeOptions,
     ) -> Result<(String, Size<f32>), VectorizeError> {
-        let mut out = String::new();
+        let mut out = String::with_capacity(self.estimate_svg_len());
         self.stream_vector(&mut out, options)
-            .map(|scene_size| (out, scene_size))
+            .map(|size| (out, size))
+    }
+
+    /// Estimates the rough length of the SVG output of this scene.
+    fn estimate_svg_len(&self) -> usize {
+        self.nodes
+            .iter()
+            .map(|node| match &node.kind {
+                NodeKind::Text(meta) => NODE_LEN + meta.text_len() * TEXT_BYTE_LEN,
+                _ => NODE_LEN,
+            })
+            .sum()
     }
 
     /// Rasterizes the scene into a [`Pixmap`].
