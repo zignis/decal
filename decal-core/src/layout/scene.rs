@@ -356,6 +356,7 @@ impl Scene {
     ///
     /// # Arguments
     /// - `image_cache`: Shared image cache.
+    /// - `failed`: The `href`s of images that failed to load during preloading.
     /// - `options`: The [`RasterizeOptions`] value.
     ///
     /// # Returns
@@ -366,6 +367,7 @@ impl Scene {
     pub(crate) fn rasterize(
         &self,
         image_cache: &ImageCache,
+        failed: &HashSet<String>,
         options: &RasterizeOptions,
     ) -> Result<(Pixmap, Size<f32>), RasterizeError> {
         let tf = options.root_transform;
@@ -375,7 +377,7 @@ impl Scene {
             image_rendering: options.image_rendering,
             image_href_resolver: ImageHrefResolver {
                 resolve_string: Box::new(move |href: &str, usvg_opts: &usvg::Options| {
-                    fetch_image_cached(image_cache, href, &options.image, usvg_opts)
+                    fetch_image_cached(image_cache, failed, href, &options.image, usvg_opts)
                 }),
                 ..Default::default()
             },
@@ -504,6 +506,7 @@ impl Scene {
 ///
 /// # Arguments
 /// - `image_cache`: The shared image cache.
+/// - `failed`: The `href`s of images that failed to load during preloading.
 /// - `href`: The image reference.
 /// - `opts`: The [`ImageOptions`] value.
 /// - `usvg_opts`: The [`Options`] value.
@@ -515,12 +518,18 @@ impl Scene {
 /// [`Options`]: usvg::Options
 fn fetch_image_cached(
     image_cache: &ImageCache,
+    failed: &HashSet<String>,
     href: &str,
     opts: &ImageOptions,
     usvg_opts: &usvg::Options,
 ) -> Option<ImageKind> {
     if let Some(image) = image_cache.lock().get(href) {
         return image.clone().into_image_kind(usvg_opts);
+    }
+
+    // skip images that already failed in this render
+    if failed.contains(href) {
+        return None;
     }
 
     let image = if let Some(resolve) = &opts.href_string_resolver {
