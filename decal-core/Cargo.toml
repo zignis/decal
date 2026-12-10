@@ -12,6 +12,9 @@ exclude = ["/examples"]
 readme = "../README.md"
 autobenches = false
 
+[package.metadata.docs.rs]
+all-features = true
+
 [features]
 default = ["helpers", "fetch"]
 helpers = []
