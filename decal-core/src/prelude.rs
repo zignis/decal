@@ -1,3 +1,5 @@
+//! Re-exports of the commonly used constructs.
+
 pub use crate::{
     attributes::*,
     builders::*,

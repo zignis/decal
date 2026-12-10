@@ -1,3 +1,5 @@
+//! Filters and filter primitives applied to nodes.
+
 mod context;
 mod filter;
 mod presets;

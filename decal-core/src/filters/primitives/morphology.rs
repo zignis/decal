@@ -25,9 +25,11 @@ use std::fmt::{
 /// The morphology operator for [`Morphology`] filter primitive.
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, EnumDisplay)]
 pub enum MorphologyOperator {
+    /// Thins the input image.
     #[display("erode")]
     #[default]
     Erode,
+    /// Fattens the input image.
     #[display("dilate")]
     Dilate,
 }

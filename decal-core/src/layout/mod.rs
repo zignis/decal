@@ -1,3 +1,5 @@
+//! Layout and rendering.
+
 mod context;
 mod engine;
 #[cfg(any(target_arch = "wasm32", feature = "fetch", feature = "fetch-async"))]

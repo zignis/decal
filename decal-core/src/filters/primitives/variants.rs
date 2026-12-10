@@ -32,22 +32,39 @@ use std::fmt::{
 #[derive(Debug, Hash, Eq, PartialEq, Clone)]
 #[non_exhaustive]
 pub enum FilterPrimitive {
+    /// The [`Flood`] filter primitive.
     Flood(Flood),
+    /// The [`Image`] filter primitive.
     Image(Image),
+    /// The [`GaussianBlur`] filter primitive.
     GaussianBlur(GaussianBlur),
+    /// The [`Turbulence`] filter primitive.
     Turbulence(Turbulence),
+    /// The [`ColorMatrix`] filter primitive.
     ColorMatrix(ColorMatrix),
+    /// The [`ComponentTransfer`] filter primitive.
     ComponentTransfer(ComponentTransfer),
+    /// The [`DisplacementMap`] filter primitive.
     DisplacementMap(DisplacementMap),
+    /// The [`Composite`] filter primitive.
     Composite(Composite),
+    /// The [`Blend`] filter primitive.
     Blend(Blend),
+    /// The [`Merge`] filter primitive.
     Merge(Merge),
+    /// The [`SpecularLighting`] filter primitive.
     SpecularLighting(SpecularLighting),
+    /// The [`DiffuseLighting`] filter primitive.
     DiffuseLighting(DiffuseLighting),
+    /// The [`ConvolveMatrix`] filter primitive.
     ConvolveMatrix(ConvolveMatrix),
+    /// The [`DropShadow`] filter primitive.
     DropShadow(DropShadow),
+    /// The [`Morphology`] filter primitive.
     Morphology(Morphology),
+    /// The [`Offset`] filter primitive.
     Offset(Offset),
+    /// The [`Tile`] filter primitive.
     Tile(Tile),
 }
 

@@ -1,3 +1,5 @@
+//! Node builders.
+
 mod block;
 mod column;
 mod flex;

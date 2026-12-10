@@ -68,8 +68,10 @@ const MAX_MISSING_CHARS: usize = 32;
 #[derive(Error, Debug)]
 #[non_exhaustive]
 pub enum TextVectorizeError {
+    /// Writing to the output buffer failed.
     #[error("failed to write to the output stream")]
     Write(#[from] std::fmt::Error),
+    /// Encoding an emoji bitmap as PNG failed.
     #[error("failed to encode emoji image")]
     EncodeEmoji(#[from] EncodingError),
 }

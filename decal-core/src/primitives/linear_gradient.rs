@@ -210,6 +210,13 @@ impl LinearGradient {
         self
     }
 
+    /// Sets the x coordinate of the start point of gradient.
+    ///
+    /// # Arguments
+    /// - `value`: The x coordinate value.
+    ///
+    /// # Returns
+    /// - [`Self`]
     pub fn x1<T>(mut self, value: T) -> Self
     where
         T: IntoOptionalLength<false, true>,
@@ -218,6 +225,13 @@ impl LinearGradient {
         self
     }
 
+    /// Sets the y coordinate of the start point of gradient.
+    ///
+    /// # Arguments
+    /// - `value`: The y coordinate value.
+    ///
+    /// # Returns
+    /// - [`Self`]
     pub fn y1<T>(mut self, value: T) -> Self
     where
         T: IntoOptionalLength<false, true>,
@@ -226,6 +240,13 @@ impl LinearGradient {
         self
     }
 
+    /// Sets the x coordinate of the end point of gradient.
+    ///
+    /// # Arguments
+    /// - `value`: The x coordinate value.
+    ///
+    /// # Returns
+    /// - [`Self`]
     pub fn x2<T>(mut self, value: T) -> Self
     where
         T: IntoOptionalLength<false, true>,
@@ -236,6 +257,13 @@ impl LinearGradient {
         self
     }
 
+    /// Sets the y coordinate of the end point of gradient.
+    ///
+    /// # Arguments
+    /// - `value`: The y coordinate value.
+    ///
+    /// # Returns
+    /// - [`Self`]
     pub fn y2<T>(mut self, value: T) -> Self
     where
         T: IntoOptionalLength<false, true>,
@@ -244,6 +272,13 @@ impl LinearGradient {
         self
     }
 
+    /// Sets how the gradient is extended beyond its bounds.
+    ///
+    /// # Arguments
+    /// - `value`: The [`SpreadMethod`] value.
+    ///
+    /// # Returns
+    /// - [`Self`]
     pub fn spread_method<T>(mut self, value: T) -> Self
     where
         T: Into<Option<SpreadMethod>>,

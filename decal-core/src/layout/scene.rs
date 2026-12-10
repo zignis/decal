@@ -67,12 +67,16 @@ const TEXT_BYTE_LEN: usize = 512;
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum RasterizeError {
+    /// Vectorizing the scene failed.
     #[error("failed to vectorize")]
     Vectorize(#[from] VectorizeError),
+    /// Writing to the output buffer failed.
     #[error("failed to write to the output stream")]
     Write(#[from] std::fmt::Error),
+    /// Parsing the SVG failed.
     #[error("failed to parse svg")]
     Parse(#[from] usvg::Error),
+    /// The pixmap could not be created for the scene.
     #[error("failed to allocate pixmap")]
     PixmapAlloc,
 }

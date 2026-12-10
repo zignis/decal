@@ -1,3 +1,5 @@
+//! Primitive types.
+
 mod alignment;
 mod blend_mode;
 mod clip_path;

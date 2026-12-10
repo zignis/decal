@@ -1,3 +1,5 @@
+//! Styling and layout traits for nodes.
+
 mod aspect_ratio;
 mod background;
 mod blendable;

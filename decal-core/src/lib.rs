@@ -67,7 +67,7 @@
 //! Checkout the project repository for more details: https://github.com/zignis/decal
 
 #![forbid(unsafe_code)]
-#[warn(missing_docs)]
+#![warn(missing_docs)]
 //
 // Private
 mod macros;

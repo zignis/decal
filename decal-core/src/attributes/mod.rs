@@ -1,3 +1,5 @@
+//! Value types and conversion traits for node attrs.
+
 mod border;
 mod corner_radius;
 mod dimensions;

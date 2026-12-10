@@ -245,6 +245,7 @@ impl Blendable for Text {}
 
 //
 
+/// A run of text with its own typography.
 #[derive(Debug, Clone)]
 pub struct TextSpan {
     pub(crate) content: String,
