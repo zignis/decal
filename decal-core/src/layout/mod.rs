@@ -24,6 +24,13 @@ pub use options::*;
 pub use scene::*;
 pub use stencil::*;
 pub use text::*;
+pub use tiny_skia::Pixmap;
+pub use usvg::{
+    ImageKind,
+    ImageRendering,
+    ShapeRendering,
+    TextRendering,
+};
 
 pub(crate) use context::*;
 #[cfg(any(target_arch = "wasm32", feature = "fetch", feature = "fetch-async"))]
