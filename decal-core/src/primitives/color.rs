@@ -321,15 +321,16 @@ mod tests {
             rgba,
         };
 
-    #[test]
-    fn from_hex_helper() {
-        assert_eq!(rgb(0x0a0b0c), Color::rgb(10, 11, 12));
-        assert_eq!(rgba(0x0a0b0c80), Color::rgba(10, 11, 12, 0.5));
-    }
+        #[test]
+        fn from_hex_helper() {
+            assert_eq!(rgb(0x0a0b0c), Color::rgb(10, 11, 12));
+            assert_eq!(rgba(0x0a0b0c80), Color::rgba(10, 11, 12, 0.5));
+        }
 
-    #[test]
-    fn from_tuple_helper() {
-        assert_eq!(rgb((1, 2, 3)), Color::rgb(1, 2, 3));
-        assert_eq!(rgba((1, 2, 3, 0.5)), Color::rgba(1, 2, 3, 0.5));
+        #[test]
+        fn from_tuple_helper() {
+            assert_eq!(rgb((1, 2, 3)), Color::rgb(1, 2, 3));
+            assert_eq!(rgba((1, 2, 3, 0.5)), Color::rgba(1, 2, 3, 0.5));
+        }
     }
 }
