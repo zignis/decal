@@ -26,7 +26,7 @@ use swash::{
     tag_from_bytes,
 };
 
-pub(crate) const DEFAULT_FONT_FAMILY: &str = "sans-serif";
+const DEFAULT_FONT_FAMILY: &str = "sans-serif";
 pub(crate) const BASE_FONT_SIZE: f32 = 16.0;
 pub(crate) const BASE_LINE_HEIGHT: f32 = 22.0;
 
@@ -59,9 +59,9 @@ pub struct FontRegistry {
     #[default(empty_font_system())]
     pub(crate) system: FontSystem,
     /// The mapping from user-defined aliases to loaded font IDs.
-    pub(crate) aliases: HashMap<String, Vec<ID>>,
+    aliases: HashMap<String, Vec<ID>>,
     /// The cache mapping aliases to resolved family names.
-    pub(crate) alias_cache: HashMap<String, String>,
+    alias_cache: HashMap<String, String>,
     /// The [`SwashCache`] used for rendering glyphs.
     #[default(SwashCache::new())]
     pub(crate) swash_cache: SwashCache,
@@ -71,7 +71,7 @@ pub struct FontRegistry {
     weight_matches: HashMap<(String, u16), u16>,
     /// The default font family.
     #[default(DEFAULT_FONT_FAMILY)]
-    pub(crate) default_family: &'static str,
+    default_family: &'static str,
     /// Whether the system fonts are loaded.
     #[cfg(not(target_arch = "wasm32"))]
     system_fonts_loaded: bool,
@@ -259,7 +259,7 @@ impl FontRegistry {
     /// # Returns
     /// - `Some(String)` containing the resolved family name.
     /// - `None` if the alias cannot be resolved.
-    pub(crate) fn resolve_family_name(&mut self, alias: &str) -> Option<String> {
+    fn resolve_family_name(&mut self, alias: &str) -> Option<String> {
         let alias = alias.trim();
         let lower = alias.to_ascii_lowercase();
 

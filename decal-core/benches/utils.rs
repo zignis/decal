@@ -4,7 +4,7 @@ use base64::{
 };
 use decal::prelude::*;
 
-pub fn setup_engine() -> Engine {
+pub(crate) fn setup_engine() -> Engine {
     let fonts = FontRegistry::new()
         .load_font(
             "Texturina",
@@ -27,7 +27,7 @@ pub fn setup_engine() -> Engine {
     Engine::new(EngineOptions::default().fonts(fonts))
 }
 
-pub fn get_sample_image() -> ImageSource {
+pub(crate) fn get_sample_image() -> ImageSource {
     let bytes = include_bytes!("../tests/fixtures/4_dice.png");
     ImageSource::href(format!(
         "data:image/png;base64,{}",

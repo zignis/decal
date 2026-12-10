@@ -34,7 +34,7 @@ impl FilterInput {
     }
 
     /// Creates a filter input referencing the output of another primitive.
-    pub(crate) const fn reference(iri: Iri) -> Self {
+    const fn reference(iri: Iri) -> Self {
         Self(FilterInputInner::Reference(iri))
     }
 }

@@ -3,7 +3,7 @@ use criterion::Criterion;
 use decal::prelude::*;
 use std::hint::black_box;
 
-pub fn bench(c: &mut Criterion) {
+pub(crate) fn bench(c: &mut Criterion) {
     let mut engine = setup_engine();
 
     let mut scene = decal! {

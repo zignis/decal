@@ -232,7 +232,7 @@ impl Scene {
 
     /// Prints the scene graph in a tree format.
     #[allow(dead_code)]
-    pub(crate) fn print_tree(&self) {
+    fn print_tree(&self) {
         print_tree(self, taffy::NodeId::from(ROOT_ID));
     }
 
@@ -465,7 +465,7 @@ impl Scene {
     }
 
     /// Emits a node and its subtree into the render context.
-    pub(crate) fn emit_node<T>(
+    fn emit_node<T>(
         &self,
         ctx: &mut RenderContext<T>,
         node_id: Option<taffy::NodeId>,

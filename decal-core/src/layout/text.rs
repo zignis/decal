@@ -76,7 +76,7 @@ pub enum TextVectorizeError {
 
 /// Controls which kind of glyphs are rendered during text vectorization.
 #[derive(Debug, Default)]
-pub(crate) enum GlyphRenderMode {
+enum GlyphRenderMode {
     /// Render both vector and bitmap glyphs.
     #[default]
     All,

@@ -40,7 +40,7 @@ fn card() -> Scene {
 
 // build a new scene for every render
 
-pub fn bench(c: &mut Criterion) {
+pub(crate) fn bench(c: &mut Criterion) {
     let mut engine = setup_engine();
     let mut group = c.benchmark_group("standalone_scene");
 

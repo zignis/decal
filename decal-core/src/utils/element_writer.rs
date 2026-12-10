@@ -23,7 +23,7 @@ pub(crate) struct Initialized;
 pub(crate) struct Opened;
 
 mod private {
-    pub trait WriterState {}
+    pub(crate) trait WriterState {}
 }
 
 impl private::WriterState for Initialized {}

@@ -7,7 +7,7 @@ use enum_display::EnumDisplay;
 ///
 /// https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/mask-type
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, EnumDisplay)]
-pub enum MaskType {
+pub(crate) enum MaskType {
     /// Uses the luminance of the mask content to determine masking.
     #[default]
     #[display("luminance")]

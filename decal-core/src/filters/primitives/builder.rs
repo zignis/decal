@@ -20,7 +20,7 @@ pub struct PrimitiveBuilder<'a, T>
 where
     T: Into<FilterPrimitive> + HasFilterRegion,
 {
-    pub(crate) ctx: &'a FilterContext,
+    ctx: &'a FilterContext,
     pub(crate) inner: T,
 }
 

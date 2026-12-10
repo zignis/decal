@@ -37,8 +37,8 @@ impl Display for ImageSource {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct ImageMeta {
     pub(crate) source: ImageSource,
-    pub(crate) width: f32,
-    pub(crate) height: f32,
+    width: f32,
+    height: f32,
     pub(crate) cross_origin: Option<CrossOrigin>,
 }
 

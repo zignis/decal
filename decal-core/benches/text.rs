@@ -6,7 +6,7 @@ use std::{
     time::Duration,
 };
 
-pub fn bench(c: &mut Criterion) {
+pub(crate) fn bench(c: &mut Criterion) {
     let mut engine = setup_engine();
 
     let mut group = c.benchmark_group("text");
