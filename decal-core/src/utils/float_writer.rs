@@ -46,6 +46,29 @@ where
         let mut buf = Buffer::new();
         self.out_mut().write_str(buf.format_finite(value))
     }
+
+    /// Writes a whole number of `1 / FLOAT_SCALE` units (see [`to_units`]).
+    ///
+    /// # Arguments
+    /// - `units`: The number of units.
+    fn write_units(&mut self, units: i64) -> std::fmt::Result
+    where
+        T: Write,
+    {
+        self.write_float(units as f32 / Self::FLOAT_SCALE)
+    }
+}
+
+/// Converts `value` to the nearest whole number of units of the default float
+/// precision (`1 / 1e4`).
+///
+/// # Arguments
+/// - `value`: The value to convert.
+///
+/// # Returns
+/// - The number of units.
+pub(crate) fn to_units(value: f32) -> i64 {
+    (f64::from(value) * 10_000.0).round() as i64
 }
 
 impl<T> FloatWriter<T> for T
@@ -95,6 +118,15 @@ mod tests {
     #[test]
     fn tiny_value_rounds_to_zero() {
         assert_eq!(str_sink(|x| x.write_float(1e-5)), "0");
+    }
+
+    #[test]
+    fn writes_units() {
+        assert_eq!(str_sink(|x| x.write_units(0)), "0");
+        assert_eq!(str_sink(|x| x.write_units(12_500)), "1.25");
+        assert_eq!(str_sink(|x| x.write_units(-5)), "-0.0005");
+        assert_eq!(to_units(1.2345678), 12_346);
+        assert_eq!(to_units(-0.00004), 0);
     }
 
     #[test]
