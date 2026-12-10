@@ -3,10 +3,8 @@ use std::fs;
 
 fn main() {
     // scene uses generic system `monospace` font
-    let mut engine = Engine::new(EngineOptions {
-        fonts: FontRegistry::new().load_system_fonts(),
-        ..Default::default()
-    });
+    let mut engine =
+        Engine::new(EngineOptions::default().fonts(FontRegistry::new().load_system_fonts()));
 
     // https://css-tricks.com/creating-patterns-with-svg-filters/#aa-island-group
     let backdrop = Filter::new(|ctx| {

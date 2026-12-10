@@ -57,12 +57,27 @@ const DEFAULT_IMAGE_CACHE_CAP: NonZeroUsize = NonZeroUsize::new(128).expect("128
 
 /// Configuration options controlling engine-wide behavior.
 #[derive(Debug, SmartDefault)]
+#[non_exhaustive]
 pub struct EngineOptions {
     /// Font registry used for text layout and rendering (empty by default).
     pub fonts: FontRegistry,
     /// Maximum number of images retained in the image cache.
     #[default(DEFAULT_IMAGE_CACHE_CAP)]
     pub image_cache_capacity: NonZeroUsize,
+}
+
+impl EngineOptions {
+    /// Sets [`EngineOptions::fonts`].
+    pub fn fonts(mut self, value: FontRegistry) -> Self {
+        self.fonts = value;
+        self
+    }
+
+    /// Sets [`EngineOptions::image_cache_capacity`].
+    pub fn image_cache_capacity(mut self, value: NonZeroUsize) -> Self {
+        self.image_cache_capacity = value;
+        self
+    }
 }
 
 /// The rendering engine responsible for preparing scenes and performing
@@ -79,10 +94,8 @@ pub struct EngineOptions {
 /// use decal::prelude::*;
 /// use std::thread;
 ///
-/// let engine = Engine::new(EngineOptions {
-///     fonts: FontRegistry::new().load_system_fonts(),
-///     ..Default::default()
-/// });
+/// let fonts = FontRegistry::new().load_system_fonts();
+/// let engine = Engine::new(EngineOptions::default().fonts(fonts));
 ///
 /// thread::scope(|scope| {
 ///     for title in ["alice", "bob", "tom"] {

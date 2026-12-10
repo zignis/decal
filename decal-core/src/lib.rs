@@ -53,13 +53,11 @@
 //! use decal::prelude::*;
 //! use std::fs;
 //!
-//! let engine = Engine::new(EngineOptions {
-//!     fonts: FontRegistry::new()
-//!         .load_font("Inconsolata", fs::read("Inconsolata.ttf").unwrap())
-//!         .default_family("Inconsolata")
-//!         .load_system_fonts(),
-//!     ..Default::default()
-//! });
+//! let fonts = FontRegistry::new()
+//!     .load_font("Inconsolata", fs::read("Inconsolata.ttf").unwrap())
+//!     .default_family("Inconsolata")
+//!     .load_system_fonts();
+//! let engine = Engine::new(EngineOptions::default().fonts(fonts));
 //! ```
 //!
 //! Missing fonts, font families, and glyphs are logged as warnings.

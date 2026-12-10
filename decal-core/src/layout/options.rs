@@ -15,6 +15,7 @@ use usvg::{
 
 /// Controls how width and height attributes are emitted on the `<svg>` element.
 #[derive(Debug, Clone, Default)]
+#[non_exhaustive]
 pub enum SvgDimensions {
     /// Omit explicit `width` and `height` attributes. The SVG will rely solely
     /// on its `viewBox`.
@@ -34,11 +35,26 @@ pub enum SvgDimensions {
 
 /// Options controlling scene vectorization output.
 #[derive(Debug, Clone, Default)]
+#[non_exhaustive]
 pub struct VectorizeOptions {
     /// Controls how `width` and `height` are emitted on the `<svg>` element.
     pub svg_dimensions: SvgDimensions,
     /// Omits the `xmlns` attribute when set to `true`.
     pub omit_svg_xmlns: bool,
+}
+
+impl VectorizeOptions {
+    /// Sets [`VectorizeOptions::svg_dimensions`].
+    pub fn svg_dimensions(mut self, value: SvgDimensions) -> Self {
+        self.svg_dimensions = value;
+        self
+    }
+
+    /// Sets [`VectorizeOptions::omit_svg_xmlns`].
+    pub fn omit_svg_xmlns(mut self, value: bool) -> Self {
+        self.omit_svg_xmlns = value;
+        self
+    }
 }
 
 /// Resolver function for [Data URL](https://developer.mozilla.org/en-US/docs/Web/HTTP/Basics_of_HTTP/Data_URIs) based image references.
@@ -84,6 +100,7 @@ impl<'a> Debug for ImageOptions<'a> {
 
 /// Options controlling scene rasterization behavior.
 #[derive(Debug, Clone, Default)]
+#[non_exhaustive]
 pub struct RasterizeOptions<'a> {
     /// Draws node bounding boxes if set to `true`.
     pub debug: bool,
@@ -99,4 +116,48 @@ pub struct RasterizeOptions<'a> {
     pub root_transform: Transform,
     /// Image loading and caching options.
     pub image: ImageOptions<'a>,
+}
+
+impl<'a> RasterizeOptions<'a> {
+    /// Sets [`RasterizeOptions::debug`].
+    pub fn debug(mut self, value: bool) -> Self {
+        self.debug = value;
+        self
+    }
+
+    /// Sets [`RasterizeOptions::vectorize_options`].
+    pub fn vectorize_options(mut self, value: VectorizeOptions) -> Self {
+        self.vectorize_options = value;
+        self
+    }
+
+    /// Sets [`RasterizeOptions::shape_rendering`].
+    pub fn shape_rendering(mut self, value: ShapeRendering) -> Self {
+        self.shape_rendering = value;
+        self
+    }
+
+    /// Sets [`RasterizeOptions::text_rendering`].
+    pub fn text_rendering(mut self, value: TextRendering) -> Self {
+        self.text_rendering = value;
+        self
+    }
+
+    /// Sets [`RasterizeOptions::image_rendering`].
+    pub fn image_rendering(mut self, value: ImageRendering) -> Self {
+        self.image_rendering = value;
+        self
+    }
+
+    /// Sets [`RasterizeOptions::root_transform`].
+    pub fn root_transform(mut self, value: Transform) -> Self {
+        self.root_transform = value;
+        self
+    }
+
+    /// Sets [`RasterizeOptions::image`].
+    pub fn image(mut self, value: ImageOptions<'a>) -> Self {
+        self.image = value;
+        self
+    }
 }

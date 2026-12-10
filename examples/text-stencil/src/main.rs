@@ -2,10 +2,8 @@ use decal::prelude::*;
 use std::fs;
 
 fn main() {
-    let mut engine = Engine::new(EngineOptions {
-        fonts: FontRegistry::new().load_system_fonts(),
-        ..Default::default()
-    });
+    let mut engine =
+        Engine::new(EngineOptions::default().fonts(FontRegistry::new().load_system_fonts()));
 
     let gradient = LinearGradient::right().stops([
         (0.3, rgb(0x3f87a6)),

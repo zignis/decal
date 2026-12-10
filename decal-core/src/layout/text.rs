@@ -63,6 +63,7 @@ const MAX_MISSING_CHARS: usize = 32;
 
 /// Errors that can occur while vectorizing text nodes.
 #[derive(Error, Debug)]
+#[non_exhaustive]
 pub enum TextVectorizeError {
     #[error("failed to write to the output stream")]
     Write(#[from] std::fmt::Error),

@@ -39,15 +39,13 @@ fn statistic(value: &str, label: &str, icon: &str) -> Scene {
 }
 
 fn main() {
-    let mut engine = Engine::new(EngineOptions {
-        fonts: FontRegistry::new()
-            .load_font("Mona Sans", include_bytes!("../fonts/MonaSans-Regular.ttf"))
-            .load_font(
-                "Mona Sans Bold",
-                include_bytes!("../fonts/MonaSans-Bold.ttf"),
-            ),
-        ..Default::default()
-    });
+    let fonts = FontRegistry::new()
+        .load_font("Mona Sans", include_bytes!("../fonts/MonaSans-Regular.ttf"))
+        .load_font(
+            "Mona Sans Bold",
+            include_bytes!("../fonts/MonaSans-Bold.ttf"),
+        );
+    let mut engine = Engine::new(EngineOptions::default().fonts(fonts));
 
     let mut gh_card = decal! {
         Column {
