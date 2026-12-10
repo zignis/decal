@@ -1,7 +1,9 @@
 #[cfg(any(target_arch = "wasm32", feature = "fetch-async"))]
 use crate::layout::fetch_image_async;
 #[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
-use crate::layout::fetch_image_sync;
+use crate::layout::fetch_images_sync;
+#[cfg(any(target_arch = "wasm32", feature = "fetch", feature = "fetch-async"))]
+use crate::layout::is_remote_image;
 use crate::{
     layout::{
         ImageOptions,
@@ -276,7 +278,7 @@ impl Engine {
                 cache.resize(cap);
             }
 
-            for href in refs {
+            for href in refs.iter().filter(|href| is_remote_image(href)) {
                 // use cache.get here to promote required images to MRU positions so they aren't
                 // accidentally evicted when fetching new images
                 if Self::must_refetch_image(href, opts) || cache.get(href).is_none() {
@@ -287,14 +289,7 @@ impl Engine {
             uncached
         };
 
-        let mut fetched = Vec::with_capacity(uncached.len());
-
-        for href in uncached {
-            if let Some(image) = fetch_image_sync(href) {
-                fetched.push((href.clone(), image));
-            }
-        }
-
+        let fetched = fetch_images_sync(&uncached, opts.fetch_timeout);
         let mut cache = self.image_cache.lock();
 
         for (href, image) in fetched {
@@ -320,7 +315,7 @@ impl Engine {
                 cache.resize(cap);
             }
 
-            for href in refs {
+            for href in refs.iter().filter(|href| is_remote_image(href)) {
                 // use cache.get here to promote required images to MRU positions so they aren't
                 // accidentally evicted when fetching new images
                 if Self::must_refetch_image(href, opts) || cache.get(href).is_none() {
@@ -331,12 +326,17 @@ impl Engine {
             uncached
         };
 
+        #[cfg(not(target_arch = "wasm32"))]
+        let timeout = opts.fetch_timeout;
         let futures = uncached
             .into_iter()
             .map(|href| {
                 let href = href.clone();
 
                 async move {
+                    #[cfg(not(target_arch = "wasm32"))]
+                    let image = fetch_image_async(&href, timeout).await;
+                    #[cfg(target_arch = "wasm32")]
                     let image = fetch_image_async(&href).await;
                     (href, image)
                 }

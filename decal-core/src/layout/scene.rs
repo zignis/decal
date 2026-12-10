@@ -524,7 +524,7 @@ fn fetch_image_cached(
         // blocking fetch
         #[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
         {
-            fetch_image_sync(href)
+            fetch_image_sync(href, opts.fetch_timeout)
         }
 
         // this will only be called when the `fetch` feature is disabled and the user

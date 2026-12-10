@@ -7,8 +7,26 @@ use js_sys::{
 #[cfg(all(not(target_arch = "wasm32"), feature = "fetch-async"))]
 use reqwest::Client;
 use std::sync::Arc;
-#[cfg(all(not(target_arch = "wasm32"), feature = "fetch-async"))]
+#[cfg(any(
+    all(not(target_arch = "wasm32"), feature = "fetch"),
+    all(not(target_arch = "wasm32"), feature = "fetch-async")
+))]
 use std::sync::LazyLock;
+#[cfg(all(
+    not(target_arch = "wasm32"),
+    any(feature = "fetch", feature = "fetch-async")
+))]
+use std::time::Duration;
+#[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
+use std::{
+    sync::atomic::{
+        AtomicUsize,
+        Ordering,
+    },
+    thread,
+};
+#[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
+use ureq::Agent;
 use usvg::ImageKind;
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::JsCast;
@@ -24,6 +42,25 @@ use web_sys::{
 /// Reqwest client
 #[cfg(all(not(target_arch = "wasm32"), feature = "fetch-async"))]
 static CLIENT: LazyLock<Client> = LazyLock::new(Client::new);
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
+static AGENT: LazyLock<Agent> = LazyLock::new(Agent::new_with_defaults);
+
+/// The maximum number of images fetched concurrently.
+#[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
+const MAX_FETCH_THREADS: usize = 4; // TODO: should this be set to the number of cores on the machine?
+
+/// Returns `true` if the image referenced by `href` is on a remote server.
+///
+/// # Arguments
+/// - `href`: The image reference.
+#[cfg(any(target_arch = "wasm32", feature = "fetch", feature = "fetch-async"))]
+pub(crate) fn is_remote_image(href: &str) -> bool {
+    !href
+        .trim_start()
+        .get(..5)
+        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("data:"))
+}
 
 /// Fetches an image from a URL asynchronously (for WASM).
 #[cfg(target_arch = "wasm32")]
@@ -52,8 +89,17 @@ pub(crate) async fn fetch_image_async(href: &str) -> Option<CachedImage> {
 
 /// Fetches an image from a URL asynchronously (for bare-metal).
 #[cfg(all(not(target_arch = "wasm32"), feature = "fetch-async"))]
-pub(crate) async fn fetch_image_async(href: &str) -> Option<CachedImage> {
-    let res = CLIENT.get(href).send().await.ok()?;
+pub(crate) async fn fetch_image_async(
+    href: &str,
+    timeout: Option<Duration>,
+) -> Option<CachedImage> {
+    let mut req = CLIENT.get(href);
+
+    if let Some(timeout) = timeout {
+        req = req.timeout(timeout);
+    }
+
+    let res = req.send().await.ok()?;
 
     if !res.status().is_success() {
         return None;
@@ -63,10 +109,64 @@ pub(crate) async fn fetch_image_async(href: &str) -> Option<CachedImage> {
     to_cached_image(Arc::new(buf.to_vec()))
 }
 
-/// Fetches an image from a URL synchronously.
+/// Fetches images from URLs concurrently on up to [`MAX_FETCH_THREADS`]
+/// threads.
+///
+/// # Arguments
+/// - `hrefs`: The image URLs.
+/// - `timeout`: The maximum duration of each request.
+///
+/// # Returns
+/// - The fetched images.
 #[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
-pub(crate) fn fetch_image_sync(href: &str) -> Option<CachedImage> {
-    let mut res = ureq::get(href).call().ok()?;
+pub(crate) fn fetch_images_sync(
+    hrefs: &[&String],
+    timeout: Option<Duration>,
+) -> Vec<(String, CachedImage)> {
+    let fetch = |href: &String| fetch_image_sync(href, timeout).map(|image| (href.clone(), image));
+    let threads = hrefs.len().min(MAX_FETCH_THREADS);
+
+    if threads <= 1 {
+        return hrefs.iter().filter_map(|href| fetch(href)).collect();
+    }
+
+    let next = AtomicUsize::new(0);
+    let worker = || {
+        let mut images = Vec::new();
+
+        while let Some(href) = hrefs.get(next.fetch_add(1, Ordering::Relaxed)) {
+            images.extend(fetch(href));
+        }
+
+        images
+    };
+
+    thread::scope(|scope| {
+        let workers = (0..threads)
+            .map(|_| scope.spawn(worker))
+            .collect::<Vec<_>>();
+
+        workers
+            .into_iter()
+            .flat_map(|worker| worker.join().unwrap_or_default())
+            .collect()
+    })
+}
+
+/// Fetches an image from a URL synchronously.
+///
+/// # Arguments
+/// - `href`: The image URL.
+/// - `timeout`: The maximum duration of the request.
+#[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
+pub(crate) fn fetch_image_sync(href: &str, timeout: Option<Duration>) -> Option<CachedImage> {
+    let mut res = AGENT
+        .get(href)
+        .config()
+        .timeout_global(timeout)
+        .build()
+        .call()
+        .ok()?;
 
     if !res.status().is_success() {
         return None;
@@ -116,6 +216,15 @@ mod tests {
         );
         let result = to_cached_image(data).unwrap();
         assert!(matches!(result, CachedImage::DeferredSvg(_)));
+    }
+
+    #[test]
+    #[cfg(feature = "fetch")]
+    fn detects_data_urls() {
+        assert!(is_remote_image("https://github.com/zignis/decal/image.png"));
+        assert!(is_remote_image("image.png"));
+        assert!(!is_remote_image("data:image/png;base64,VBNM"));
+        assert!(!is_remote_image(" DATA:image/svg+xml,<svg/>"));
     }
 
     #[test]

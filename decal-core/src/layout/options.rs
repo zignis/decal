@@ -1,3 +1,6 @@
+use smart_default::SmartDefault;
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::Duration;
 use std::{
     fmt::{
         Debug,
@@ -73,8 +76,13 @@ pub type ImageHrefStringResolver<'a> =
 /// Function for filtering out the images to cache.
 pub type CacheIgnoreFn = Arc<dyn Fn(&str) -> bool + Send + Sync>;
 
+/// The default value of [`ImageOptions::fetch_timeout`].
+#[cfg(not(target_arch = "wasm32"))]
+pub const DEFAULT_FETCH_TIMEOUT: Duration = Duration::from_secs(30);
+
 /// Configuration options controlling image loading and caching behavior.
-#[derive(Clone, Default)]
+#[derive(Clone, SmartDefault)]
+#[non_exhaustive]
 pub struct ImageOptions<'a> {
     /// Disables image caching entirely when set to `true`.
     pub disable_caching: bool,
@@ -87,14 +95,74 @@ pub struct ImageOptions<'a> {
     pub href_data_resolver: Option<ImageHrefDataResolver<'a>>,
     /// Optional resolver for string-based image references.
     pub href_string_resolver: Option<ImageHrefStringResolver<'a>>,
+    /// The maximum duration of a request fetching a remote image. Defaults to
+    /// [`DEFAULT_FETCH_TIMEOUT`].
+    #[cfg(not(target_arch = "wasm32"))]
+    #[default(Some(DEFAULT_FETCH_TIMEOUT))]
+    pub fetch_timeout: Option<Duration>,
+}
+
+impl<'a> ImageOptions<'a> {
+    /// Sets [`ImageOptions::disable_caching`].
+    pub fn disable_caching(mut self, value: bool) -> Self {
+        self.disable_caching = value;
+        self
+    }
+
+    /// Sets [`ImageOptions::cache_ignore_list`].
+    pub fn cache_ignore_list<I, S>(mut self, hrefs: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        self.cache_ignore_list = hrefs.into_iter().map(Into::into).collect();
+        self
+    }
+
+    /// Sets [`ImageOptions::cache_ignore_fn`].
+    pub fn cache_ignore_fn<F>(mut self, ignore: F) -> Self
+    where
+        F: Fn(&str) -> bool + Send + Sync + 'static,
+    {
+        self.cache_ignore_fn = Some(Arc::new(ignore));
+        self
+    }
+
+    /// Sets [`ImageOptions::href_data_resolver`].
+    pub fn href_data_resolver<F>(mut self, resolve: F) -> Self
+    where
+        F: Fn(&str, Arc<Vec<u8>>, &usvg::Options) -> Option<ImageKind> + Send + Sync + 'a,
+    {
+        self.href_data_resolver = Some(Arc::new(resolve));
+        self
+    }
+
+    /// Sets [`ImageOptions::href_string_resolver`].
+    pub fn href_string_resolver<F>(mut self, resolve: F) -> Self
+    where
+        F: Fn(&str, &usvg::Options) -> Option<ImageKind> + Send + Sync + 'a,
+    {
+        self.href_string_resolver = Some(Arc::new(resolve));
+        self
+    }
+
+    /// Sets [`ImageOptions::fetch_timeout`].
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn fetch_timeout(mut self, value: Option<Duration>) -> Self {
+        self.fetch_timeout = value;
+        self
+    }
 }
 
 impl<'a> Debug for ImageOptions<'a> {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ImageOptions")
+        let mut dbg = f.debug_struct("ImageOptions");
+        dbg
             .field("disable_caching", &self.disable_caching)
-            .field("cache_ignore_list", &self.cache_ignore_list)
-            .finish()
+            .field("cache_ignore_list", &self.cache_ignore_list);
+        #[cfg(not(target_arch = "wasm32"))]
+        dbg.field("fetch_timeout", &self.fetch_timeout);
+        dbg.finish()
     }
 }
 
