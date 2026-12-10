@@ -81,9 +81,16 @@ pub mod attributes;
 pub mod builders;
 pub mod capabilities;
 pub mod filters;
+#[cfg(feature = "grid")]
+pub mod grid;
 pub mod layout;
 pub mod prelude;
 pub mod primitives;
 //
 // Public macros re-export
 pub use decal_macros::*;
+//
+// Third party types re-export
+pub use taffy;
+pub use tiny_skia;
+pub use usvg;
