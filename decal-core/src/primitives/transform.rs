@@ -2,6 +2,18 @@ use crate::utils::FloatWriter;
 use std::fmt::Write;
 use usvg::tiny_skia_path;
 
+/// Creates a skew transform from angles in degrees.
+///
+/// # Arguments
+/// - `x`: The skew angle along the x-axis in degrees.
+/// - `y`: The skew angle along the y-axis in degrees.
+///
+/// # Returns
+/// - [`usvg::Transform`]
+pub(super) fn skew_transform(x: f32, y: f32) -> usvg::Transform {
+    usvg::Transform::from_skew(x.to_radians().tan(), y.to_radians().tan())
+}
+
 #[derive(Debug, Clone)]
 enum RotationAnchor {
     Center,          // rotate around object's center
@@ -180,7 +192,8 @@ impl Transform {
     /// Skews the node along both axes.
     ///
     /// # Arguments
-    /// - `value`: The skew angle convertible using [`IntoFloatPair`].
+    /// - `value`: The skew angles in degrees, convertible using
+    ///   [`IntoFloatPair`].
     ///
     /// # Returns
     /// - [`Self`]
@@ -196,7 +209,7 @@ impl Transform {
     /// Skews the node along the x-axis.
     ///
     /// # Arguments
-    /// - `value`: The skew angle along the x-axis.
+    /// - `angle`: The skew angle along the x-axis in degrees.
     ///
     /// # Returns
     /// - [`Self`]
@@ -208,7 +221,7 @@ impl Transform {
     /// Skews the node along the y-axis.
     ///
     /// # Arguments
-    /// - `value`: The skew angle along the y-axis.
+    /// - `angle`: The skew angle along the y-axis in degrees.
     ///
     /// # Returns
     /// - [`Self`]
@@ -275,7 +288,7 @@ impl Transform {
                 },
 
                 TransformOperation::Skew(x, y) => {
-                    tf = tf.post_concat(usvg::Transform::from_skew(x, y));
+                    tf = tf.post_concat(skew_transform(x, y));
                 }
             }
 
@@ -506,12 +519,12 @@ mod tests {
     fn skews_uniformly() {
         assert_eq!(
             transform_sink(
-                Transform::new().skew(0.5),
+                Transform::new().skew(30.0),
                 (0.0, 0.0),
                 (0.0, 0.0),
                 (10.0, 10.0)
             ),
-            r#" transform="matrix(1 0.5 0.5 1 -2.5 -2.5)""#
+            r#" transform="matrix(1 0.5774 0.5774 1 -2.8868 -2.8868)""#
         );
     }
 
@@ -519,12 +532,12 @@ mod tests {
     fn skews_xy() {
         assert_eq!(
             transform_sink(
-                Transform::new().skew((0.5, 0.6)),
+                Transform::new().skew((30.0, 45.0)),
                 (0.0, 0.0),
                 (0.0, 0.0),
                 (10.0, 10.0)
             ),
-            r#" transform="matrix(1 0.6 0.5 1 -2.5 -3)""#
+            r#" transform="matrix(1 1 0.5774 1 -2.8868 -5)""#
         );
     }
 
@@ -532,12 +545,12 @@ mod tests {
     fn skews_x() {
         assert_eq!(
             transform_sink(
-                Transform::new().skew_x(0.5),
+                Transform::new().skew_x(45.0),
                 (0.0, 0.0),
                 (0.0, 0.0),
                 (10.0, 10.0)
             ),
-            r#" transform="matrix(1 0 0.5 1 -2.5 0)""#
+            r#" transform="matrix(1 0 1 1 -5 0)""#
         );
     }
 
@@ -545,12 +558,12 @@ mod tests {
     fn skews_y() {
         assert_eq!(
             transform_sink(
-                Transform::new().skew_y(0.5),
+                Transform::new().skew_y(45.0),
                 (0.0, 0.0),
                 (0.0, 0.0),
                 (10.0, 10.0)
             ),
-            r#" transform="matrix(1 0.5 0 1 0 -2.5)""#
+            r#" transform="matrix(1 1 0 1 0 -5)""#
         );
     }
 
