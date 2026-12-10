@@ -4,6 +4,7 @@ use crate::{
         BASE_FONT_SIZE,
         BASE_LINE_HEIGHT,
         FontRegistry,
+        GlyphPath,
         RenderContext,
         Stencil,
         StencilScope,
@@ -21,12 +22,14 @@ use crate::{
         FontStyle,
         FontWeight,
         Mask,
+        Paint,
+        PaintInner,
         PaintStack,
     },
     utils::{
         ElementWriter,
-        PathWriter,
         encode_image,
+        to_units,
     },
 };
 use base64::{
@@ -36,10 +39,11 @@ use base64::{
 use cosmic_text::{
     Attrs,
     Buffer,
-    Command,
     Family,
     Metrics,
     Shaping,
+    Weight,
+    fontdb::ID,
 };
 use parking_lot::Mutex;
 use png::EncodingError;
@@ -53,7 +57,6 @@ use std::{
 use swash::scale::image::Content;
 use taffy::prelude::*;
 use thiserror::Error;
-use zeno::Point;
 
 const DEFAULT_COLOR: Color = Color::rgb(0, 0, 0);
 /// The ID of the glyphs missing from font.
@@ -101,6 +104,11 @@ impl TextMeta {
             spans,
             ..Default::default()
         }
+    }
+
+    /// Returns the length of the text in bytes.
+    pub(crate) fn text_len(&self) -> usize {
+        self.spans.iter().map(|span| span.content.len()).sum()
     }
 
     /// Mutates the typography of the current text.
@@ -315,6 +323,7 @@ impl TextMeta {
         let FontRegistry {
             swash_cache: cache,
             system: font_system,
+            glyph_paths,
             ..
         } = &mut *font_registry;
 
@@ -322,6 +331,8 @@ impl TextMeta {
         let skip_bitmap = matches!(mode, GlyphRenderMode::Vector);
         // chars drawn with the `.notdef` glyph of a font
         let mut missing = Vec::new();
+        // consecutive glyphs with the same fill are written as one path
+        let mut path = GlyphRun::default();
 
         for run in buffer.layout_runs() {
             let line_y = run.line_y;
@@ -339,67 +350,30 @@ impl TextMeta {
                 let glyph_x = physical.x as f32;
                 let glyph_y = physical.y as f32;
                 let cache_key = physical.cache_key;
+                let outline = glyph_paths.entry(cache_key).or_insert_with(|| {
+                    cache
+                        .get_outline_commands_uncached(font_system, cache_key)
+                        .and_then(|commands| GlyphPath::new(&commands))
+                });
 
-                if let Some(outline_commands) = cache
-                    .get_outline_commands(font_system, cache_key)
-                    .filter(|x| is_drawable(x))
-                {
+                if let Some(outline) = outline {
                     if skip_vector {
                         continue;
                     }
 
-                    ElementWriter::new(out, "path")?
-                        .attr(
-                            "fill",
-                            (self
-                                .spans
-                                .get(glyph.metadata)
-                                .and_then(|span| span.typography.color.clone())
-                                .unwrap_or(DEFAULT_COLOR.into()),),
-                        )?
-                        .write_attr("d", |out| {
-                            let mut d = PathWriter::new(out);
+                    let fill = self
+                        .spans
+                        .get(glyph.metadata)
+                        .and_then(|span| span.typography.color.as_ref());
 
-                            for command in outline_commands.iter() {
-                                match *command {
-                                    Command::MoveTo(Point { x, y }) => {
-                                        d.move_to(x + glyph_x, line_y + glyph_y - y)?;
-                                    }
-                                    Command::LineTo(Point { x, y }) => {
-                                        d.line_to(x + glyph_x, line_y + glyph_y - y)?;
-                                    }
-                                    Command::CurveTo(
-                                        Point { x: x1, y: y1 },
-                                        Point { x: x2, y: y2 },
-                                        Point { x, y },
-                                    ) => {
-                                        d.curve_to(
-                                            x1 + glyph_x,
-                                            line_y + glyph_y - y1,
-                                            x2 + glyph_x,
-                                            line_y + glyph_y - y2,
-                                            x + glyph_x,
-                                            line_y + glyph_y - y,
-                                        )?;
-                                    }
-                                    Command::QuadTo(Point { x: cx, y: cy }, Point { x, y }) => {
-                                        d.quad_to(
-                                            cx + glyph_x,
-                                            line_y + glyph_y - cy,
-                                            x + glyph_x,
-                                            line_y + glyph_y - y,
-                                        )?;
-                                    }
-                                    Command::Close => d.close()?,
-                                }
-                            }
-
-                            Ok(())
-                        })?
-                        .close()?;
+                    path.append(out, fill, cache_key.font_id)?;
+                    outline.write(out, to_units(glyph_x), to_units(line_y + glyph_y))?;
                 } else if let Some(image) = cache.get_image(font_system, cache_key) {
                     // handle emoji/color glyphs
                     if !skip_bitmap && image.content == Content::Color {
+                        // keep the drawing order
+                        path.end(out)?;
+
                         ElementWriter::new(out, "image")?
                             .attr(
                                 "href",
@@ -419,6 +393,8 @@ impl TextMeta {
                 }
             }
         }
+
+        path.end(out)?;
 
         if !missing.is_empty() {
             font_registry.warn_once(format!(
@@ -476,27 +452,71 @@ impl std::fmt::Display for TextMeta {
     }
 }
 
-/// Determines whether a glyph outline contains drawable vector geometry.
-///
-/// Some glyphs, most notably emoji and other color glyphs, often return outline
-/// commands consisting only of non-drawing commands. These outlines do not
-/// produce any visible vector output and are instead rendered as bitmap images.
-///
-/// # Arguments
-/// - `cmds`: A slice of glyph outline [`Command`] values.
-///
-/// # Returns
-/// - `true` if the outline contains drawable vector segments.
-/// - `false` if the outline does not produce visible vector geometry.
-fn is_drawable(cmds: &[Command]) -> bool {
-    for cmd in cmds {
-        match cmd {
-            Command::LineTo(_) | Command::QuadTo(_, _) | Command::CurveTo(_, _, _) => return true,
-            _ => {}
+/// A `<path>` SVG element of consecutive glyphs with the same fill.
+#[derive(Debug, Default)]
+struct GlyphRun {
+    /// Whether a path is open.
+    open: bool,
+    /// The solid fill color and font of the open path (if more glyphs can be
+    /// appended to it).
+    key: Option<(Color, ID)>,
+}
+
+impl GlyphRun {
+    /// Prepares a glyph to be appended to this path.
+    ///
+    /// # Note
+    /// Glyphs of different fonts or glyphs with a gradient or a pattern fill
+    /// are not merged.
+    ///
+    /// # Arguments
+    /// - `out`: The output writer.
+    /// - `fill`: The fill of the glyph.
+    /// - `font`: The font of the glyph.
+    fn append<W>(&mut self, out: &mut W, fill: Option<&Paint>, font: ID) -> std::fmt::Result
+    where
+        W: Write,
+    {
+        let key = match fill {
+            None => Some((DEFAULT_COLOR, font)),
+            Some(Paint(PaintInner::Color(color))) => Some((*color, font)),
+            Some(_) => None,
+        };
+
+        if self.open && key.is_some() && key == self.key {
+            return Ok(());
         }
+
+        self.end(out)?;
+
+        let element = ElementWriter::new(out, "path")?;
+        match fill {
+            Some(fill) => element.attr("fill", (fill,))?,
+            None => element.attr("fill", (Paint::color(DEFAULT_COLOR),))?,
+        };
+        out.write_str(r#" d=""#)?;
+
+        self.open = true;
+        self.key = key;
+
+        Ok(())
     }
 
-    false
+    /// Closes the open path.
+    ///
+    /// # Arguments
+    /// - `out`: The output writer.
+    fn end<W>(&mut self, out: &mut W) -> std::fmt::Result
+    where
+        W: Write,
+    {
+        if self.open {
+            self.open = false;
+            out.write_str(r#"" />"#)?;
+        }
+
+        Ok(())
+    }
 }
 
 /// Converts a [`Typography`] value into [`cosmic-text`] shaping attributes.
@@ -522,19 +542,24 @@ fn typography_to_attrs<'a>(
     };
 
     tp.resolved_family = fonts.resolve_text_family(tp.family.as_deref());
+    let mut weight: Weight = tp.weight.unwrap_or(FontWeight::Normal).into();
 
     let family = match tp.resolved_family.as_str() {
         "sans-serif" => Family::SansSerif,
         "serif" => Family::Serif,
         "mono" | "monospace" => Family::Monospace,
-        name => Family::Name(name),
+        name => {
+            // a font of family is only used with an available weight
+            weight = Weight(fonts.match_weight(name, weight.0));
+            Family::Name(name)
+        }
     };
 
     let mut attrs = Attrs::new()
         .family(family)
         .metrics(metrics)
         .style(tp.style.unwrap_or(FontStyle::Normal).into())
-        .weight(tp.weight.unwrap_or(FontWeight::Normal).into());
+        .weight(weight);
 
     if let Some(letter_spacing) = tp.letter_spacing {
         attrs = attrs.letter_spacing(letter_spacing);

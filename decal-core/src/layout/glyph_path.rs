@@ -1,0 +1,243 @@
+use crate::utils::{
+    FloatWriter,
+    to_units,
+};
+use cosmic_text::Command;
+use std::fmt::Write;
+use zeno::Point;
+
+/// The outline of a glyph relative to its first point.
+///
+/// # Note
+///
+/// Outlines are built once per glyph, size, and position, and are written at
+/// any given position by prefixing them with an absolute move-to of their first
+/// point.
+#[derive(Debug)]
+pub(crate) struct GlyphPath {
+    /// The first point of the outline (relative to the glyph origin).
+    start: (i64, i64),
+    /// The path SVG data.
+    data: Box<str>,
+}
+
+impl GlyphPath {
+    /// Builds the path of a glyph outline.
+    ///
+    /// # Arguments
+    /// - `commands`: The outline commands (y pointing up).
+    ///
+    /// # Returns
+    /// - `Some(GlyphPath)` with the outline.
+    /// - `None` if the outline draws nothing.
+    pub(crate) fn new(commands: &[Command]) -> Option<Self> {
+        let draws = commands.iter().any(|command| {
+            matches!(
+                command,
+                Command::LineTo(_) | Command::QuadTo(..) | Command::CurveTo(..)
+            )
+        });
+
+        if !draws {
+            return None;
+        }
+
+        let (start, rest) = match commands.split_first() {
+            Some((Command::MoveTo(point), rest)) => (units(*point), rest),
+            _ => ((0, 0), commands),
+        };
+
+        let mut data = RelativePath {
+            out: String::with_capacity(rest.len() * 16),
+            current: start,
+            subpath_start: start,
+        };
+
+        for command in rest {
+            data.command(command);
+        }
+
+        Some(Self {
+            start,
+            data: data.out.into_boxed_str(),
+        })
+    }
+
+    /// Writes the outline with its origin at `(x, y)`.
+    ///
+    /// # Arguments
+    /// - `out`: The output writer.
+    /// - `x`: The x coordinate of the origin.
+    /// - `y`: The y coordinate of the origin.
+    pub(crate) fn write<W>(&self, out: &mut W, x: i64, y: i64) -> std::fmt::Result
+    where
+        W: Write,
+    {
+        out.write_char('M')?;
+        out.write_units(x + self.start.0)?;
+        out.write_char(' ')?;
+        out.write_units(y + self.start.1)?;
+        out.write_str(&self.data)
+    }
+}
+
+/// Converts an outline point to units with flipped y axis.
+///
+/// # Arguments
+/// - `point`: The outline point.
+///
+/// # Returns
+/// - The point in units.
+fn units(point: Point) -> (i64, i64) {
+    (to_units(point.x), to_units(-point.y))
+}
+
+/// Writer of relative path commands.
+struct RelativePath {
+    /// The path SVG data.
+    out: String,
+    /// The current point.
+    current: (i64, i64),
+    /// The first point of the current subpath.
+    subpath_start: (i64, i64),
+}
+
+impl RelativePath {
+    /// Writes an outline command.
+    ///
+    /// # Arguments
+    /// - `command`: The outline command.
+    fn command(&mut self, command: &Command) {
+        match *command {
+            Command::MoveTo(point) => {
+                let point = units(point);
+                self.out.push('m');
+                self.point(point);
+                self.current = point;
+                self.subpath_start = point;
+            }
+
+            Command::LineTo(point) => {
+                let point = units(point);
+                let (dx, dy) = (point.0 - self.current.0, point.1 - self.current.1);
+
+                if dy == 0 {
+                    self.out.push('h');
+                    self.number(dx, true);
+                } else if dx == 0 {
+                    self.out.push('v');
+                    self.number(dy, true);
+                } else {
+                    self.out.push('l');
+                    self.point(point);
+                }
+
+                self.current = point;
+            }
+
+            Command::QuadTo(control, point) => {
+                let point = units(point);
+                self.out.push('q');
+                self.point(units(control));
+                self.point(point);
+                self.current = point;
+            }
+
+            Command::CurveTo(c1, c2, point) => {
+                let point = units(point);
+                self.out.push('c');
+                self.point(units(c1));
+                self.point(units(c2));
+                self.point(point);
+                self.current = point;
+            }
+
+            Command::Close => {
+                self.out.push('z');
+                self.current = self.subpath_start;
+            }
+        }
+    }
+
+    /// Writes a point relative to the current point.
+    ///
+    /// # Arguments
+    /// - `point`: The point to write.
+    fn point(&mut self, point: (i64, i64)) {
+        let first = self.out.ends_with(['m', 'l', 'q', 'c']);
+        self.number(point.0 - self.current.0, first);
+        self.number(point.1 - self.current.1, false);
+    }
+
+    /// Writes a number of units separated from the previous number by a space
+    /// (unless negative).
+    ///
+    /// # Arguments
+    /// - `units`: The number of units.
+    /// - `first`: Whether the number directly follows a command.
+    fn number(&mut self, units: i64, first: bool) {
+        if !first && units >= 0 {
+            self.out.push(' ');
+        }
+
+        self.out
+            .write_units(units)
+            .expect("writing to string failed");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn point(x: f32, y: f32) -> Point {
+        Point::new(x, y)
+    }
+
+    fn write(path: &GlyphPath, x: i64, y: i64) -> String {
+        let mut out = String::new();
+        path.write(&mut out, x, y).unwrap();
+        out
+    }
+
+    #[test]
+    fn skips_outlines_without_drawing_commands() {
+        assert!(GlyphPath::new(&[]).is_none());
+        assert!(GlyphPath::new(&[Command::MoveTo(point(1.0, 1.0)), Command::Close]).is_none());
+    }
+
+    #[test]
+    fn writes_relative_commands_from_origin() {
+        let path = GlyphPath::new(&[
+            Command::MoveTo(point(1.0, 2.0)),
+            Command::LineTo(point(3.0, 2.0)),
+            Command::LineTo(point(3.0, 5.5)),
+            Command::LineTo(point(1.0, 0.0)),
+            Command::QuadTo(point(0.5, 0.25), point(1.0, 2.0)),
+            Command::CurveTo(point(2.0, 3.0), point(-1.0, 4.0), point(1.0, 2.0)),
+            Command::Close,
+        ])
+        .unwrap();
+
+        // first point is 2 above the origin as y if flipped
+        assert_eq!(
+            write(&path, 100_000, 200_000),
+            "M11 18h2v-3.5l-2 5.5q-0.5-0.25 0-2c1-1-2-2 0 0z"
+        );
+    }
+
+    #[test]
+    fn closing_returns_to_the_start_of_the_subpath() {
+        let path = GlyphPath::new(&[
+            Command::MoveTo(point(0.0, 0.0)),
+            Command::LineTo(point(4.0, 4.0)),
+            Command::Close,
+            Command::MoveTo(point(1.0, 1.0)),
+            Command::LineTo(point(2.0, 3.0)),
+            Command::Close,
+        ])
+        .unwrap();
+
+        assert_eq!(write(&path, 0, 0), "M0 0l4-4zm1-1l1-2z");
+    }
+}
