@@ -5,7 +5,7 @@ use enum_display::EnumDisplay;
 ///
 /// # Reference
 ///
-/// https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/edgeMode
+/// <https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/edgeMode>
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, EnumDisplay)]
 pub enum EdgeMode {
     /// Extends the input image along each of its borders as necessary by

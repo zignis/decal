@@ -41,7 +41,7 @@ enum MeetOrSlice {
 ///
 /// # Reference
 ///
-/// https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/preserveAspectRatio
+/// <https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/preserveAspectRatio>
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone)]
 pub struct PreserveAspectRatio(Align, MeetOrSlice);
 

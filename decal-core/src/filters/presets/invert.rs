@@ -15,7 +15,7 @@ impl Filter {
     ///
     /// # Reference
     ///
-    /// https://www.w3.org/TR/filter-effects-1/#invertEquivalent
+    /// <https://www.w3.org/TR/filter-effects-1/#invertEquivalent>
     pub fn invert(amount: f32) -> Self {
         let a = amount.clamp(0.0, 1.0);
         let ia = 1.0 - a;

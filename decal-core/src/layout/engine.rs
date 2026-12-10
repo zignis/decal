@@ -167,8 +167,15 @@ impl Engine {
     /// # Note for WASM usage
     /// On WASM targets, this synchronous method cannot perform network
     /// requests. If your scene references external images, they will fail to
-    /// load. You must use [`rasterize_async`] instead, or provide a custom
-    /// `href_string_resolver` in [`ImageOptions`].
+    #[cfg_attr(
+        any(target_arch = "wasm32", feature = "fetch-async"),
+        doc = " load. You must use [`rasterize_async`](Engine::rasterize_async) instead, or"
+    )]
+    #[cfg_attr(
+        not(any(target_arch = "wasm32", feature = "fetch-async")),
+        doc = " load. You must use `rasterize_async` instead, or"
+    )]
+    /// provide a custom `href_string_resolver` in [`ImageOptions`].
     ///
     /// # Arguments
     /// - `scene`: The scene to rasterize.
@@ -179,8 +186,6 @@ impl Engine {
     ///     - [`Pixmap`]: Pixmap containing the image data.
     ///     - [`Size<f32>`]: Scene size.
     /// - [`RasterizeError`] on failure.
-    ///
-    /// [`rasterize_async`]: Engine::rasterize_async
     pub fn rasterize(
         &mut self,
         scene: &mut Scene,

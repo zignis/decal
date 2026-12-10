@@ -5,7 +5,7 @@ use enum_display::EnumDisplay;
 ///
 /// # Reference
 ///
-/// https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/gradientUnits
+/// <https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/gradientUnits>
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, EnumDisplay)]
 pub enum GradientUnits {
     /// Coordinates are relative to the bounding box of the painted object.

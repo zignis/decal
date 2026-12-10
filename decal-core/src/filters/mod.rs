@@ -7,9 +7,7 @@ mod primitives;
 mod region;
 //
 
-pub(crate) use context::*;
-
-//
+pub use context::*;
 pub use filter::*;
 pub use region::*;
 

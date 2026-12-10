@@ -15,7 +15,7 @@ const CY: f32 = 0.5;
 ///
 /// # Reference
 ///
-/// https://observablehq.com/@danburzo/css-gradient-line
+/// <https://observablehq.com/@danburzo/css-gradient-line>
 pub(crate) fn angle_to_line(angle: f32) -> (f32, f32, f32, f32) {
     let rad = (90.0 - angle) * PI / 180.0;
     let cos = rad.cos();

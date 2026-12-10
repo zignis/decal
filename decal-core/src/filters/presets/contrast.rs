@@ -14,7 +14,7 @@ impl Filter {
     ///
     /// # Reference
     ///
-    /// https://www.w3.org/TR/filter-effects-1/#contrastEquivalent
+    /// <https://www.w3.org/TR/filter-effects-1/#contrastEquivalent>
     pub fn contrast(amount: f32) -> Self {
         let intercept = -(0.5 * amount) + 0.5;
 

@@ -11,7 +11,7 @@ pub(crate) mod private {
 
     /// Sealed avoids exposing private methods and stops crates
     /// other than decal from implementing any traits that use it.
-    /// https://docs.rs/byteorder/1.5.0/src/byteorder/lib.rs.html#169
+    /// <https://docs.rs/byteorder/1.5.0/src/byteorder/lib.rs.html#169>
     pub trait Sealed {
         /// Returns a reference to the node layout.
         fn layout(&self) -> &Style;

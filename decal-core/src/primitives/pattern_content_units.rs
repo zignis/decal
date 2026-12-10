@@ -5,7 +5,7 @@ use enum_display::EnumDisplay;
 ///
 /// # Reference
 ///
-/// https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/patternContentUnits
+/// <https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/patternContentUnits>
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, EnumDisplay)]
 pub enum PatternContentUnits {
     /// Coordinates are relative to the bounding box of the painted object.

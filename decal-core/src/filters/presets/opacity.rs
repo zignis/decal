@@ -15,7 +15,7 @@ impl Filter {
     ///
     /// # Reference
     ///
-    /// https://www.w3.org/TR/filter-effects-1/#opacityEquivalent
+    /// <https://www.w3.org/TR/filter-effects-1/#opacityEquivalent>
     pub fn opacity(amount: f32) -> Self {
         Self::new(|ctx| {
             ctx.component_transfer()

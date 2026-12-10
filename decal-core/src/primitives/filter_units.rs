@@ -5,7 +5,7 @@ use enum_display::EnumDisplay;
 ///
 /// # Reference
 ///
-/// https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/filterUnits
+/// <https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/filterUnits>
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, EnumDisplay)]
 pub enum FilterUnits {
     /// Coordinates are relative to the bounding box of the filtered element.

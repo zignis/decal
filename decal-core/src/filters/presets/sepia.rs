@@ -12,7 +12,7 @@ impl Filter {
     ///
     /// # Reference
     ///
-    /// https://www.w3.org/TR/filter-effects-1/#sepiaEquivalent
+    /// <https://www.w3.org/TR/filter-effects-1/#sepiaEquivalent>
     pub fn sepia(amount: f32) -> Self {
         let x = 1.0 - amount.clamp(0.0, 1.0);
 

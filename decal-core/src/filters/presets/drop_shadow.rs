@@ -19,7 +19,7 @@ impl Filter {
     ///
     /// # Reference
     ///
-    /// https://www.w3.org/TR/filter-effects-1/#dropshadowEquivalent
+    /// <https://www.w3.org/TR/filter-effects-1/#dropshadowEquivalent>
     pub fn drop_shadow<T>(dx: f32, dy: f32, blur_amount: f32, color: T) -> Self
     where
         T: Into<Option<Color>>,

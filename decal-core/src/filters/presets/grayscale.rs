@@ -12,7 +12,7 @@ impl Filter {
     ///
     /// # Reference
     ///
-    /// https://www.w3.org/TR/filter-effects-1/#grayscaleEquivalent
+    /// <https://www.w3.org/TR/filter-effects-1/#grayscaleEquivalent>
     pub fn grayscale(amount: f32) -> Self {
         let x = 1.0 - amount.clamp(0.0, 1.0);
 

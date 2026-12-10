@@ -91,7 +91,7 @@ impl LightSource {
     ///
     /// # Reference
     ///
-    /// https://drafts.csswg.org/filter-effects/#feDistantLightElement
+    /// <https://drafts.csswg.org/filter-effects/#feDistantLightElement>
     pub fn distant_light(azimuth: f32, elevation: f32) -> Self {
         Self(LightSourceInner::Distant {
             azimuth: ff32!(azimuth),
@@ -111,7 +111,7 @@ impl LightSource {
     ///
     /// # Reference
     ///
-    /// https://drafts.csswg.org/filter-effects/#fePointLightElement
+    /// <https://drafts.csswg.org/filter-effects/#fePointLightElement>
     pub fn point_light(x: f32, y: f32, z: f32) -> Self {
         Self(LightSourceInner::Point {
             x: ff32!(x),
@@ -133,7 +133,7 @@ impl LightSource {
     ///
     /// # Reference
     ///
-    /// https://drafts.csswg.org/filter-effects/#feSpotLightElement
+    /// <https://drafts.csswg.org/filter-effects/#feSpotLightElement>
     pub fn spot_light(
         location: (f32, f32, f32),
         points_at: (f32, f32, f32),

@@ -5,7 +5,7 @@ use enum_display::EnumDisplay;
 ///
 /// # Reference
 ///
-/// https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/spreadMethod
+/// <https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/spreadMethod>
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, EnumDisplay)]
 pub enum SpreadMethod {
     /// The edge colors of the gradient are extended to fill the remaining area.

@@ -47,12 +47,15 @@ fn empty_font_system() -> FontSystem {
 
 /// The central font registry managing font loading, aliases, and resolution.
 ///
-/// A new registry contains no fonts by default. Load them with
-/// [`FontRegistry::load_font`] or [`FontRegistry::load_system_fonts`] (no
-/// WASM). Text is skipped when no font is loaded.
+/// A new registry contains no fonts by default, and text is skipped until a
+/// font is loaded. Load fonts with [`FontRegistry::load_font`].
+#[cfg_attr(
+    not(target_arch = "wasm32"),
+    doc = " System fonts can be loaded with [`FontRegistry::load_system_fonts`]."
+)]
 ///
 /// Cloning a registry copies its fonts into a new font system with its own
-/// caches (front data is not cached).
+/// caches (font data is not copied).
 #[derive(Debug, SmartDefault)]
 pub struct FontRegistry {
     /// The underlying [`FontSystem`] used for shaping and font lookup.

@@ -12,7 +12,7 @@ impl Filter {
     ///
     /// # Reference
     ///
-    /// https://www.w3.org/TR/filter-effects-1/#blurEquivalent
+    /// <https://www.w3.org/TR/filter-effects-1/#blurEquivalent>
     pub fn blur(amount: f32) -> Self {
         Self::new(|ctx| {
             ctx.gaussian_blur().std_deviation(amount).finish();
