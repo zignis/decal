@@ -1,6 +1,9 @@
 use crate::{
     macros::ff32,
-    primitives::IntoFloatPair,
+    primitives::{
+        IntoFloatPair,
+        transform::skew_transform,
+    },
     utils::{
         FloatWriter,
         IsDefault,
@@ -160,7 +163,8 @@ impl PaintTransform {
     /// Skews the paint along both axes.
     ///
     /// # Arguments
-    /// - `value`: The skew angle convertible using [`IntoFloatPair`].
+    /// - `value`: The skew angles in degrees convertible using
+    ///   [`IntoFloatPair`].
     ///
     /// # Returns
     /// - [`Self`]
@@ -169,34 +173,32 @@ impl PaintTransform {
         T: IntoFloatPair,
     {
         let (x, y) = value.into_float_pair();
-        self.transform()
-            .post_concat(Transform::from_skew(x, y))
-            .into()
+        self.transform().post_concat(skew_transform(x, y)).into()
     }
 
     /// Skews the paint along the x-axis.
     ///
     /// # Arguments
-    /// - `value`: The skew angle along the x-axis.
+    /// - `angle`: The skew angle along the x-axis in degrees.
     ///
     /// # Returns
     /// - [`Self`]
     pub fn skew_x(self, angle: f32) -> Self {
         self.transform()
-            .post_concat(Transform::from_skew(angle, 0.0))
+            .post_concat(skew_transform(angle, 0.0))
             .into()
     }
 
     /// Skews the paint along the y-axis.
     ///
     /// # Arguments
-    /// - `value`: The skew angle along the y-axis.
+    /// - `angle`: The skew angle along the y-axis in degrees.
     ///
     /// # Returns
     /// - [`Self`]
     pub fn skew_y(self, angle: f32) -> Self {
         self.transform()
-            .post_concat(Transform::from_skew(0.0, angle))
+            .post_concat(skew_transform(0.0, angle))
             .into()
     }
 
@@ -320,31 +322,35 @@ mod tests {
 
     //
 
+    fn assert_approx(left: f32, right: f32) {
+        assert!((left - right).abs() < 1e-5, "{left} != {right}");
+    }
+
     #[test]
     fn skews_uniformly() {
-        let tf = PaintTransform::new().skew(2.0).transform();
-        assert_eq!(tf.kx, 2.0);
-        assert_eq!(tf.ky, 2.0);
+        let tf = PaintTransform::new().skew(45.0).transform();
+        assert_approx(tf.kx, 1.0);
+        assert_approx(tf.ky, 1.0);
     }
 
     #[test]
     fn skews_xy() {
-        let tf = PaintTransform::new().skew((2.0, 2.5)).transform();
-        assert_eq!(tf.kx, 2.0);
-        assert_eq!(tf.ky, 2.5);
+        let tf = PaintTransform::new().skew((45.0, 30.0)).transform();
+        assert_approx(tf.kx, 1.0);
+        assert_approx(tf.ky, 30f32.to_radians().tan());
     }
 
     #[test]
     fn skews_x() {
-        let tf = PaintTransform::new().skew_x(1.0).transform();
-        assert_eq!(tf.kx, 1.0);
+        let tf = PaintTransform::new().skew_x(45.0).transform();
+        assert_approx(tf.kx, 1.0);
         assert_eq!(tf.ky, 0.0);
     }
 
     #[test]
     fn skews_y() {
-        let tf = PaintTransform::new().skew_y(1.0).transform();
-        assert_eq!(tf.ky, 1.0);
+        let tf = PaintTransform::new().skew_y(45.0).transform();
+        assert_approx(tf.ky, 1.0);
         assert_eq!(tf.kx, 0.0);
     }
 
