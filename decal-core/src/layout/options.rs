@@ -157,8 +157,7 @@ impl<'a> ImageOptions<'a> {
 impl<'a> Debug for ImageOptions<'a> {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         let mut dbg = f.debug_struct("ImageOptions");
-        dbg
-            .field("disable_caching", &self.disable_caching)
+        dbg.field("disable_caching", &self.disable_caching)
             .field("cache_ignore_list", &self.cache_ignore_list);
         #[cfg(not(target_arch = "wasm32"))]
         dbg.field("fetch_timeout", &self.fetch_timeout);

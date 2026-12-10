@@ -287,7 +287,7 @@ impl FontRegistry {
 const INSTANCE_WEIGHTS: [u16; 9] = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 
 /// Registers a variable font face at every weight of [`INSTANCE_WEIGHTS`].
-/// 
+///
 /// # Note
 /// `cosmic_text` registers a variable font face at its default weight only.
 ///
@@ -327,7 +327,7 @@ fn add_weight_instances(db: &mut Database, id: ID) -> Vec<ID> {
 }
 
 /// Selects the loaded weight for a given requested weight.
-/// 
+///
 /// # See
 /// Follows the [CSS font matching algorithm](https://www.w3.org/TR/css-fonts-4/#font-style-matching).
 ///
