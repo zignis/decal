@@ -400,6 +400,18 @@ impl Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(not(target_arch = "wasm32"))]
+    use crate::{
+        builders::{
+            Column,
+            Text,
+        },
+        capabilities::{
+            Drawable,
+            Textual,
+        },
+        primitives::FontWeight,
+    };
 
     #[test]
     fn can_be_sent_between_threads() {
@@ -425,5 +437,194 @@ mod tests {
         assert!(!Arc::ptr_eq(&engine.fonts, &clone.fonts));
         assert!(engine.fonts.lock().system.db().is_empty());
         assert!(Arc::ptr_eq(&engine.image_cache, &clone.image_cache));
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn vectorize_texts(fonts: FontRegistry, texts: Vec<Text>) -> String {
+        let mut scene = Scene::new(Column::new().finish());
+
+        for text in texts {
+            scene.append_child(scene.root_id(), text.finish());
+        }
+
+        Engine::new(EngineOptions::default().fonts(fonts))
+            .vectorize(&mut scene, &VectorizeOptions::default())
+            .unwrap()
+            .0
+    }
+
+    #[test]
+    #[cfg(not(target_arch = "wasm32"))]
+    fn renders_loaded_fonts_with_system_fonts() {
+        let fonts = || {
+            FontRegistry::new()
+                .load_font(
+                    "Texturina",
+                    include_bytes!("../../tests/fixtures/Texturina.ttf"),
+                )
+                .load_font(
+                    "Noto Sans JP",
+                    include_bytes!("../../tests/fixtures/NotoSansJP.ttf"),
+                )
+                .default_family("Texturina")
+        };
+
+        let texts = || {
+            vec![
+                Text::new("abc"),
+                Text::new("lmn").font_weight(FontWeight::Bold),
+                Text::new("xyz").font_weight(FontWeight::Value(450)),
+                Text::new("ピザ").font_family("Noto Sans JP"),
+            ]
+        };
+
+        assert_eq!(
+            vectorize_texts(fonts().load_system_fonts(), texts()),
+            vectorize_texts(fonts(), texts())
+        );
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
+    mod fetch {
+        use super::*;
+        use crate::{
+            builders::{
+                Image,
+                Row,
+            },
+            capabilities::Drawable,
+        };
+        use std::{
+            io::{
+                Read,
+                Write as _,
+            },
+            net::TcpListener,
+            sync::atomic::{
+                AtomicUsize,
+                Ordering,
+            },
+            thread,
+            time::{
+                Duration,
+                Instant,
+            },
+        };
+
+        const DELAY: Duration = Duration::from_millis(300);
+        const IMAGE: &[u8] = include_bytes!("../../tests/fixtures/4_dice.png");
+
+        /// Serves [`IMAGE`] on a local port after [`DELAY`].
+        ///
+        /// # Returns
+        /// - The server URL and the number of requests served.
+        fn serve() -> (String, Arc<AtomicUsize>) {
+            let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+            let url = format!("http://{}", listener.local_addr().unwrap());
+            let requests = Arc::new(AtomicUsize::new(0));
+            let counter = requests.clone();
+
+            thread::spawn(move || {
+                for mut stream in listener.incoming().flatten() {
+                    let counter = counter.clone();
+
+                    thread::spawn(move || {
+                        let mut request = Vec::new();
+                        let mut buf = [0; 1024];
+
+                        while !request.ends_with(b"\r\n\r\n") {
+                            match stream.read(&mut buf) {
+                                Ok(0) | Err(_) => return,
+                                Ok(len) => request.extend_from_slice(&buf[..len]),
+                            }
+                        }
+
+                        counter.fetch_add(1, Ordering::SeqCst);
+                        thread::sleep(DELAY);
+
+                        let _ = write!(
+                            stream,
+                            "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: {}\r\n\r\n",
+                            IMAGE.len()
+                        );
+                        let _ = stream.write_all(IMAGE);
+                    });
+                }
+            });
+
+            (url, requests)
+        }
+
+        /// Creates a scene with `count` images from `url`.
+        fn scene(url: &str, count: usize) -> Scene {
+            let mut scene = Scene::new(Row::new().finish());
+
+            for i in 0..count {
+                let image = Image::new(format!("{url}/{i}.png"), 8.0, 8.0);
+                scene.append_child(scene.root_id(), image.finish());
+            }
+
+            scene
+        }
+
+        #[test]
+        fn fetches_images_concurrently() {
+            let (url, requests) = serve();
+            let mut scene = scene(&url, 6);
+            let mut engine = Engine::new(EngineOptions::default());
+            engine
+                .rasterize(&mut scene, &RasterizeOptions::default())
+                .unwrap();
+
+            assert_eq!(requests.load(Ordering::SeqCst), 6);
+            assert_eq!(engine.image_cache.lock().len(), 6);
+        }
+
+        #[test]
+        fn reuses_cached_images() {
+            let (url, requests) = serve();
+            let mut scene = scene(&url, 3);
+            let mut engine = Engine::new(EngineOptions::default());
+            let options = RasterizeOptions::default();
+
+            engine.rasterize(&mut scene, &options).unwrap();
+            engine.rasterize(&mut scene, &options).unwrap();
+
+            assert_eq!(requests.load(Ordering::SeqCst), 3);
+        }
+
+        #[test]
+        fn skips_timed_out_images() {
+            let (url, _) = serve();
+            let mut scene = scene(&url, 1);
+            let mut engine = Engine::new(EngineOptions::default());
+            let options = RasterizeOptions {
+                image: ImageOptions {
+                    fetch_timeout: Some(DELAY / 4),
+                    ..Default::default()
+                },
+                ..Default::default()
+            };
+
+            let start = Instant::now();
+            engine.rasterize(&mut scene, &options).unwrap();
+
+            assert!(start.elapsed() < DELAY, "fetched for {:?}", start.elapsed());
+            assert_eq!(engine.image_cache.lock().len(), 0);
+        }
+
+        #[test]
+        fn skips_fetching_data_uri() {
+            let mut scene = Scene::new(Row::new().finish());
+            let image = Image::new("data:image/png;base64,VBNM", 8.0, 8.0);
+            scene.append_child(scene.root_id(), image.finish());
+
+            let mut engine = Engine::new(EngineOptions::default());
+            engine
+                .rasterize(&mut scene, &RasterizeOptions::default())
+                .unwrap();
+
+            assert_eq!(engine.image_cache.lock().len(), 0);
+        }
     }
 }
