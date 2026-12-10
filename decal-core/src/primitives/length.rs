@@ -297,6 +297,7 @@ pub(super) mod helpers {
         Length::percent(value.into() as f32)
     }
 
+    /// Adds `units()` and `pct()` to numbers for creating [`Length`] values.
     pub trait LengthExtension<const AUTO: bool, const PERCENT: bool>: Sized + Copy {
         /// Converts the value into an absolute [`Length`] value.
         ///
@@ -449,23 +450,24 @@ mod tests {
             zero,
         };
 
-    #[test]
-    fn from_zero_helper() {
-        assert!(zero::<true, true>().is_zero());
-    }
+        #[test]
+        fn from_zero_helper() {
+            assert!(zero::<true, true>().is_zero());
+        }
 
-    #[test]
-    fn from_auto_helper() {
-        assert_eq!(auto::<true>(), Length::auto());
-    }
+        #[test]
+        fn from_auto_helper() {
+            assert_eq!(auto::<true>(), Length::auto());
+        }
 
-    #[test]
-    fn from_units_helper() {
-        assert_eq!(units::<_, true, true>(5), Len::units(5.0));
-    }
+        #[test]
+        fn from_units_helper() {
+            assert_eq!(units::<_, true, true>(5), Len::units(5.0));
+        }
 
-    #[test]
-    fn from_percent_helper() {
-        assert_eq!(pct::<_, true>(50), Len::percent(50.0));
+        #[test]
+        fn from_percent_helper() {
+            assert_eq!(pct::<_, true>(50), Len::percent(50.0));
+        }
     }
 }
