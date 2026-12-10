@@ -2,6 +2,7 @@ mod context;
 mod engine;
 mod fetch;
 mod font;
+mod glyph_path;
 mod image;
 mod node;
 mod node_id;
@@ -23,4 +24,5 @@ pub use text::*;
 
 pub(crate) use context::*;
 pub(crate) use fetch::*;
+pub(crate) use glyph_path::*;
 pub(crate) use typography::*;
