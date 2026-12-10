@@ -361,8 +361,8 @@ impl Scene {
     ///
     /// # Returns
     /// - On success, a tuple containing:
-    ///     - [`Pixmap`]: Pixmap containing the image data.
-    ///     - [`Size<f32>`]: Scene size.
+    ///     - [`Pixmap`]: Scaled pixmap containing the image data.
+    ///     - [`Size<f32>`]: Scene size before scaling.
     /// - [`RasterizeError`] on failure.
     pub(crate) fn rasterize(
         &self,
@@ -370,7 +370,8 @@ impl Scene {
         failed: &HashSet<String>,
         options: &RasterizeOptions,
     ) -> Result<(Pixmap, Size<f32>), RasterizeError> {
-        let tf = options.root_transform;
+        let scale = options.scale;
+        let tf = options.root_transform.post_scale(scale, scale);
         let mut usvg_options = usvg::Options {
             shape_rendering: options.shape_rendering,
             text_rendering: options.text_rendering,
@@ -394,8 +395,11 @@ impl Scene {
 
         let (svg, size) = self.vectorize(&options.vectorize_options)?;
         let tree = Tree::from_str(&svg, &usvg_options).map_err(RasterizeError::Parse)?;
-        let mut pixmap = Pixmap::new(size.width() as u32, size.height() as u32)
-            .ok_or(RasterizeError::PixmapAlloc)?;
+        let mut pixmap = Pixmap::new(
+            (size.width() * scale).ceil() as u32,
+            (size.height() * scale).ceil() as u32,
+        )
+        .ok_or(RasterizeError::PixmapAlloc)?;
 
         render(&tree, tf, &mut pixmap.as_mut());
 

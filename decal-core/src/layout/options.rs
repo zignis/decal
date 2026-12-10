@@ -166,7 +166,7 @@ impl<'a> Debug for ImageOptions<'a> {
 }
 
 /// Options controlling scene rasterization behavior.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, SmartDefault)]
 #[non_exhaustive]
 pub struct RasterizeOptions<'a> {
     /// Draws node bounding boxes if set to `true`.
@@ -181,6 +181,9 @@ pub struct RasterizeOptions<'a> {
     pub image_rendering: ImageRendering,
     /// Transform applied to the scene before rasterization.
     pub root_transform: Transform,
+    /// Scaling for the raster image.
+    #[default(1.0)]
+    pub scale: f32,
     /// Image loading and caching options.
     pub image: ImageOptions<'a>,
 }
@@ -219,6 +222,12 @@ impl<'a> RasterizeOptions<'a> {
     /// Sets [`RasterizeOptions::root_transform`].
     pub fn root_transform(mut self, value: Transform) -> Self {
         self.root_transform = value;
+        self
+    }
+
+    /// Sets [`RasterizeOptions::scale`].
+    pub fn scale(mut self, value: f32) -> Self {
+        self.scale = value;
         self
     }
 

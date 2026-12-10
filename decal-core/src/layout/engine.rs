@@ -184,8 +184,8 @@ impl Engine {
     ///
     /// # Returns
     /// - On success, a tuple containing:
-    ///     - [`Pixmap`]: Pixmap containing the image data.
-    ///     - [`Size<f32>`]: Scene size.
+    ///     - [`Pixmap`]: Scaled pixmap containing the image data.
+    ///     - [`Size<f32>`]: Scene size before scaling.
     /// - [`RasterizeError`] on failure.
     pub fn rasterize(
         &mut self,
@@ -215,8 +215,8 @@ impl Engine {
     ///
     /// # Returns
     /// - On success, a tuple containing:
-    ///     - [`Pixmap`]: Pixmap containing the image data.
-    ///     - [`Size<f32>`]: Scene size.
+    ///     - [`Pixmap`]: Scaled pixmap containing the image data.
+    ///     - [`Size<f32>`]: Scene size before scaling.
     /// - [`RasterizeError`] on failure.
     ///
     /// [`rasterize`]: Engine::rasterize
@@ -243,7 +243,7 @@ impl Engine {
     /// # Returns
     /// - On success, a tuple containing:
     ///     - [`String`]: The SVG string.
-    ///     - [`Size<f32>`]: Scene size.
+    ///     - [`Size<f32>`]: Scene size before scaling.
     /// - [`VectorizeError`] on failure.
     pub fn vectorize(
         &mut self,
@@ -449,6 +449,14 @@ impl Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{
+        builders::Block,
+        capabilities::{
+            Background,
+            Dimensions,
+        },
+        primitives::Color,
+    };
     #[cfg(not(target_arch = "wasm32"))]
     use crate::{
         builders::{
@@ -486,6 +494,34 @@ mod tests {
         assert!(!Arc::ptr_eq(&engine.fonts, &clone.fonts));
         assert!(engine.fonts.lock().system.db().is_empty());
         assert!(Arc::ptr_eq(&engine.image_cache, &clone.image_cache));
+    }
+
+    #[test]
+    fn scales_raster_image() {
+        let mut engine = Engine::new(EngineOptions::default());
+        let mut scene = Scene::new(
+            Block::new()
+                .size((10, 6))
+                .background(Color::rgb(255, 0, 0))
+                .finish(),
+        );
+
+        let (pixmap, size) = engine
+            .rasterize(&mut scene, &RasterizeOptions::default())
+            .unwrap();
+        assert_eq!((pixmap.width(), pixmap.height()), (10, 6));
+        assert_eq!((size.width(), size.height()), (10.0, 6.0));
+
+        let (pixmap, size) = engine
+            .rasterize(&mut scene, &RasterizeOptions::default().scale(2.0))
+            .unwrap();
+        assert_eq!((pixmap.width(), pixmap.height()), (20, 12));
+        assert_eq!((size.width(), size.height()), (10.0, 6.0));
+
+        // drawing should be scaled too
+        let corner = pixmap.pixel(19, 11).unwrap();
+        assert_eq!(corner.red(), 255);
+        assert_eq!(corner.alpha(), 255);
     }
 
     #[cfg(not(target_arch = "wasm32"))]
