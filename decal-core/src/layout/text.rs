@@ -194,9 +194,8 @@ impl TextMeta {
             });
         let height = total_lines as f32 * buffer.metrics().line_height;
 
-        // round up so the text fits in the width it was measured at
         Size {
-            width: width.ceil(),
+            width: width.ceil(), // round up so text fits in width it was measured at
             height,
         }
     }
