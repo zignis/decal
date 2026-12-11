@@ -1,0 +1,101 @@
+---
+title: Borders and effects
+description: Borders, rounded corners, opacity, blend modes, and transforms.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Scene from '../../../components/Scene.astro';
+
+## Borders
+
+`border_width` sets the width of each side, and `border` sets its paint.
+
+<Scene
+	name="borders"
+	alt="A square with a violet border, a square with thick pink side borders, and a rounded square with a violet-to-pink gradient border."
+/>
+
+`border_width` takes the same values as padding: one value, `(y, x)`,
+`(top, x, bottom)`, or `(top, right, bottom, left)`. Per-side methods are also
+exposed as `border_x_width`, `border_y_width`, `border_top_width`,
+`border_right_width`, `border_bottom_width`, and `border_left_width`.
+
+<Aside>
+	The border is part of the node's size; similar to `box-sizing: border-box` in
+	CSS.
+</Aside>
+
+## Rounded corners
+
+`corner_radius` rounds the corners of the background, border, and clip area.
+
+<Scene
+	name="corners"
+	alt="Four blue shapes: a rounded square, a circle, a leaf with two round corners, and a shape with four different radii."
+/>
+
+| Value            | Corners                                              |
+| ---------------- | ---------------------------------------------------- |
+| `16`             | all corners                                          |
+| `(32, 0)`        | top left and bottom right, top right and bottom left |
+| `(8, 16, 4)`     | top left, top right and bottom left, bottom right    |
+| `(0, 16, 40, 8)` | top left, top right, bottom right, bottom left       |
+
+Per-corner methods are also exposed: `corner_top_left_radius`,
+`corner_top_right_radius`, `corner_bottom_right_radius`, and
+`corner_bottom_left_radius`. Percentages are relative to the node's size, so
+`corner_radius(pct(50.0))` makes a circle or an ellipse.
+
+## Opacity
+
+`opacity` fades a node and everything inside it. Values are clamped between
+`0.0` and `1.0`.
+
+<Scene
+	name="opacity"
+	alt="Four blue squares at full, three quarters, half, and quarter opacity."
+/>
+
+## Blend modes
+
+`blend_mode` sets how a node mixes with what is behind it. Paint layers have
+their own `blend_mode` too, see [layers](/guides/colors-and-paint/#layers).
+
+<Scene
+	name="blend-mode"
+	alt="Four pairs of overlapping blue and green circles with normal, multiply, screen, and difference blending."
+/>
+
+All CSS blend modes are available. See
+[`BlendMode`](https://docs.rs/decal/latest/decal/primitives/enum.BlendMode.html).
+
+## Transforms
+
+`transform` moves, rotates, scales, or skews a node without changing its layout.
+Rotation and scale happen around the node's center.
+
+<Scene
+	name="transform"
+	alt="Five green squares that are rotated, scaled down, moved down, skewed, and rotated 45 degrees while scaled."
+/>
+
+Chain operations on a
+[`Transform`](https://docs.rs/decal/latest/decal/primitives/struct.Transform.html).
+They are applied in order:
+
+```rust
+Transform::new()
+    .translate((10.0, 0.0))
+    .rotate(45.0)
+    .scale(0.5)
+```
+
+| Method                      | Description                                         |
+| --------------------------- | --------------------------------------------------- |
+| `translate((x, y))`         | moves the node; also `translate_x`, `translate_y`   |
+| `scale(s)`, `scale((x, y))` | scales the node; also `scale_x`, `scale_y`          |
+| `rotate(deg)`               | rotates around the node's center                    |
+| `rotate_origin(deg)`        | rotates around the node's top left corner           |
+| `rotate_at(deg, x, y)`      | rotates around a point                              |
+| `skew((x, y))`              | skews by angles in degrees; also `skew_x`, `skew_y` |
+| `Transform::matrix(..)`     | sets a raw 2D matrix                                |
