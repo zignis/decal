@@ -1,0 +1,81 @@
+---
+title: Grid
+description: Lay out nodes in rows and columns with CSS grid.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Scene from '../../../components/Scene.astro';
+
+<Aside>
+Grid layout needs the `grid` feature. Track sizes and placements are exposed
+from the `decal::grid` module, which re-exports them from
+[taffy](https://docs.rs/taffy):
+
+```rust
+use decal::{grid::*, prelude::*};
+```
+
+</Aside>
+
+## Tracks
+
+`Grid` places its children into tracks. You can define column widths with
+`grid_template_columns` and row heights with `grid_template_rows`. Children fill
+the cells in order.
+
+<Scene
+	name="grid-basic"
+	alt="A three-column grid with a fixed column, a one-share column, and a two-share column, filled with six bars."
+/>
+
+Typical track sizes:
+
+| Function                      | What it means                            |
+| ----------------------------- | ---------------------------------------- |
+| `length(80.0)`                | fixed size                               |
+| `percent(0.5)`                | fraction of the grid's size (0.0 to 1.0) |
+| `fr(1.0)`                     | share of the remaining space             |
+| `GridTemplateComponent::AUTO` | sized by content                         |
+| `min_content()`               | smallest size that fits the content      |
+| `max_content()`               | size of the content without wrapping     |
+| `minmax(min, max)`            | size between a minimum and a maximum     |
+
+<Aside>
+	The prelude has its own `auto` and `zero` for lengths, so `decal::grid` does
+	not expose them from `taffy`. For auto-sized tracks in `grid_auto_rows` and
+	`grid_auto_columns`, use `TrackSizingFunction::AUTO`.
+</Aside>
+
+`repeat` and `GridTemplateComponent` build repeated tracks. See the
+[taffy docs](https://docs.rs/taffy/latest/taffy/style_helpers/index.html).
+
+## Placement
+
+Children can span lines with `grid_row` and `grid_column`. Lines are numbered
+from `1`.
+
+<Scene
+	name="grid-placement"
+	alt="A grid with a wide blue item over two columns, a tall green item over two rows, and two small items."
+/>
+
+`span(n)` spans a number of tracks from the start line.
+
+## Other grid methods
+
+| Method                       | Description                                                 |
+| ---------------------------- | ----------------------------------------------------------- |
+| `grid_auto_rows`             | size of rows created for items outside the template         |
+| `grid_auto_columns`          | size of columns created for items outside the template      |
+| `grid_auto_flow`             | how items are placed automatically (`Row`, `Column`, dense) |
+| `grid_template_areas`        | named areas                                                 |
+| `grid_template_row_names`    | names for row lines                                         |
+| `grid_template_column_names` | names for column lines                                      |
+| `justify_items`              | inline-axis alignment of items in their cells               |
+| `justify_self`               | inline-axis alignment of a single item                      |
+
+`gap`, `align_items`, `align_content`, and `justify_content` work like in
+flexbox.
+
+A `Block` can also use grid layout with `display(Display::Grid)` and accepts all
+grid methods.
