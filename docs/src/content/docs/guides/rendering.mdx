@@ -1,0 +1,149 @@
+---
+title: Rendering
+description: Render scenes to SVG or PNG.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+An [`Engine`](https://docs.rs/decal/latest/decal/layout/struct.Engine.html) lays
+out scenes and renders them, holding the fonts and the image cache. It is meant
+to be created once and reused.
+
+```rust
+let fonts = FontRegistry::new().load_system_fonts();
+let mut engine = Engine::new(EngineOptions::default().fonts(fonts));
+```
+
+A scene can be rendered any number of times. Each render computes the layout
+again.
+
+## SVG
+
+`vectorize` returns the SVG as a `String`, with the scene size before scaling:
+
+```rust
+let (svg, size) = engine.vectorize(&mut scene, &VectorizeOptions::default())?;
+std::fs::write("output.svg", svg)?;
+```
+
+`stream_vector` writes into any
+[`fmt::Write`](https://doc.rust-lang.org/std/fmt/trait.Write.html) instead, and
+returns the size before scaling:
+
+```rust
+let mut svg = String::new();
+let size = engine.stream_vector(&mut svg, &mut scene, &VectorizeOptions::default())?;
+```
+
+The rendered SVG is self-contained except remote image URLs. Text is drawn as
+SVG paths.
+
+### Options
+
+| Option                                                    | Description                                                      |
+| --------------------------------------------------------- | ---------------------------------------------------------------- |
+| `svg_dimensions(SvgDimensions::Omit)`                     | only writes `viewBox` (default); the SVG scales to its container |
+| `svg_dimensions(SvgDimensions::Layout)`                   | writes `width` and `height` from the scene size                  |
+| `svg_dimensions(SvgDimensions::Custom { width, height })` | writes custom `width` and `height` values                        |
+| `omit_svg_xmlns(true)`                                    | omits `xmlns`, for inline SVG in HTML                            |
+
+```rust
+let options = VectorizeOptions::default()
+    .svg_dimensions(SvgDimensions::Layout)
+    .omit_svg_xmlns(true);
+```
+
+## PNG
+
+`rasterize` renders the scene to a
+[`Pixmap`](https://docs.rs/tiny-skia/latest/tiny_skia/struct.Pixmap.html) using
+[resvg](https://github.com/linebender/resvg):
+
+```rust
+let (pixmap, size) = engine.rasterize(&mut scene, &RasterizeOptions::default())?;
+pixmap.save_png("output.png")?;
+let bytes = pixmap.encode_png()?;
+```
+
+The pixmap follows the scene's size mapping each pixel to layout unit. Set
+`scale` for a sharper image on high-density screens. The returned `size` is
+still the scene size:
+
+```rust
+let options = RasterizeOptions::default().scale(2.0);
+let (pixmap, size) = engine.rasterize(&mut scene, &options)?;
+// pixmap is twice as wide and tall as size
+```
+
+### Options
+
+| Option              | Description                                                                                                 |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `image`             | [Image loading and caching](/guides/images/) options                                                        |
+| `vectorize_options` | options for the SVG generation step                                                                         |
+| `shape_rendering`   | anti-aliasing for shapes (`ShapeRendering`)                                                                 |
+| `text_rendering`    | quality for text (`TextRendering`)                                                                          |
+| `image_rendering`   | scaling quality for images (`ImageRendering`)                                                               |
+| `scale`             | multiplies the pixmap size and the drawing; defaults to `1.0`                                               |
+| `root_transform`    | a `decal::tiny_skia::Transform` applied to the whole scene, before `scale`; does not change the pixmap size |
+| `debug`             | draws the bounding box of every element                                                                     |
+
+```rust
+let options = RasterizeOptions::default()
+    .debug(true)
+    .image(ImageOptions::default().disable_caching(true));
+```
+
+### Non-blocking
+
+With the `fetch-async` feature, or on WebAssembly, `rasterize_async` fetches
+remote images with async I/O before rendering:
+
+```rust
+let (pixmap, size) = engine
+    .rasterize_async(&mut scene, &RasterizeOptions::default())
+    .await?;
+```
+
+## Errors
+
+`vectorize` returns a
+[`VectorizeError`](https://docs.rs/decal/latest/decal/layout/enum.VectorizeError.html)
+when the scene is empty or has zero width or height. `rasterize` returns a
+[`RasterizeError`](https://docs.rs/decal/latest/decal/layout/enum.RasterizeError.html),
+which also covers SVG parsing and pixmap allocation.
+
+Missing fonts, glyphs, and images are logged as warnings instead.
+
+## Parallel rendering
+
+An engine renders one scene at a time. To render on several threads, clone the
+engine for each thread:
+
+```rust
+use std::thread;
+
+let fonts = FontRegistry::new().load_system_fonts();
+let engine = Engine::new(EngineOptions::default().fonts(fonts));
+
+thread::scope(|scope| {
+    for name in ["alice", "bob", "tom"] {
+        let mut engine = engine.clone();
+
+        scope.spawn(move || {
+            let mut scene = decal! { Text(name) };
+            engine.vectorize(&mut scene, &VectorizeOptions::default())
+        });
+    }
+});
+```
+
+- each clone has its own copy of the fonts and font caches; threads do not wait
+  on each other
+- clones share the image cache
+- fonts added to a clone with `append_font` are not added to other engines
+
+<Aside>
+	Prefer loading fonts before you clone. Loading system fonts is expensive, and
+	a clone copies the loaded fonts without scanning the system again.
+</Aside>
