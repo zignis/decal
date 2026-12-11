@@ -26,11 +26,7 @@ fn engine() -> Engine {
     let fonts = FontRegistry::new()
         .load_font(
             "IBM Plex Sans",
-            fs::read("fonts/IBMPlexSans-Regular.ttf").unwrap(),
-        )
-        .load_font(
-            "IBM Plex Sans",
-            fs::read("fonts/IBMPlexSans-Bold.ttf").unwrap(),
+            fs::read("fonts/IBMPlexSans-Var.ttf").unwrap(),
         )
         .load_font(
             "IBM Plex Mono",
