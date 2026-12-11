@@ -48,7 +48,6 @@
 //!
 //! The engine does not load fonts by default, and text is not rendered until
 //! fonts are loaded into its [`FontRegistry`](crate::layout::FontRegistry).
-//!
 //! ```rust,no_run
 //! use decal::prelude::*;
 //! use std::fs;
@@ -62,7 +61,7 @@
 //! 
 //! Missing fonts, font families, and glyphs are logged as warnings.
 //!
-//! Explore more [examples](https://github.com/zignis/decal/tree/main/examples).
+//! Explore more [examples](https://github.com/zignis/decal/tree/main/docs/examples).
 //!
 //! Check out the project repository for more details: <https://github.com/zignis/decal>
 

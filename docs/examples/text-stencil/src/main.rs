@@ -27,13 +27,11 @@ fn main() {
                 .stencil_scope(StencilScope::VectorGlyphs)
         }
             .size(pct(100.0))
-            .padding(48)
             .align_items(AlignItems::Stretch)
             .font_size(64.0)
             .line_height(80.0)
             .font_weight(FontWeight::Bold)
             .text_align(TextAlign::End)
-            .background(rgb(0x000))
     };
 
     let (svg, _size) = engine
@@ -43,7 +41,7 @@ fn main() {
     fs::write("./output.svg", svg).unwrap();
 
     let (pixmap, _size) = engine
-        .rasterize(&mut stencil, &RasterizeOptions::default())
+        .rasterize(&mut stencil, &RasterizeOptions::default().scale(2.0))
         .unwrap();
 
     pixmap.save_png("./output.png").unwrap();

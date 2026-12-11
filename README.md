@@ -55,12 +55,15 @@ let mut engine = Engine::new(EngineOptions::default().fonts(fonts));
 
 Missing fonts, font families, and glyphs are logged as warnings at runtime.
 
-Explore [examples](https://github.com/zignis/decal/tree/main/examples).
+Explore [examples](https://github.com/zignis/decal/tree/main/docs/examples).
 
 ## License
 
 [MIT](https://github.com/zignis/decal/blob/main/LICENSE-MIT)
 or [Apache-2.0](https://github.com/zignis/decal/blob/main/LICENSE-APACHE)
+
+[Logo](https://www.softicons.com/web-icons/this-is-art-icons-by-svengraph/painting-icon)
+by [Svengraph](http://svengraph.deviantart.com/), licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 
 ## AI Usage Policy
 

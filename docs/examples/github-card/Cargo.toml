@@ -1,7 +1,7 @@
 [package]
-name = "badges"
+name = "github-card"
 version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-decal = { path = "../../decal-core" }
+decal = { path = "../../../decal-core" }

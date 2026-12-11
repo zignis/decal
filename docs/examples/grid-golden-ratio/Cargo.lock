@@ -492,7 +492,6 @@ name = "grid-golden-ratio"
 version = "0.1.0"
 dependencies = [
  "decal",
- "taffy",
 ]
 
 [[package]]

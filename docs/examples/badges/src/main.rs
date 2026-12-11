@@ -42,13 +42,11 @@ fn main() {
             Scene(make_badge("license", "MIT", 0x4a2a7a, None))
         }
             .gap(16)
-            .padding(32)
             .font_size(22.0)
             .line_height(28.0)
             .font_family("monospace")
             .font_weight(FontWeight::Bold)
             .color(rgb(0xd8d8d8))
-            .background(rgb(0x0))
     };
 
     let (svg, _size) = engine
@@ -58,7 +56,7 @@ fn main() {
     fs::write("./output.svg", svg).unwrap();
 
     let (pixmap, _size) = engine
-        .rasterize(&mut badges, &RasterizeOptions::default())
+        .rasterize(&mut badges, &RasterizeOptions::default().scale(2.0))
         .unwrap();
 
     pixmap.save_png("./output.png").unwrap();
