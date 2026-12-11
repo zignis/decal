@@ -1,0 +1,119 @@
+---
+title: Gradients and patterns
+description: Linear and radial gradients, SVG patterns, and image paint.
+---
+
+import Scene from '../../../components/Scene.astro';
+
+## Linear gradients
+
+A linear gradient can be created with a direction or an angle, and color stops.
+
+<Scene
+	name="gradient-linear"
+	alt="Four squares with crimson-to-violet gradients going right, down, to the bottom right, and at 60 degrees."
+/>
+
+| Constructor                      | Direction                                              |
+| -------------------------------- | ------------------------------------------------------ |
+| `LinearGradient::right()`        | left to right                                          |
+| `LinearGradient::left()`         | right to left                                          |
+| `LinearGradient::bottom()`       | top to bottom                                          |
+| `LinearGradient::top()`          | bottom to top                                          |
+| `LinearGradient::bottom_right()` | top left to bottom right                               |
+| `LinearGradient::bottom_left()`  | top right to bottom left                               |
+| `LinearGradient::top_right()`    | bottom left to top right                               |
+| `LinearGradient::top_left()`     | bottom right to top left                               |
+| `LinearGradient::angle(deg)`     | CSS angle in degrees; `0` points up, `90` points right |
+| `LinearGradient::new()`          | set the line with `x1`, `y1`, `x2`, `y2`               |
+
+## Stops
+
+A stop has an offset from `0.0` to `1.0`, a color, and an opacity. Add stops
+with `stops([...])` or one at a time with `stop(...)`.
+
+<Scene
+	name="gradient-stops"
+	alt="A hue spectrum bar from red through yellow, green, cyan, blue, and magenta, fading out at the right end."
+/>
+
+| Value                              | What it means                                  |
+| ---------------------------------- | ---------------------------------------------- |
+| `(offset, color)`                  | stop at an offset                              |
+| `(offset, color, opacity)`         | stop with opacity                              |
+| `(color, opacity)`                 | stop at offset `0.0`                           |
+| `Stop::new().offset(0.5).color(c)` | builder; `offset_pct(50.0)` takes a percentage |
+
+## Radial gradients
+
+`RadialGradient::new()` starts at the center and ends at the edge. Move the end
+circle with `cx`, `cy`, and `r`, and the start point with `fx`, `fy`, and `fr`.
+
+<Scene
+	name="gradient-radial"
+	alt="An amber-to-red radial gradient and a white-to-blue gradient lit from the top left."
+/>
+
+## Spread
+
+`spread_method` sets how the gradient fills the area past its ends:
+
+<Scene
+	name="gradient-spread"
+	alt="Three bars having padded, reflected, and repeated blue gradients."
+/>
+
+## Units, transforms, and color space
+
+| Method                | Description                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `units`               | `ObjectBoundingBox` (default) uses the node's box, so `pct(50.0)` is its middle. `UserSpaceOnUse` uses layout units |
+| `transform`           | applies a [`PaintTransform`](https://docs.rs/decal/latest/decal/primitives/struct.PaintTransform.html)              |
+| `color_interpolation` | `SRgb` (default) or `LinearRgb`                                                                                     |
+
+## Patterns
+
+A [`Pattern`](https://docs.rs/decal/latest/decal/primitives/struct.Pattern.html)
+repeats a tile of raw SVG markup.
+
+<Scene
+	name="pattern"
+	alt="A square filled with blue dots and a square filled with diagonal green stripes."
+/>
+
+| Method                  | Description                                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `x`, `y`                | offset of the first tile                                                                                                              |
+| `width`, `height`       | size of one tile                                                                                                                      |
+| `pattern_units`         | units of the tile position and size. `ObjectBoundingBox` (default) is relative to the node's box. `UserSpaceOnUse` is in layout units |
+| `pattern_content_units` | units of the tile markup. `UserSpaceOnUse` (default) or `ObjectBoundingBox`                                                           |
+| `view_box`              | maps a region of the markup onto the tile                                                                                             |
+| `preserve_aspect_ratio` | how the view box fits the tile; see below                                                                                             |
+| `transform`             | moves, rotates, or scales the whole pattern                                                                                           |
+
+[`PreserveAspectRatio`](https://docs.rs/decal/latest/decal/primitives/struct.PreserveAspectRatio.html)
+works like the SVG attribute; we can pick an alignment such as `x_mid_y_mid()`
+(the default) or `x_min_y_max()`, then `meet()` to fit the content or `slice()`
+to fill the tile. `align_none()` stretches the content instead.
+
+```rust
+let fit = PreserveAspectRatio::new().x_min_y_mid().slice();
+```
+
+## Image paint
+
+[`ImagePaint`](https://docs.rs/decal/latest/decal/primitives/struct.ImagePaint.html)
+fills a node with an image. `width` and `height` are fractions of the node's
+size, and the image is placed with `x` and `y` (from `0.0` to `1.0`) or one of
+the helpers: `top_left()`, `top_center()`, `top_right()`, `middle_left()`,
+`center()`, `middle_right()`, `bottom_left()`, `bottom_center()`, or
+`bottom_right()`. `cross_origin` works as on
+[image nodes](/guides/images/#sources).
+
+<Scene
+	name="image-paint"
+	alt="A rounded box filled with a photo of dice, and a dark blue box with small dice in the bottom right."
+/>
+
+The image is stretched to the given size. Images load the same way as
+[image nodes](/guides/images/).
