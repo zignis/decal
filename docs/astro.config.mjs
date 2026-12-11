@@ -45,6 +45,7 @@ export default defineConfig({
 				'./src/styles/layout.css',
 			],
 			plugins: [starlightChangelogs()],
+			routeMiddleware: './src/routeData.ts',
 			components: {
 				Header: './src/components/Header.astro',
 				Footer: './src/components/Footer.astro',
