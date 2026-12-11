@@ -1,0 +1,104 @@
+---
+title: Page not found
+description: This page could not be found.
+template: splash
+editUrl: false
+pagefind: false
+next: false
+prev: false
+---
+
+import { LinkButton } from '@astrojs/starlight/components';
+import Scene from '../../components/Scene.astro';
+
+The page you are looking for does not exist or has moved.
+
+<LinkButton href="/" icon="right-arrow">Back to home</LinkButton>
+
+<div class="not-found">
+	<Scene
+		name="not-found"
+		renderFirst
+		alt="A glowing 404 on a dark background"
+	/>
+</div>
+
+<style>{`
+	.sl-container:has(.not-found) > footer {
+		display: none;
+	}
+
+	main:has(.not-found),
+	.content-panel:has(.not-found) {
+		padding-bottom: 1.5rem;
+	}
+
+	.main-pane:has(.not-found) .sl-container {
+		max-width: 40rem;
+		margin-inline: auto;
+		text-align: center;
+	}
+
+	html .page:has(.not-found) {
+		height: 100dvh;
+		min-height: min-content;
+	}
+	
+	.page:has(.not-found),
+	.page:has(.not-found) :has(.not-found) {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.page:has(.not-found) > *,
+	.page:has(.not-found) :has(.not-found) > * {
+		flex-shrink: 0;
+	}
+
+	.page:has(.not-found) :has(.not-found) {
+		flex: 1 1 0;
+	}
+
+	.page:has(.not-found) .sl-markdown-content {
+		align-items: center;
+	}
+
+	.page:has(.not-found) .not-found {
+		flex: 1 1 0;
+		width: 100%;
+		container-type: size;
+	}
+
+	.not-found pre {
+		max-height: clamp(6rem, 100cqh - (100cqw - 2px) * 380 / 720 - 4px, 16rem);
+	}
+
+	.not-found .scene .render {
+		padding: 0;
+		background: #09090b;
+	}
+
+	.not-found .scene .render img {
+		width: 100%;
+	}
+
+	.not-found .expressive-code .frame {
+		position: relative;
+	}
+
+	.not-found .expressive-code pre {
+		overflow-y: auto;
+		scrollbar-width: thin;
+		text-align: start;
+	}
+
+	.not-found .expressive-code .frame::after {
+		content: '';
+		position: absolute;
+		inset: auto 0.75rem 0 0;
+		height: 3rem;
+		background: linear-gradient(to bottom, transparent, var(--ec-codeBg));
+		pointer-events: none;
+	}
+`}</style>
