@@ -50,8 +50,7 @@ impl Stop {
     /// # Returns
     /// - [`Self`]
     pub fn offset_pct(self, offset: f32) -> Self {
-        self.offset(offset / 100.0);
-        self
+        self.offset(offset / 100.0)
     }
 
     /// Sets the color of the gradient stop.
@@ -170,5 +169,10 @@ mod tests {
             Stop::from((0.2, Color::rgb(1, 2, 3), 0.5)),
             Stop::new().offset(0.2).opacity(0.5).color([1, 2, 3])
         );
+    }
+
+    #[test]
+    fn sets_offset_from_percentage() {
+        assert_eq!(Stop::new().offset_pct(50.0), Stop::new().offset(0.5));
     }
 }

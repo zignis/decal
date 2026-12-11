@@ -12,6 +12,9 @@ exclude = ["/examples"]
 readme = "../README.md"
 autobenches = false
 
+[package.metadata.docs.rs]
+all-features = true
+
 [features]
 default = ["helpers", "fetch"]
 helpers = []
@@ -22,7 +25,7 @@ grid = ["taffy/grid"]
 [dependencies]
 base64 = "0.22.1"
 color = "0.3.2"
-cosmic-text = { version = "0.18.2", features = ["shape-run-cache", "hashbrown"] }
+cosmic-text = { version = "0.19.0", features = ["shape-run-cache", "hashbrown"] }
 decal-macros = { version = "0.7.1", path = "../decal-macros" }
 enum-display = "0.2.1"
 futures = { version = "0.3.31", optional = true }

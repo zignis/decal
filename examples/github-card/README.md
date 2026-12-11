@@ -1,1 +1,0 @@
-![GitHub card](./output.png)

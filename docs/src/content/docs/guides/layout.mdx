@@ -1,0 +1,167 @@
+---
+title: Layout
+description:
+  Size, space, align, and position nodes with flexbox and block layout.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Scene from '../../../components/Scene.astro';
+
+Decal lays out scenes with [taffy](https://github.com/DioxusLabs/taffy) which
+follows CSS layout rules.
+
+## Rows and columns
+
+`Row` places children horizontally, and `Column` stacks them vertically. `Block`
+uses block layout, which also stacks its children.
+
+<Scene
+	name="layout-row-column"
+	alt="A row of three blue squares next to a column of three green squares."
+/>
+
+`Flex::new(direction)` creates a flex container with the given
+[`FlexDirection`](https://docs.rs/decal/latest/decal/primitives/enum.FlexDirection.html).
+On a `Block`, `flex_row()`, `flex_col()`, or `display(Display::Flex)` can be
+called to switch it to flexbox. `flex_direction` can be called to change the
+direction.
+
+## Size
+
+Set a fixed size with `size` or each side with `width` and `height`. Use `pct`
+for a percentage of the parent, and `min_*` and `max_*` for limits.
+
+<Scene
+	name="layout-size"
+	alt="Three bars, a fixed 120 wide bar, a bar half the width, and a full-width bar capped at 280."
+/>
+
+| Value         | What it means                   |
+| ------------- | ------------------------------- |
+| `100`, `10.5` | raw units                       |
+| `pct(50.0)`   | percentage of the parent's size |
+| `auto()`      | sized by content or layout      |
+| `zero()`      | zero unit                       |
+
+`size(x)` sets both sides. `size((x, y))` sets width and height. Nodes without a
+size grow to fit their content. The root node's size is the size of the rendered
+output.
+
+`aspect_ratio(ratio)` keeps the width-to-height ratio when only one side is set.
+
+<Scene
+	name="layout-aspect"
+	alt="Three boxes of the same width in square, 4:3, and 16:9 ratios."
+/>
+
+## Padding, margin, and gap
+
+`padding` adds space inside a node, `margin` adds space outside, and `gap` adds
+space between children.
+
+<Scene
+	name="layout-spacing"
+	alt="A lime square padded inside a dark blue box, and a light blue square with margins inside a dark blue box."
+/>
+
+All three accept one value for every side, or a tuple or array:
+
+| Value          | What it means            |
+| -------------- | ------------------------ |
+| `5`            | all sides                |
+| `(5, 15)`      | vertical, horizontal     |
+| `(5, 15, 10)`  | top, horizontal, bottom  |
+| `(1, 2, 3, 4)` | top, right, bottom, left |
+
+Per-side methods are also exposed: `padding_x`, `padding_y`, `padding_top`,
+`padding_right`, `padding_bottom`, `padding_left`, and the same for `margin`.
+
+`gap((x, y))` sets the horizontal and vertical gaps separately.
+
+Margins can be negative and accept `auto()`. Padding accepts lengths and
+percentages.
+
+## Distributing space
+
+`justify_content` places children along the main axis (horizontal in a `Row`):
+
+<Scene
+	name="layout-justify"
+	alt="Five rows of three squares placed at the start, center, end, spaced between, and spaced evenly."
+/>
+
+`align_items` places children along the cross axis (vertical in a `Row`):
+
+<Scene
+	name="layout-align"
+	alt="Four dark boxes, each with three bars aligned to the top, center, bottom, and stretched."
+/>
+
+`align_content` aligns wrapped lines. A child can override `align_items` with
+`align_self`. See
+[`AlignItems`](https://docs.rs/decal/latest/decal/primitives/enum.AlignItems.html)
+and
+[`AlignContent`](https://docs.rs/decal/latest/decal/primitives/enum.AlignContent.html)
+for all values.
+
+## Growing and shrinking
+
+`flex_grow` shares free space between children. `flex_shrink` controls how much
+a child shrinks when space runs out and `flex_basis` sets its starting size.
+
+<Scene
+	name="layout-grow"
+	alt="A row with a bar that takes one share, a bar that takes two shares, and a fixed square."
+/>
+
+## Wrapping and order
+
+`flex_wrap(FlexWrap::Wrap)` moves children to a new line when they do not fit:
+
+<Scene
+	name="layout-wrap"
+	alt="Ten blue bars of varied widths wrapping across three lines."
+/>
+
+`reverse()` flips the direction of a flex container, and `reversed(bool)` sets
+it explicitly.
+
+## Positioning
+
+`position(Position::Absolute)` takes a node out of the flow. Its parent's
+`justify_content` and `align_items` place it, as if it were the only child, and
+its margin moves it from there. Later nodes are drawn on top.
+
+<Scene
+	name="layout-absolute"
+	alt="A blue card with a lime DECAL badge in its top right corner."
+/>
+
+## Overflow
+
+Content can extend past its parent. Use `overflow_hidden()` to clip it to the
+node's bounds:
+
+<Scene
+	name="layout-overflow"
+	alt="Two outlined boxes with a larger blue circle inside. The first shows the full circle. The second clips it."
+/>
+
+`overflow(value)` sets both axes, and `overflow_x` and `overflow_y` set single.
+`overflow_visible()` resets both to visible.
+
+## Hiding nodes
+
+`visible(false)` makes a node invisible but keeps its space. `hide()` (or
+`hidden(true)`) removes it from layout, like `Display::None`. `show()` undoes
+`hide()`.
+
+<Scene
+	name="layout-visibility"
+	alt="Two rows of squares. The top row keeps a gap for the invisible square. The bottom row closes it."
+/>
+
+<Aside>
+	Layout values are in layout units. One unit is one pixel when we rasterize
+	with the default options.
+</Aside>

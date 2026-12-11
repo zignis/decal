@@ -24,7 +24,7 @@ impl Filter {
             values.push(value.clamp(0.0, 1.0));
         }
 
-        Self::new(move |ctx| {
+        Self::preset(move |ctx| {
             ctx.component_transfer()
                 .func_r(TransferFunction::discrete(values.clone()))
                 .func_g(TransferFunction::discrete(values.clone()))

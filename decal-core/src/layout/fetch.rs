@@ -4,6 +4,8 @@ use js_sys::{
     ArrayBuffer,
     Uint8Array,
 };
+#[cfg(any(target_arch = "wasm32", feature = "fetch", feature = "fetch-async"))]
+use log::warn;
 #[cfg(all(not(target_arch = "wasm32"), feature = "fetch-async"))]
 use reqwest::Client;
 use std::sync::Arc;
@@ -65,6 +67,12 @@ pub(crate) fn is_remote_image(href: &str) -> bool {
 /// Fetches an image from a URL asynchronously (for WASM).
 #[cfg(target_arch = "wasm32")]
 pub(crate) async fn fetch_image_async(href: &str) -> Option<CachedImage> {
+    warn_on_failure(href, try_fetch_image_async(href).await)
+}
+
+/// Fetches an image from the given URL asynchronously.
+#[cfg(target_arch = "wasm32")]
+async fn try_fetch_image_async(href: &str) -> Option<CachedImage> {
     let window = web_sys::window()?;
 
     let opts = RequestInit::new();
@@ -93,6 +101,12 @@ pub(crate) async fn fetch_image_async(
     href: &str,
     timeout: Option<Duration>,
 ) -> Option<CachedImage> {
+    warn_on_failure(href, try_fetch_image_async(href, timeout).await)
+}
+
+/// Fetches an image from the given URL asynchronously.
+#[cfg(all(not(target_arch = "wasm32"), feature = "fetch-async"))]
+async fn try_fetch_image_async(href: &str, timeout: Option<Duration>) -> Option<CachedImage> {
     let mut req = CLIENT.get(href);
 
     if let Some(timeout) = timeout {
@@ -160,6 +174,12 @@ pub(crate) fn fetch_images_sync(
 /// - `timeout`: The maximum duration of the request.
 #[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
 pub(crate) fn fetch_image_sync(href: &str, timeout: Option<Duration>) -> Option<CachedImage> {
+    warn_on_failure(href, try_fetch_image_sync(href, timeout))
+}
+
+/// Fetches an image from the given URL.
+#[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
+fn try_fetch_image_sync(href: &str, timeout: Option<Duration>) -> Option<CachedImage> {
     let mut res = AGENT
         .get(href)
         .config()
@@ -174,6 +194,20 @@ pub(crate) fn fetch_image_sync(href: &str, timeout: Option<Duration>) -> Option<
 
     let buf = res.body_mut().read_to_vec().ok()?;
     to_cached_image(Arc::new(buf))
+}
+
+/// Logs a warning if an image could not be loaded.
+///
+/// # Arguments
+/// - `href`: The image URL.
+/// - `image`: The loaded image.
+#[cfg(any(target_arch = "wasm32", feature = "fetch", feature = "fetch-async"))]
+fn warn_on_failure(href: &str, image: Option<CachedImage>) -> Option<CachedImage> {
+    if image.is_none() {
+        warn!("failed to load image `{href}`");
+    }
+
+    image
 }
 
 /// Converts raw image data into [`CachedImage`].

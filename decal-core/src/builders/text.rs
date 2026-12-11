@@ -109,7 +109,8 @@ impl Text {
     /// ```rust
     /// # use decal::prelude::*;
     ///
-    /// let gradient = LinearGradient::right().stops([(0.0, rgb(0xff0000)), (1.0, rgb(0x00ff00))]);
+    /// let gradient =
+    ///     LinearGradient::right().stops([(0.0, Color::rgb(255, 0, 0)), (1.0, Color::rgb(0, 255, 0))]);
     ///
     /// let scene = decal! {
     ///     Text("hello")
@@ -144,7 +145,8 @@ impl Text {
     /// ```rust
     /// # use decal::prelude::*;
     ///
-    /// let gradient = LinearGradient::right().stops([(0.0, rgb(0xff0000)), (1.0, rgb(0x00ff00))]);
+    /// let gradient =
+    ///     LinearGradient::right().stops([(0.0, Color::rgb(255, 0, 0)), (1.0, Color::rgb(0, 255, 0))]);
     ///
     /// let scene = decal! {
     ///     Text("hello 🐠")
@@ -159,7 +161,8 @@ impl Text {
     /// ```rust
     /// # use decal::prelude::*;
     ///
-    /// let gradient = LinearGradient::right().stops([(0.0, rgb(0xff0000)), (1.0, rgb(0x00ff00))]);
+    /// let gradient =
+    ///     LinearGradient::right().stops([(0.0, Color::rgb(255, 0, 0)), (1.0, Color::rgb(0, 255, 0))]);
     ///
     /// let scene = decal! {
     ///     Text("hello 🐠")
@@ -192,7 +195,8 @@ impl Text {
     /// ```rust
     /// # use decal::prelude::*;
     ///
-    /// let gradient = LinearGradient::right().stops([(0.0, rgb(0xff0000)), (1.0, rgb(0x00ff00))]);
+    /// let gradient =
+    ///     LinearGradient::right().stops([(0.0, Color::rgb(255, 0, 0)), (1.0, Color::rgb(0, 255, 0))]);
     ///
     /// let scene = decal! {
     ///     Text("hello 🐠")
@@ -207,7 +211,8 @@ impl Text {
     /// ```rust
     /// # use decal::prelude::*;
     ///
-    /// let gradient = LinearGradient::right().stops([(0.0, rgb(0x0000ff)), (1.0, rgb(0xffff00))]);
+    /// let gradient = LinearGradient::right()
+    ///     .stops([(0.0, Color::rgb(0, 0, 255)), (1.0, Color::rgb(255, 255, 0))]);
     ///
     /// let scene = decal! {
     ///     Text("hello 🐠")

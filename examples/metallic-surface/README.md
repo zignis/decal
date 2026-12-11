@@ -1,1 +1,0 @@
-![Metallic surface](./output.png)

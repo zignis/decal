@@ -1,0 +1,11 @@
+[package]
+name = "decal-docs-snippets"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# not part of the root workspace
+[workspace]
+
+[dependencies]
+decal = { path = "../../decal-core", default-features = false, features = ["grid", "helpers"] }

@@ -1,0 +1,95 @@
+---
+title: Images
+description: Image node, image sources, fetching, caching, and resolvers.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Scene from '../../../components/Scene.astro';
+
+## Image nodes
+
+`Image(source, width, height)` draws an image at the given size. The image keeps
+its aspect ratio and is centered in the box.
+
+<Scene
+	name="image-node"
+	alt="Three images of freedo inside a square, a smaller square, and a circle."
+/>
+
+The width and height we pass become the node's size. To size an image by single
+side, set the other side to `auto()`.
+
+## Sources
+
+An
+[`ImageSource`](https://docs.rs/decal/latest/decal/layout/struct.ImageSource.html)
+is a URL or SVG markup:
+
+| Source                        | Description                                 |
+| ----------------------------- | ------------------------------------------- |
+| `"https://..."`               | remote image                                |
+| `"data:image/png;base64,..."` | data URL; decoded without a network request |
+| `ImageSource::href(url)`      | URL, written explicitly                     |
+| `ImageSource::svg(markup)`    | SVG markup, inserted into the output as is  |
+
+PNG, JPEG, WebP, GIF, and SVG images are supported.
+
+<Scene
+	name="image-svg"
+	alt="A star icon embedded as SVG markup in the scene."
+/>
+
+<Aside>
+SVG markup is inserted as is. It fills the entire scene if its root `<svg>`
+element does not have `width` and `height`.
+</Aside>
+
+## Fetching
+
+`vectorize` does not fetch images. The SVG output keeps the URLs and the viewer
+is responsible for loading them.
+
+`rasterize` requires the image data. With the `fetch` feature (enabled by
+default), it fetches every remote image in the scene on multiple threads before
+drawing. Images that fail to load are skipped.
+
+With the `fetch-async` feature, use `rasterize_async` to fetch images with async
+I/O.
+
+## Caching
+
+Fetched images are stored in an LRU cache on the engine allowing later renders
+to reuse them. Set its size with `EngineOptions::image_cache_capacity` (128 by
+default). Engine clones share the cache.
+
+Control caching per render with
+[`ImageOptions`](https://docs.rs/decal/latest/decal/layout/struct.ImageOptions.html):
+
+| Option              | Description                                                         |
+| ------------------- | ------------------------------------------------------------------- |
+| `disable_caching`   | disables caching of images                                          |
+| `cache_ignore_list` | a list of URLs to never cache                                       |
+| `cache_ignore_fn`   | a function that returns `true` for URLs that should never be cached |
+
+## Resolvers
+
+Resolvers let us resolve images ourselves, for example from disk or from memory.
+They return an
+[`ImageKind`](https://docs.rs/usvg/latest/usvg/enum.ImageKind.html).
+
+```rust
+use std::{fs, sync::Arc};
+
+let options = RasterizeOptions::default().image(
+    ImageOptions::default().href_string_resolver(|href, _| {
+        let path = href.strip_prefix("asset://")?;
+        let data = fs::read(format!("assets/{path}")).ok()?;
+        Some(ImageKind::PNG(Arc::new(data)))
+    }),
+);
+```
+
+- `href_string_resolver` is called with the URL of images that are not in the
+  cache. When it is set, `decal` does not fetch any images.
+- `href_data_resolver` is called for data URLs, with the MIME type and the
+  decoded bytes.

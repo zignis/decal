@@ -32,8 +32,14 @@ where
 /// # use decal::prelude::*;
 ///
 /// let gradients: PaintStack = [
-///     LinearGradient::angle(-30.0).stops([(0.0, rgb(0x0000ff)), (1.0, rgba(0x0000ff00))]),
-///     LinearGradient::angle(180.0).stops([(0.0, rgb(0x00ff00)), (1.0, rgba(0x00ff0000))]),
+///     LinearGradient::angle(-30.0).stops([
+///         (0.0, Color::rgb(0, 0, 255)),
+///         (1.0, Color::rgba(0, 0, 255, 0.0)),
+///     ]),
+///     LinearGradient::angle(180.0).stops([
+///         (0.0, Color::rgb(0, 255, 0)),
+///         (1.0, Color::rgba(0, 255, 0, 0.0)),
+///     ]),
 /// ]
 /// .into_paint_stack();
 /// ```
@@ -51,7 +57,10 @@ where
 ///         .blend_mode(BlendMode::Hue)
 ///         .opacity(0.5),
 ///     LinearGradient::bottom()
-///         .stops([(0.0, rgb(0x0000ff)), (1.0, rgba(0x0000ff00))])
+///         .stops([
+///             (0.0, Color::rgb(0, 0, 255)),
+///             (1.0, Color::rgba(0, 0, 255, 0.0)),
+///         ])
 ///         .into_layer()
 ///         .blend_mode(BlendMode::Exclusion),
 /// ]

@@ -184,7 +184,7 @@ impl TextMeta {
             AvailableSpace::Definite(width) => Some(width),
         });
 
-        buffer.set_size(&mut fonts.system, width_constraint, None);
+        buffer.set_size(width_constraint, None);
         buffer.shape_until_scroll(&mut fonts.system, false);
 
         let (width, total_lines) = buffer
@@ -194,7 +194,10 @@ impl TextMeta {
             });
         let height = total_lines as f32 * buffer.metrics().line_height;
 
-        Size { width, height }
+        Size {
+            width: width.ceil(), // round up so text fits in width it was measured at
+            height,
+        }
     }
 
     /// Renders the text node.

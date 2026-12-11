@@ -1,0 +1,85 @@
+---
+title: Fonts
+description: Load fonts, set families, and select weights.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Scene from '../../../components/Scene.astro';
+
+Decal shapes text with [cosmic-text](https://github.com/pop-os/cosmic-text) and
+renders glyphs as SVG paths. Fonts live in a
+[`FontRegistry`](https://docs.rs/decal/latest/decal/layout/struct.FontRegistry.html),
+which we pass to the engine.
+
+## Loading fonts
+
+Font registry is empty by default. Load fonts with `load_font` under an alias:
+
+```rust
+let fonts = FontRegistry::new()
+    .load_font("IBM Plex Sans", include_bytes!("IBMPlexSans-Regular.ttf"))
+    .load_font("IBM Plex Sans", include_bytes!("IBMPlexSans-Bold.ttf"))
+    .load_font("Mono", std::fs::read("JetBrainsMono.ttf")?)
+    .default_family("IBM Plex Sans");
+
+let engine = Engine::new(EngineOptions::default().fonts(fonts));
+```
+
+- Load several files under the same alias to add weights and styles to one
+  family.
+- `default_family` sets the family used when a node does not set `font_family`.
+  The default value is `"sans-serif"`.
+- TrueType and OpenType fonts (including variable fonts and collections) are
+  supported.
+
+To add a font to an existing engine, use the `engine.append_font(alias, data)`
+method call.
+
+## System fonts
+
+`load_system_fonts()` loads the fonts installed on the machine.
+
+<Aside>`load_system_fonts()` is not available on WebAssembly.</Aside>
+
+```rust
+let fonts = FontRegistry::new().load_system_fonts();
+```
+
+This method scans all fonts on the system, which takes non-negligible time.
+Ideally, we should load them once and reuse the engine.
+
+## Families
+
+`font_family` takes an alias we loaded, a family name from the system, or one of
+the generic families `"sans-serif"`, `"serif"`, and `"monospace"` (or `"mono"`).
+Generic families resolve to fonts from the system.
+
+<Scene
+	name="font-families"
+	alt="The names IBM Plex Sans, IBM Plex Mono, and Texturina, each set in its own typeface."
+/>
+
+## Weights
+
+`font_weight` picks a weight from the family. When the exact weight is not
+loaded, the closest one is used, following CSS semantics. Variable fonts are
+rendered at the requested weight.
+
+<Scene name="font-weights" alt="Seven pairs of letters from thin to bold." />
+
+`FontWeight::Value(n)` accepts an arbitrary weight value.
+
+## Missing fonts
+
+Decal logs warnings when:
+
+- no font is loaded and a scene has text,
+- a family is not loaded (`sans-serif` is used instead),
+- a glyph is not found in any loaded font.
+
+Each warning is logged once. Set up a logger (such as `env_logger`) to see them.
+
+<Aside>
+	Each engine clone gets its own copy of the font registry. See [parallel
+	rendering](/guides/rendering/#parallel-rendering).
+</Aside>

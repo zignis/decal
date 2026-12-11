@@ -1,0 +1,92 @@
+---
+import { Code } from '@astrojs/starlight/components';
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+
+/**
+ * shows a `decal!` snippet from `snippets/*.rs` with its render from `src/assets/scenes/*.png`.
+ */
+
+interface Props {
+	/** snippet name without extension */
+	name: string;
+	/** alt text for the render image */
+	alt: string;
+	/** hide snippet source? */
+	renderOnly?: boolean;
+	/** show render above the snippet source */
+	renderFirst?: boolean;
+}
+
+const { name, alt, renderOnly = false, renderFirst = false } = Astro.props;
+
+const snippets = import.meta.glob<string>('../../snippets/*.rs', {
+	query: '?raw',
+	import: 'default',
+});
+const renders = import.meta.glob<ImageMetadata>('../assets/scenes/*.png', {
+	import: 'default',
+});
+
+// pick globs to load
+const [code, render] = await Promise.all([
+	snippets[`../../snippets/${name}.rs`]?.(),
+	renders[`../assets/scenes/${name}.png`]?.(),
+]);
+
+if (code === undefined || render === undefined) {
+	throw new Error(`missing artifacts for scene ${name}`);
+}
+---
+
+<figure class:list={['scene', 'not-content', { 'render-first': renderFirst }]}>
+	{!renderOnly && <Code code={code.trimEnd()} lang="rust" />}
+	<div class="render">
+		<Image src={render} alt={alt} width={Math.round(render.width / 2)} densities={[1, 2]} />
+	</div>
+</figure>
+
+<style>
+	.scene {
+		display: flex;
+		flex-direction: column;
+		margin-top: 1.5rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		overflow: hidden;
+	}
+
+	.render-first {
+		flex-direction: column-reverse;
+	}
+
+	.scene :global(.expressive-code .frame),
+	.scene :global(.expressive-code .frame pre) {
+		border: none;
+		border-radius: 0;
+		box-shadow: none;
+	}
+
+	.render {
+		display: flex;
+		justify-content: center;
+		padding: 1.5rem;
+		background-color: var(--sl-color-gray-7, var(--sl-color-gray-6));
+		background-image: radial-gradient(var(--sl-color-gray-5) 1px, transparent 1px);
+		background-size: 16px 16px;
+	}
+
+	.scene > :global(.expressive-code) + .render {
+		border-top: 1px solid var(--sl-color-gray-5);
+	}
+
+	.render-first > :global(.expressive-code) + .render {
+		border-top: none;
+		border-bottom: 1px solid var(--sl-color-gray-5);
+	}
+
+	.render img {
+		max-width: 100%;
+		height: auto;
+	}
+</style>

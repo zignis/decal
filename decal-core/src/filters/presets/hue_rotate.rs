@@ -13,7 +13,7 @@ impl Filter {
     ///
     /// <https://www.w3.org/TR/filter-effects-1/#huerotateEquivalent>
     pub fn hue_rotate(angle: f32) -> Self {
-        Self::new(|ctx| {
+        Self::preset(|ctx| {
             ctx.color_matrix().hue_rotate(angle).finish();
         })
     }

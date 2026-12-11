@@ -18,6 +18,7 @@ use crate::{
 };
 #[cfg(any(target_arch = "wasm32", feature = "fetch-async"))]
 use futures::future::join_all;
+use hashbrown::HashSet;
 use lru::LruCache;
 use parking_lot::Mutex;
 use smart_default::SmartDefault;
@@ -183,8 +184,8 @@ impl Engine {
     ///
     /// # Returns
     /// - On success, a tuple containing:
-    ///     - [`Pixmap`]: Pixmap containing the image data.
-    ///     - [`Size<f32>`]: Scene size.
+    ///     - [`Pixmap`]: Scaled pixmap containing the image data.
+    ///     - [`Size<f32>`]: Scene size before scaling.
     /// - [`RasterizeError`] on failure.
     pub fn rasterize(
         &mut self,
@@ -192,8 +193,12 @@ impl Engine {
         options: &RasterizeOptions,
     ) -> Result<(Pixmap, Size<f32>), RasterizeError> {
         #[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
-        self.preload_images(scene, &options.image);
-        let output = self.prepare(scene).rasterize(&self.image_cache, options);
+        let failed = self.preload_images(scene, &options.image);
+        #[cfg(not(all(not(target_arch = "wasm32"), feature = "fetch")))]
+        let failed = HashSet::new();
+        let output = self
+            .prepare(scene)
+            .rasterize(&self.image_cache, &failed, options);
         self.cleanup_cache(&options.image);
         output
     }
@@ -210,8 +215,8 @@ impl Engine {
     ///
     /// # Returns
     /// - On success, a tuple containing:
-    ///     - [`Pixmap`]: Pixmap containing the image data.
-    ///     - [`Size<f32>`]: Scene size.
+    ///     - [`Pixmap`]: Scaled pixmap containing the image data.
+    ///     - [`Size<f32>`]: Scene size before scaling.
     /// - [`RasterizeError`] on failure.
     ///
     /// [`rasterize`]: Engine::rasterize
@@ -221,8 +226,10 @@ impl Engine {
         scene: &mut Scene,
         options: &RasterizeOptions<'_>,
     ) -> Result<(Pixmap, Size<f32>), RasterizeError> {
-        self.preload_images_async(scene, &options.image).await;
-        let output = self.prepare(scene).rasterize(&self.image_cache, options);
+        let failed = self.preload_images_async(scene, &options.image).await;
+        let output = self
+            .prepare(scene)
+            .rasterize(&self.image_cache, &failed, options);
         self.cleanup_cache(&options.image);
         output
     }
@@ -236,7 +243,7 @@ impl Engine {
     /// # Returns
     /// - On success, a tuple containing:
     ///     - [`String`]: The SVG string.
-    ///     - [`Size<f32>`]: Scene size.
+    ///     - [`Size<f32>`]: Scene size before scaling.
     /// - [`VectorizeError`] on failure.
     pub fn vectorize(
         &mut self,
@@ -273,8 +280,16 @@ impl Engine {
     /// synchronously.
     ///
     /// Used on bare-metal with `fetch` feature.
+    ///
+    /// # Returns
+    /// - The `href`s of images that failed to load.
     #[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
-    fn preload_images(&self, scene: &Scene, opts: &ImageOptions) {
+    fn preload_images(&self, scene: &Scene, opts: &ImageOptions) -> HashSet<String> {
+        // the resolver loads images itself
+        if opts.href_string_resolver.is_some() {
+            return HashSet::new();
+        }
+
         let refs = scene.image_refs();
 
         let uncached = {
@@ -299,19 +314,35 @@ impl Engine {
         };
 
         let fetched = fetch_images_sync(&uncached, opts.fetch_timeout);
+        let mut failed = uncached.into_iter().cloned().collect::<HashSet<_>>();
         let mut cache = self.image_cache.lock();
 
         for (href, image) in fetched {
+            failed.remove(&href);
             cache.push(href, image);
         }
+
+        failed
     }
 
     /// Preloads all external images refs in the scene into the cache
     /// asynchronously.
     ///
     /// Used on WASM targets and on bare-metal with `fetch-async` feature.
+    ///
+    /// # Returns
+    /// - The `href`s of images that failed to load.
     #[cfg(any(target_arch = "wasm32", feature = "fetch-async"))]
-    async fn preload_images_async(&self, scene: &Scene, opts: &ImageOptions<'_>) {
+    async fn preload_images_async(
+        &self,
+        scene: &Scene,
+        opts: &ImageOptions<'_>,
+    ) -> HashSet<String> {
+        // the resolver loads images itself
+        if opts.href_string_resolver.is_some() {
+            return HashSet::new();
+        }
+
         let refs = scene.image_refs();
 
         let uncached = {
@@ -353,13 +384,21 @@ impl Engine {
             .collect::<Vec<_>>();
 
         let images = join_all(futures).await;
+        let mut failed = HashSet::new();
         let mut cache = self.image_cache.lock();
 
         for (href, image) in images {
-            if let Some(kind) = image {
-                cache.push(href, kind);
+            match image {
+                Some(kind) => {
+                    cache.push(href, kind);
+                }
+                None => {
+                    failed.insert(href);
+                }
             }
         }
+
+        failed
     }
 
     /// Returns `true` if the image referenced by `href` must be freshly
@@ -410,6 +449,16 @@ impl Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{
+        builders::Block,
+        capabilities::{
+            Background,
+            Dimensions,
+            FilterEffects,
+        },
+        filters::Filter,
+        primitives::Color,
+    };
     #[cfg(not(target_arch = "wasm32"))]
     use crate::{
         builders::{
@@ -447,6 +496,62 @@ mod tests {
         assert!(!Arc::ptr_eq(&engine.fonts, &clone.fonts));
         assert!(engine.fonts.lock().system.db().is_empty());
         assert!(Arc::ptr_eq(&engine.image_cache, &clone.image_cache));
+    }
+
+    #[test]
+    fn sizes_shadow_filter_region_to_node() {
+        let mut engine = Engine::new(EngineOptions::default());
+        let mut scene = Scene::new(
+            Block::new()
+                .size((100, 50))
+                .background(Color::rgb(255, 255, 255))
+                .fx(Filter::drop_shadow(0.0, 4.0, 8.0, Color::rgb(0, 0, 0)))
+                .finish(),
+        );
+
+        let (svg, _) = engine
+            .vectorize(&mut scene, &VectorizeOptions::default())
+            .unwrap();
+
+        assert_eq!(svg.matches("<filter").count(), 1);
+        assert!(svg.contains(r#"<filter x="-24" y="-20" width="148" height="98" id=""#));
+        assert!(svg.contains(r#"filterUnits="userSpaceOnUse""#));
+        let iri = svg
+            .split(r#"filter="url(#"#)
+            .nth(1)
+            .unwrap()
+            .split(')')
+            .next()
+            .unwrap();
+        assert!(svg.contains(&format!(r#"id="{iri}""#)));
+    }
+
+    #[test]
+    fn scales_raster_image() {
+        let mut engine = Engine::new(EngineOptions::default());
+        let mut scene = Scene::new(
+            Block::new()
+                .size((10, 6))
+                .background(Color::rgb(255, 0, 0))
+                .finish(),
+        );
+
+        let (pixmap, size) = engine
+            .rasterize(&mut scene, &RasterizeOptions::default())
+            .unwrap();
+        assert_eq!((pixmap.width(), pixmap.height()), (10, 6));
+        assert_eq!((size.width(), size.height()), (10.0, 6.0));
+
+        let (pixmap, size) = engine
+            .rasterize(&mut scene, &RasterizeOptions::default().scale(2.0))
+            .unwrap();
+        assert_eq!((pixmap.width(), pixmap.height()), (20, 12));
+        assert_eq!((size.width(), size.height()), (10.0, 6.0));
+
+        // drawing should be scaled too
+        let corner = pixmap.pixel(19, 11).unwrap();
+        assert_eq!(corner.red(), 255);
+        assert_eq!(corner.alpha(), 255);
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -529,6 +634,15 @@ mod tests {
         /// # Returns
         /// - The server URL and the number of requests served.
         fn serve() -> (String, Arc<AtomicUsize>) {
+            serve_with(true)
+        }
+
+        /// Serves [`IMAGE`] / `404` response if `found` is `false`; on a local
+        /// port after [`DELAY`].
+        ///
+        /// # Returns
+        /// - The server URL and the number of requests served.
+        fn serve_with(found: bool) -> (String, Arc<AtomicUsize>) {
             let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
             let url = format!("http://{}", listener.local_addr().unwrap());
             let requests = Arc::new(AtomicUsize::new(0));
@@ -551,6 +665,14 @@ mod tests {
 
                         counter.fetch_add(1, Ordering::SeqCst);
                         thread::sleep(DELAY);
+
+                        if !found {
+                            let _ = write!(
+                                stream,
+                                "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
+                            );
+                            return;
+                        }
 
                         let _ = write!(
                             stream,
@@ -621,6 +743,42 @@ mod tests {
 
             assert!(start.elapsed() < DELAY, "fetched for {:?}", start.elapsed());
             assert_eq!(engine.image_cache.lock().len(), 0);
+        }
+
+        #[test]
+        fn loads_failed_images_once_per_render() {
+            let (url, requests) = serve_with(false);
+            let mut scene = scene(&url, 2);
+            let mut engine = Engine::new(EngineOptions::default());
+            let options = RasterizeOptions::default();
+
+            engine.rasterize(&mut scene, &options).unwrap();
+            assert_eq!(requests.load(Ordering::SeqCst), 2);
+
+            // failed images are retried on the next render
+            engine.rasterize(&mut scene, &options).unwrap();
+            assert_eq!(requests.load(Ordering::SeqCst), 4);
+            assert_eq!(engine.image_cache.lock().len(), 0);
+        }
+
+        #[test]
+        fn uses_custom_href_resolver() {
+            let (url, requests) = serve();
+            let mut scene = scene(&url, 2);
+            let mut engine = Engine::new(EngineOptions::default());
+            let resolved = Arc::new(AtomicUsize::new(0));
+            let counter = resolved.clone();
+            let options = RasterizeOptions::default().image(
+                ImageOptions::default().href_string_resolver(move |_, _| {
+                    counter.fetch_add(1, Ordering::SeqCst);
+                    Some(ImageKind::PNG(Arc::new(IMAGE.to_vec())))
+                }),
+            );
+
+            engine.rasterize(&mut scene, &options).unwrap();
+
+            assert_eq!(resolved.load(Ordering::SeqCst), 2);
+            assert_eq!(requests.load(Ordering::SeqCst), 0);
         }
 
         #[test]

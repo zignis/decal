@@ -16,7 +16,7 @@ impl Filter {
     ///
     /// <https://www.w3.org/TR/filter-effects-1/#brightnessEquivalent>
     pub fn brightness(amount: f32) -> Self {
-        Self::new(|ctx| {
+        Self::preset(|ctx| {
             ctx.component_transfer()
                 .func_r(TransferFunction::linear(amount, 0.0))
                 .func_g(TransferFunction::linear(amount, 0.0))

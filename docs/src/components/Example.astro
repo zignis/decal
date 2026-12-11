@@ -1,0 +1,87 @@
+---
+import { Aside, Code } from '@astrojs/starlight/components';
+import AnchorHeading from '@astrojs/starlight/components/AnchorHeading.astro';
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+import decalManifest from '../../../decal-core/Cargo.toml?raw';
+
+/**
+ * renders an example crate from `examples/*` along with its source
+ */
+
+interface Props {
+	/** name of example crate */
+	name: string;
+	/** alt text for the render image */
+	alt?: string;
+	/** scale the render output */
+	density?: number;
+}
+
+const { name, alt = '', density = 1 } = Astro.props;
+
+const sources = import.meta.glob<string>('../../examples/*/src/main.rs', {
+	query: '?raw',
+	import: 'default',
+});
+const manifests = import.meta.glob<string>('../../examples/*/Cargo.toml', {
+	query: '?raw',
+	import: 'default',
+});
+const outputs = import.meta.glob<ImageMetadata>('../../examples/*/output.png', {
+	import: 'default',
+});
+
+// pick globs to render
+const [source, manifest, output] = await Promise.all([
+	sources[`../../examples/${name}/src/main.rs`]?.(),
+	manifests[`../../examples/${name}/Cargo.toml`]?.(),
+	outputs[`../../examples/${name}/output.png`]?.(),
+]);
+
+if (source === undefined || manifest === undefined || output === undefined) {
+	throw new Error(`missing artifacts for example ${name}`);
+}
+
+// rewrite local path to decal in example manifest
+const version = decalManifest.match(/^version = "(.+)"/m)?.[1];
+const published = manifest.replace(/decal = \{ path = "[^"]+"(, )?(.*?)\s*\}/, (_, comma, rest) =>
+	comma ? `decal = { version = "${version}", ${rest} }` : `decal = "${version}"`
+);
+
+const run = `git clone https://github.com/zignis/decal
+cd decal/docs/examples/${name}
+cargo run`;
+---
+
+<figure class="output not-content">
+	<Image src={output} alt={alt} width={Math.round(output.width / density)} densities={[density]} />
+</figure>
+
+{Astro.slots.has('default') && <Aside><slot /></Aside>}
+
+<AnchorHeading level={2} id="run-it">Run it</AnchorHeading>
+<Code code={run} lang="sh" frame="terminal" />
+
+<AnchorHeading level={2} id="source">Source</AnchorHeading>
+<Code code={published.trimEnd()} lang="toml" title="Cargo.toml" />
+<Code code={source.trimEnd()} lang="rust" title="src/main.rs" />
+
+<style>
+	.output {
+		display: flex;
+		justify-content: center;
+		margin-top: 1.5rem;
+		padding: 1.5rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		background-color: var(--sl-color-gray-7, var(--sl-color-gray-6));
+		background-image: radial-gradient(var(--sl-color-gray-5) 1px, transparent 1px);
+		background-size: 16px 16px;
+	}
+
+	.output img {
+		max-width: 100%;
+		height: auto;
+	}
+</style>

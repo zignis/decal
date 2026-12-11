@@ -1,0 +1,149 @@
+---
+title: Text
+description: Text nodes, typography, rich text spans, wrapping, and stencils.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Scene from '../../../components/Scene.astro';
+
+<Aside>
+	Text requires at-least one font face to be loaded. Decal loads no fonts by
+	default. See [Fonts](/guides/fonts/).
+</Aside>
+
+## Text nodes
+
+`Text(content)` draws text that can be styled with typography methods:
+
+<Scene
+	name="text-basic"
+	alt="Six lines of text showing a larger size, bold weight, italic serif, monospace family, wide letter spacing, and blue color."
+/>
+
+| Method           | Default        | Description                                                                        |
+| ---------------- | -------------- | ---------------------------------------------------------------------------------- |
+| `font_family`    | default family | font family alias; see [Fonts](/guides/fonts/)                                     |
+| `font_size`      | `16.0`         | font size in layout units                                                          |
+| `line_height`    | `22.0`         | line height in layout units; not scaled with `font_size`                           |
+| `font_weight`    | `Normal`       | [`FontWeight`](https://docs.rs/decal/latest/decal/primitives/enum.FontWeight.html) |
+| `font_style`     | `Normal`       | `Normal`, `Italic`, or `Oblique`                                                   |
+| `color`          | black          | any [paint](/guides/colors-and-paint/#paint)                                       |
+| `letter_spacing` | `0.0`          | extra space between letters, in em                                                 |
+| `text_align`     | `Left`         | [`TextAlign`](https://docs.rs/decal/latest/decal/primitives/enum.TextAlign.html)   |
+| `text_wrap`      | `WordOrGlyph`  | [`TextWrap`](https://docs.rs/decal/latest/decal/primitives/enum.TextWrap.html)     |
+| `ellipsize`      | `None`         | [`Ellipsize`](https://docs.rs/decal/latest/decal/primitives/enum.Ellipsize.html)   |
+
+<Aside type="caution">
+	`line_height` does not follow `font_size`. Set appropriate line height for
+	given font size to avoid lines from overlapping.
+</Aside>
+
+## Inherited styles
+
+Containers accept the same typography methods. Text inside them inherits the
+values, and can override them:
+
+<Scene
+	name="text-inherit"
+	alt="Two bold lines. Inherited in blue and Overridden in green."
+/>
+
+## Text spans
+
+The `text!` macro builds rich text from spans. A span is a plain value, or a
+tuple of a value and its styles:
+
+<Scene
+	name="text-spans"
+	alt="A sentence with a bold word, a green word, and a monospace word."
+/>
+
+Span styles map to
+[`TextSpan`](https://docs.rs/decal/latest/decal/builders/struct.TextSpan.html)
+methods: `family`, `size`, `line_height`, `weight`, `style`, `color`,
+`letter_spacing`, `ellipsize`, and `hidden`. Unset styles are inherited from the
+`Text` node.
+
+We can also build spans by hand and pass a `Vec<TextSpan>` to `Text`:
+
+```rust
+let spans = vec![
+    TextSpan::new("zignis/ ".into()),
+    TextSpan::new("decal".into()).weight(FontWeight::Bold),
+];
+
+decal! { Text(spans) }
+```
+
+## Alignment
+
+`text_align` aligns lines inside the text box:
+
+<Scene
+	name="text-align"
+	alt="Four paragraphs aligned left, center, right, and justified."
+/>
+
+## Wrapping
+
+Text wraps to fit the available width. `text_wrap` sets where lines can break:
+
+<Scene
+	name="text-wrap"
+	alt="A paragraph wrapped at word boundaries, and a line that does not wrap and is clipped."
+/>
+
+## Ellipsis
+
+`ellipsize` truncates text that does not fit, after a number of lines:
+
+<Scene
+	name="text-ellipsize"
+	alt="Three paragraphs being truncated at the end after one line, in the middle, and at the end after two lines."
+/>
+
+`Ellipsize::End(n)`, `Ellipsize::Middle(n)`, and `Ellipsize::Start(n)` keep `n`
+lines. The text needs a width to know where to truncate.
+
+## Stencils
+
+`stencil(paint)` fills the glyphs with a given paint, used as a mask:
+
+<Scene
+	name="text-stencil"
+	alt="The word Stencil filled with a blue, plum, and brown gradient."
+/>
+
+| Method          | Description                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------ |
+| `stencil`       | paint to show through the glyphs; accepts a paint stack                                          |
+| `stencil_type`  | `Alpha` (default) uses glyph shape; `Luminance` uses glyph brightness                            |
+| `stencil_scope` | `AllGlyphs` (default) masks every glyph; `VectorGlyphs` leaves bitmaps (such as emojis) unmasked |
+
+### Stencil type
+
+`stencil_type` sets which part of the glyphs forms the mask. With `Alpha`, only
+the glyph shapes matter, allowing the paint to show fully through every glpyh.
+With `Luminance`, the text color sets how much paint shows; white glyphs show
+all of it, gray glyphs show some, and black glyphs hide it (text is black by
+default).
+
+<Scene
+	name="text-stencil-type"
+	alt="The words white, gray, and black filled with a gradient twice. With Alpha all three are filled. With Luminance white is filled, gray is faint, and black is gone."
+/>
+
+### Stencil scope
+
+`stencil_scope` sets which glyphs are masked. `AllGlyphs` masks every glyph
+while `VectorGlyphs` masks only vector glyphs and draws bitmap glyphs (such as
+emojis) on top in their own colors.
+
+<Scene
+	name="text-stencil-scope"
+	alt="The words ‘this is an olive’ with an olive emoji before ‘olive’, filled with a lime-to-green gradient twice. In the top line (AllGlyphs) the emoji is a gradient silhouette. In the bottom line (VectorGlyphs) it keeps its own colors."
+/>
+
+## Bitmap
+
+Color emojis / bitmaps from supported fonts are embedded as PNG images.

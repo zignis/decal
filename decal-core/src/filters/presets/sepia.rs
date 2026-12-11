@@ -16,7 +16,7 @@ impl Filter {
     pub fn sepia(amount: f32) -> Self {
         let x = 1.0 - amount.clamp(0.0, 1.0);
 
-        Self::new(|ctx| {
+        Self::preset(|ctx| {
             ctx.color_matrix()
                 .matrix([
                     [

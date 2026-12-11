@@ -1,0 +1,38 @@
+---
+title: Introduction
+description: What Decal is and how it works.
+---
+
+import Scene from '../../components/Scene.astro';
+
+Decal provides a declarative DSL for describing scenes and rendering them to SVG
+or PNG.
+
+<Scene
+	name="quick-start"
+	alt="A white card with the text Less, but better and a gray subtitle."
+/>
+
+## Brief
+
+1. **Describe** a scene using the `decal!` macro. A scene is a tree of nodes,
+   each styled with chained methods.
+2. **Lay out** the scene. Decal computes the position and size of every node
+   using flexbox, block, or grid layout, and shapes text.
+3. **Render** the scene with an `Engine`, either to an SVG string (`vectorize`)
+   or to a bitmap (`rasterize`).
+
+```rust
+use decal::prelude::*;
+
+let mut engine = Engine::new(EngineOptions::default());
+let mut scene = decal! {
+    Block {}
+        .size(256)
+        .background(rgb(0x3e63dd))
+};
+
+let (svg, size) = engine.vectorize(&mut scene, &VectorizeOptions::default())?;
+```
+
+The vector output is self-contained as the text is rendered as paths.

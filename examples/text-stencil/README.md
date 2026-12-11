@@ -1,1 +1,0 @@
-![Text stencil](./output.png)

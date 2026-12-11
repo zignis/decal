@@ -16,8 +16,8 @@
 //! 2. Initialize an `Engine` with fonts and options.
 //! 3. Render the scene to SVG (`vectorize`) or rasterize it to a bitmap
 //!    (`rasterize`).
-//!
-//! ```rust,no_run
+#![cfg_attr(feature = "helpers", doc = "```rust,no_run")]
+#![cfg_attr(not(feature = "helpers"), doc = "```ignore")]
 //! use decal::prelude::*;
 //! use std::fs;
 //!
@@ -43,12 +43,11 @@
 //!     pixmap.save_png("./render.png").unwrap();
 //! }
 //! ```
-//!
+//! 
 //! ## Fonts
 //!
 //! The engine does not load fonts by default, and text is not rendered until
 //! fonts are loaded into its [`FontRegistry`](crate::layout::FontRegistry).
-//!
 //! ```rust,no_run
 //! use decal::prelude::*;
 //! use std::fs;
@@ -59,10 +58,10 @@
 //!     .load_system_fonts();
 //! let engine = Engine::new(EngineOptions::default().fonts(fonts));
 //! ```
-//!
+//! 
 //! Missing fonts, font families, and glyphs are logged as warnings.
 //!
-//! Explore more [examples](https://github.com/zignis/decal/tree/main/examples).
+//! Explore more [examples](https://github.com/zignis/decal/tree/main/docs/examples).
 //!
 //! Check out the project repository for more details: <https://github.com/zignis/decal>
 
@@ -81,9 +80,16 @@ pub mod attributes;
 pub mod builders;
 pub mod capabilities;
 pub mod filters;
+#[cfg(feature = "grid")]
+pub mod grid;
 pub mod layout;
 pub mod prelude;
 pub mod primitives;
 //
 // Public macros re-export
 pub use decal_macros::*;
+//
+// Third party types re-export
+pub use taffy;
+pub use tiny_skia;
+pub use usvg;

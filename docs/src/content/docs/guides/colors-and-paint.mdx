@@ -1,0 +1,71 @@
+---
+title: Colors and paint
+description: Colors, paint values, and backgrounds.
+---
+
+import Scene from '../../../components/Scene.astro';
+
+## Colors
+
+A [`Color`](https://docs.rs/decal/latest/decal/primitives/struct.Color.html) is
+an sRGB color with an alpha channel.
+
+<Scene name="colors" alt="Six squares with various colors" />
+
+| Code                             | Result                                   |
+| -------------------------------- | ---------------------------------------- |
+| `rgb(0x3e63dd)`                  | hex RGB                                  |
+| `rgba(0x3e63dd80)`               | hex RGBA; the last byte is alpha         |
+| `rgb((99, 102, 241))`            | RGB tuple                                |
+| `rgba((99, 102, 241, 0.5))`      | RGBA tuple with alpha from 0.0 to 1.0    |
+| `Color::rgb(99, 102, 241)`       | channels                                 |
+| `Color::rgba(99, 102, 241, 0.5)` | channels with alpha                      |
+| `Color::parse("tomato")`         | any CSS color; falls back to black       |
+| `Color::try_parse("#3e63dd")`    | any CSS color; returns `None` if invalid |
+
+`Color` also converts from `[u8; 3]`, `([u8; 3], f32)`, `&str`, and `String`.
+
+## Paint
+
+A [`Paint`](https://docs.rs/decal/latest/decal/primitives/struct.Paint.html) is
+what fills a background, border, or text. It can be:
+
+- a color,
+- a [linear or radial gradient](/guides/gradients-and-patterns/),
+- a [pattern](/guides/gradients-and-patterns/#patterns),
+- an [image](/guides/gradients-and-patterns/#image-paint),
+- or nothing (`Paint::none()`).
+
+Methods that take paint, such as `background`, `border`, and `color`, accept any
+of these directly:
+
+```rust
+decal! {
+    Row {
+        Block {}.size(48).background(rgb(0x3e63dd))
+        Block {}
+            .size(48)
+            .background(
+                LinearGradient::right()
+                    .stops([(0.0, rgb(0xe54d2e)), (1.0, rgb(0x3e63dd))])
+            )
+    }
+}
+```
+
+`bg` is a short alias for `background`.
+
+## Layers
+
+`background` and `border` take a paint stack, a list of layers drawn in order,
+with the first layer being drawn at the bottom. Pass an array or a `Vec`, and
+call `into_layer()` to set a layer's `blend_mode` or `opacity`.
+
+<Scene
+	name="paint-stack"
+	alt="A crimson card lit by an amber glow in the top left and a light sheen on the right."
+/>
+
+A single paint, an array of paints, or a `Vec` of paints can be used. Since
+every item of an array must be of the same type, we need to convert mixed items
+with `into_layer()`.

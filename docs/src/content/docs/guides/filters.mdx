@@ -1,0 +1,139 @@
+---
+title: Filters
+description: Apply preset effects or build your own SVG filter graphs.
+---
+
+import Scene from '../../../components/Scene.astro';
+
+`fx(filter)` applies an SVG
+[`Filter`](https://docs.rs/decal/latest/decal/filters/struct.Filter.html) to a
+node and its children.
+
+## Presets
+
+`Filter` exposes presets that match typical CSS filter functions:
+
+<Scene
+	name="filter-presets"
+	alt="Twelve images of a cartoon penguin: the original, then blur, grayscale, sepia, saturate, hue rotate, invert, opacity, brightness, contrast, posterize, and drop shadow."
+/>
+
+| Preset                                     | Effect                                             |
+| ------------------------------------------ | -------------------------------------------------- |
+| `Filter::blur(radius)`                     | gaussian blur; the value is the standard deviation |
+| `Filter::brightness(amount)`               | `1.0` is unchanged, lower is darker                |
+| `Filter::contrast(amount)`                 | `1.0` is unchanged                                 |
+| `Filter::grayscale(amount)`                | `0.0` to `1.0`                                     |
+| `Filter::sepia(amount)`                    | `0.0` to `1.0`                                     |
+| `Filter::saturate(amount)`                 | `1.0` is unchanged, `0.0` is gray                  |
+| `Filter::hue_rotate(degrees)`              | rotates hues                                       |
+| `Filter::invert(amount)`                   | `0.0` to `1.0`                                     |
+| `Filter::opacity(amount)`                  | `0.0` to `1.0`                                     |
+| `Filter::posterize(levels)`                | reduces each channel to a number of levels         |
+| `Filter::drop_shadow(dx, dy, blur, color)` | shadow that follows the node's shape               |
+
+## Combining filters
+
+Pass an array or a `Vec` of filters to apply them in order:
+
+<Scene
+	name="filter-combine"
+	alt="A blurry, high-contrast black and white image of freedo."
+/>
+
+## Custom filters
+
+`Filter::new` builds a filter graph from
+[filter primitives](https://docs.rs/decal/latest/decal/filters/filter_primitives/index.html).
+The closure receives a
+[`FilterContext`](https://docs.rs/decal/latest/decal/filters/struct.FilterContext.html).
+
+Each primitive is configured with methods and added with `finish()`, which
+returns a
+[`PrimitiveNode`](https://docs.rs/decal/latest/decal/filters/struct.PrimitiveNode.html).
+This node can be passed as an input to later filter primitives. The last
+primitive is the output.
+
+<Scene
+	name="filter-glow"
+	alt="Red, amber, and green dots, each glowing in its own color, on a near-black background."
+/>
+
+Inputs can be:
+
+- `FilterInput::source_graphic()`: the node as drawn (the default),
+- `FilterInput::source_alpha()`: its alpha channel only,
+- a `PrimitiveNode` from an earlier primitive.
+
+### Primitives
+
+Filter primitives are exposed as methods on `FilterContext`. Most of the filter
+primitives take their input with `input`, while some two-input primitives take
+the second with `input2`.
+
+| Primitive                  | Settings                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| `gaussian_blur()`          | `std_deviation`, `edge_mode`                                                                      |
+| `offset()`                 | `dx`, `dy`                                                                                        |
+| `drop_shadow()`            | `dx`, `dy`, `std_deviation`, `flood_color`, `flood_opacity`                                       |
+| `flood()`                  | `color`, `opacity`; fills the region with a color                                                 |
+| `blend()`                  | `input2`, `mode` (a `BlendMode`)                                                                  |
+| `composite()`              | `input2`, `operator` (see below), or `arithmetic(k1, k2, k3, k4)`                                 |
+| `merge()`                  | `inputs`; draws its inputs on top of each other                                                   |
+| `color_matrix()`           | `matrix`, `saturate`, `hue_rotate`, `luminance_to_alpha`, or `identity`                           |
+| `component_transfer()`     | `func_r`, `func_g`, `func_b`, `func_a`, each a `TransferFunction`                                 |
+| `convolve_matrix(kernel)`  | `order`, `divisor`, `bias`, `target_x`, `target_y`, `edge_mode`, `preserve_alpha`                 |
+| `morphology()`             | `operator` (erode or dilate), `radius`                                                            |
+| `displacement_map()`       | `map`, `scale`, `x_channel`, `y_channel`                                                          |
+| `turbulence()`             | `base_freq`, `num_octaves`, `seed`, `fractal_noise` or `kind`                                     |
+| `diffuse_lighting(light)`  | `lighting_color`, `surface_scale`, `diffuse_constant`                                             |
+| `specular_lighting(light)` | `lighting_color`, `surface_scale`, `specular_constant`, `specular_exponent`, `kernel_unit_length` |
+| `image(href)`              | `cross_origin`; draws an image into the region                                                    |
+| `tile()`                   | repeats its input to fill the region                                                              |
+
+Every primitive accepts a region with `x`, `y`, `width`, and `height` (see
+below). All primitives except `flood`, `offset`, `image`, and `tile` also accept
+`color_interpolation`.
+
+- `CompositeOperator` is `over`, `in`, `out`, `atop`, `xor`, `lighter`, or
+  `arithmetic`.
+- `TransferFunction` is `identity()`, `table(values)`, `discrete(values)`,
+  `linear(slope, intercept)`, or `gamma(amplitude, exponent, offset)`.
+- Light sources are `LightSource::distant_light(azimuth, elevation)`,
+  `point_light(x, y, z)`, and
+  `spot_light(location, points_at, specular_exponent, limiting_cone_angle)`.
+
+### Outline
+
+<Scene
+	name="filter-outline"
+	alt="Freedo with a thick white outline that follows its shape on a blue background."
+/>
+
+### Lighting
+
+<Scene
+	name="filter-lighting"
+	alt="The word bevel in blue with a white highlight along its top-left edges."
+/>
+
+### Noise
+
+<Scene
+	name="filter-grain"
+	alt="Two sky-blue-to-indigo gradient cards. The left one is smooth and the right one has a fine grain texture."
+/>
+
+## Filter region and units
+
+A filter draws inside its region, which by default is the node's box plus 10% on
+each side. Some effects (like blur) spread further, and are cut at the edge.
+Change the region with `x`, `y`, `width`, and `height` on the filter or on a
+primitive (see
+[`FilterRegionConfig`](https://docs.rs/decal/latest/decal/filters/trait.FilterRegionConfig.html)).
+
+| Method                | Description                                                                   |
+| --------------------- | ----------------------------------------------------------------------------- |
+| `filter_units`        | units of the filter region. `ObjectBoundingBox` (default) or `UserSpaceOnUse` |
+| `primitive_units`     | units of primitive values. `UserSpaceOnUse` (default) or `ObjectBoundingBox`  |
+| `color_interpolation` | color space for the filter. `LinearRgb` (default) or `SRgb`                   |
