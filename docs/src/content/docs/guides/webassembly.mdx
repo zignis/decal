@@ -1,0 +1,44 @@
+---
+title: WebAssembly
+description: Use Decal in the browser.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Decal builds for `wasm32-unknown-unknown`.
+
+```sh
+cargo build --target wasm32-unknown-unknown
+```
+
+## Differences
+
+| Feature                       | Native                        | WebAssembly                                  |
+| ----------------------------- | ----------------------------- | -------------------------------------------- |
+| system fonts                  | `load_system_fonts()`         | not available; load font data                |
+| remote images                 | `fetch` / `fetch-async`       | browser `fetch`                              |
+| `rasterize`                   | fetches images (with `fetch`) | does not fetch remote images                 |
+| `rasterize_async`             | with `fetch-async`            | always available                             |
+| `ImageOptions::fetch_timeout` | available                     | not available; the browser controls timeouts |
+
+## Fonts
+
+Since system fonts are not accessible from the browser, font files need to be
+manually loaded.
+
+```rust
+let fonts = FontRegistry::new()
+    .load_font("IBM Plex Sans", include_bytes!("IBMPlexSans-Regular.ttf"))
+    .default_family("IBM Plex Sans");
+```
+
+## Images
+
+`rasterize` cannot make network requests on WebAssembly builds. Use
+`rasterize_async` which loads remote images using the browser's `fetch` API, or
+use a custom [image resolver](/guides/images/#resolvers).
+
+<Aside>
+	Remote images must allow cross-origin requests (CORS), otherwise the browser
+	will block them.
+</Aside>
