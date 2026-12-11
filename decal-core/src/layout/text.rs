@@ -184,7 +184,7 @@ impl TextMeta {
             AvailableSpace::Definite(width) => Some(width),
         });
 
-        buffer.set_size(&mut fonts.system, width_constraint, None);
+        buffer.set_size(width_constraint, None);
         buffer.shape_until_scroll(&mut fonts.system, false);
 
         let (width, total_lines) = buffer
