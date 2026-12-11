@@ -1,0 +1,42 @@
+:root {
+	--decal-layout-width: 90rem;
+	--decal-gutter: max(0rem, (100vw - var(--decal-layout-width)) / 2);
+	--decal-sidebar-edge: calc(var(--decal-gutter) + var(--sl-sidebar-width));
+}
+
+@media (min-width: 50rem) {
+	html:root[data-has-sidebar] {
+		--sl-content-inline-start: var(--decal-sidebar-edge);
+	}
+
+	.page > .header {
+		padding-inline: calc(var(--decal-gutter) + var(--sl-nav-pad-x));
+	}
+
+	.sidebar-pane {
+		width: var(--decal-sidebar-edge);
+		padding-inline-start: var(--decal-gutter);
+	}
+}
+
+@media (min-width: 72rem) {
+	:root[data-has-sidebar] .main-frame {
+		padding-inline-end: var(--decal-gutter);
+	}
+
+	.right-sidebar {
+		position: sticky;
+		top: var(--sl-nav-height);
+		height: calc(100vh - var(--sl-nav-height));
+		padding-top: 0;
+	}
+
+	.right-sidebar-panel .sl-container {
+		max-width: calc(
+			(
+					min(100vw, var(--decal-layout-width)) - var(--sl-sidebar-width) - 2 *
+						var(--sl-content-pad-x) - 2 * var(--sl-sidebar-pad-x)
+				) * 0.25
+		);
+	}
+}
