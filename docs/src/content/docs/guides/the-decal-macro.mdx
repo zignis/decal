@@ -26,17 +26,17 @@ decal! {
 }
 ```
 
-| Node      | Arguments             | Children | Description                                                   |
-| --------- | --------------------- | -------- | ------------------------------------------------------------- |
-| `Block`   | None                  | Yes      | Generic container. Uses block layout.                         |
-| `Row`     | None                  | Yes      | Flex container that lays out children in a row.               |
-| `Column`  | None                  | Yes      | Flex container that lays out children in a column.            |
-| `Flex`    | `FlexDirection`       | Yes      | Flex container with the given direction.                      |
-| `Grid`    | None                  | Yes      | Grid container. Needs the `grid` feature.                     |
-| `Text`    | Text content          | No       | Text, or text spans from [`text!`](/guides/text/#text-spans). |
-| `Image`   | Source, width, height | No       | Raster / SVG image.                                           |
-| `Scene`   | A `Scene` value       | No       | Inserts another scene.                                        |
-| `Snippet` | None                  | Block    | Embed native Rust statements.                                 |
+| Node      | Arguments             | Children | Description                                                  |
+| --------- | --------------------- | -------- | ------------------------------------------------------------ |
+| `Block`   | none                  | yes      | generic container. Uses block layout                         |
+| `Row`     | none                  | yes      | flex container that lays out children in a row               |
+| `Column`  | none                  | yes      | flex container that lays out children in a column            |
+| `Flex`    | `FlexDirection`       | yes      | flex container with the given direction                      |
+| `Grid`    | none                  | yes      | grid container. Needs the `grid` feature                     |
+| `Text`    | text content          | no       | text, or text spans from [`text!`](/guides/text/#text-spans) |
+| `Image`   | source, width, height | no       | raster / SVG image                                           |
+| `Scene`   | a `Scene` value       | no       | inserts another scene                                        |
+| `Snippet` | none                  | block    | embed native Rust statements                                 |
 
 A `decal!` macro can only have exactly one root node (root cannot be a `Scene`
 or a `Snippet`).

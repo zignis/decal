@@ -13,12 +13,12 @@ Decal requires Rust 1.90 or newer.
 
 ## Features
 
-| Feature       | Default? | Description                                                                            |
-| ------------- | -------- | -------------------------------------------------------------------------------------- |
-| `helpers`     | Yes      | Exposes helper functions such as `rgb`, `rgba`, `pct`, `units`, `zero`, `auto`, etc.   |
-| `fetch`       | Yes      | Fetches remote images with a blocking HTTP client during rasterization.                |
-| `fetch-async` | No       | Adds `Engine::rasterize_async`; fetches remote images with a non-blocking HTTP client. |
-| `grid`        | No       | Enables the `Grid` node and grid layout.                                               |
+| Feature       | Default? | Description                                                                           |
+| ------------- | -------- | ------------------------------------------------------------------------------------- |
+| `helpers`     | yes      | exposes helper functions such as `rgb`, `rgba`, `pct`, `units`, `zero`, `auto`        |
+| `fetch`       | yes      | fetches remote images with a blocking HTTP client during rasterization                |
+| `fetch-async` | no       | adds `Engine::rasterize_async`; fetches remote images with a non-blocking HTTP client |
+| `grid`        | no       | enables the `Grid` node and grid layout                                               |
 
 Grid track and placement types are in the `decal::grid` module. See
 [Grid](/guides/grid/).
