@@ -7,7 +7,7 @@ decal! {
         while width <= 250.0 {
             Block {}
                 .size((width, 16.0))
-                .background(rgb(0x3f3f3f))
+                .background(rgb(0x63635e))
 
             Snippet {
                 width += 50.0;

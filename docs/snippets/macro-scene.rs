@@ -12,9 +12,9 @@ fn badge(label: &str, color: u32) -> Scene {
 
 decal! {
     Row {
-        Scene(badge("stable", 0x29a383))
-        Scene(badge("v0.1", 0x0090ff))
-        Scene(badge("MIT", 0xab4aba))
+        Scene(badge("stable", 0x3e63dd))
+        Scene(badge("v0.1", 0x5c7c2f))
+        Scene(badge("MIT", 0x3e63dd))
     }
         .padding(16)
         .gap(8)

@@ -5,7 +5,7 @@ decal! {
             .font_weight(FontWeight::Bold)
 
         Text("This is a subtitle.")
-            .color(rgb(0x64748b))
+            .color(rgb(0x63635e))
     }
         .padding(16)
         .gap(8)

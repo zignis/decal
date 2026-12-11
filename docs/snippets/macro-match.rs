@@ -5,9 +5,9 @@ decal! {
         for (name, status) in checks {
             Row {
                 match status {
-                    0 => Text("✓").color(rgb(0x16a34a)),
-                    1 => Text("×").color(rgb(0xdc2626)),
-                    _ => Text("•").color(rgb(0x94a3b8)),
+                    0 => Text("✓").color(rgb(0x208368)),
+                    1 => Text("×").color(rgb(0xd13415)),
+                    _ => Text("•").color(rgb(0x63635e)),
                 }
 
                 Text(name)
