@@ -3,12 +3,31 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightChangelogs, { makeChangelogsSidebarLinks } from 'starlight-changelogs';
 
+// stop browser from caching images on dev server
+/** @type {import('astro').AstroIntegration} */
+const noDevImageCache = {
+	name: 'no-dev-image-cache',
+	hooks: {
+		'astro:server:setup': ({ server }) => {
+			server.middlewares.use((req, res, next) => {
+				if (req.url?.startsWith('/_image')) {
+					const setHeader = res.setHeader.bind(res);
+					res.setHeader = (name, value) =>
+						setHeader(name, name.toLowerCase() === 'cache-control' ? 'no-store' : value);
+				}
+				next();
+			});
+		},
+	},
+};
+
 // https://astro.build/config
 export default defineConfig({
 	site: 'https://decal.mem.red',
 	prefetch: false,
 	redirects: { '/start/introduction': '/' },
 	integrations: [
+		noDevImageCache,
 		starlight({
 			title: 'Decal',
 			logo: { src: './src/assets/logo.png' },
