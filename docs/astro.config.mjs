@@ -73,8 +73,14 @@ export default defineConfig({
 					],
 				},
 				{
-					label: 'Reference',
-					items: [{ autogenerate: { directory: 'reference' } }],
+					label: 'Examples',
+					items: [{ autogenerate: { directory: 'examples' } }],
+				},
+				...makeChangelogsSidebarLinks([{ type: 'all', base: 'changelog', label: 'Changelog' }]),
+				{
+					label: 'API reference',
+					link: 'https://docs.rs/decal',
+					attrs: { target: '_blank', rel: 'noopener' },
 				},
 			],
 		}),
