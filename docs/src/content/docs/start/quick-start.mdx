@@ -16,7 +16,8 @@ import Scene from '../../../components/Scene.astro';
    cargo add decal
    ```
 
-2. By default, no fonts are loaded (and text is not rendered until a font is loaded). Copy a font file into the project.
+2. By default, no fonts are loaded (and text is not rendered until a font is
+   loaded). Copy a font file into the project.
 
 3. Replace `src/main.rs`:
 
@@ -65,14 +66,20 @@ import Scene from '../../../components/Scene.astro';
 
    You should get `output.svg` and `output.png`:
 
-   <Scene name="quick-start" alt="A white card with the text Less, but better and a gray subtitle." renderOnly />
+   <Scene
+   	name="quick-start"
+   	alt="A white card with the text Less, but better and a gray subtitle."
+   	renderOnly
+   />
 
 </Steps>
 
 ## What happened?
 
-- `decal!` built a [`Scene`](https://docs.rs/decal/latest/decal/layout/struct.Scene.html): a `Column` node with two
-  `Text` children, with methods after a node to style it.
-- `Engine::vectorize` prepared the scene and wrote SVG. `Engine::rasterize` drew the SVG into a `Pixmap`.
+- `decal!` built a
+  [`Scene`](https://docs.rs/decal/latest/decal/layout/struct.Scene.html): a
+  `Column` node with two `Text` children, with methods after a node to style it.
+- `Engine::vectorize` prepared the scene and wrote SVG. `Engine::rasterize` drew
+  the SVG into a `Pixmap`.
 
 Learn the [`decal!` macro](/guides/the-decal-macro/) next.

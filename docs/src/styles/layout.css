@@ -36,7 +36,8 @@
 			(
 					min(100vw, var(--decal-layout-width)) - var(--sl-sidebar-width) - 2 *
 						var(--sl-content-pad-x) - 2 * var(--sl-sidebar-pad-x)
-				) * 0.25
+				) *
+				0.25
 		);
 	}
 }

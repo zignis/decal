@@ -322,7 +322,19 @@
 
 	.sl-markdown-content
 		:is(.expressive-code, .scene, .output)
-		+ :not(h1, h2, h3, h4, h5, h6, .sl-heading-wrapper, .expressive-code, .scene, .output, :where(.not-content *)) {
+		+ :not(
+			h1,
+			h2,
+			h3,
+			h4,
+			h5,
+			h6,
+			.sl-heading-wrapper,
+			.expressive-code,
+			.scene,
+			.output,
+			:where(.not-content *)
+		) {
 		margin-top: 1.5rem;
 	}
 

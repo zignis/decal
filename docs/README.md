@@ -7,7 +7,7 @@
 ```
 docs/
 ├── examples/            # example crates
-├── public/             
+├── public/
 ├── scenes/              # renders the snippets
 ├── snippets/            # decal! snippets for docs
 ├── src/
@@ -28,7 +28,8 @@ docs/
 | `yarn build`   | build the site to `dist/` |
 | `yarn preview` | preview the build         |
 
-The changelog pages are fetched from the GitHub API during the build (subject to rate limits).
+The changelog pages are fetched from the GitHub API during the build (subject to
+rate limits).
 
 ## Snippets
 
