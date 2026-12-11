@@ -1,10 +1,11 @@
 use crate::{
     layout::RenderContext,
     primitives::CrossOrigin,
-    utils::ElementWriter,
+    utils::{
+        ElementWriter,
+        Escaped,
+    },
 };
-use enum_display::EnumDisplay;
-use quick_xml::escape::escape;
 use std::fmt::{
     Display,
     Formatter,
@@ -12,13 +13,11 @@ use std::fmt::{
 };
 use taffy::Size;
 
-#[derive(Debug, Hash, Eq, PartialEq, Clone, EnumDisplay)]
+#[derive(Debug, Hash, Eq, PartialEq, Clone)]
 pub(crate) enum ImageSourceInner {
-    /// External image reference.
-    #[display("{0}")]
+    /// External image reference (unescaped).
     Href(String),
     /// Inline SVG content rendered verbatim.
-    #[display("{0}")]
     Svg(String),
 }
 
@@ -28,7 +27,10 @@ pub struct ImageSource(ImageSourceInner);
 
 impl Display for ImageSource {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.0)
+        match &self.0 {
+            ImageSourceInner::Href(href) => Escaped(href).fmt(f),
+            ImageSourceInner::Svg(svg) => f.write_str(svg),
+        }
     }
 }
 
@@ -109,7 +111,7 @@ impl ImageMeta {
         let Size { width, height } = layout.size;
         match &self.source.inner() {
             ImageSourceInner::Href(href) => ElementWriter::new(ctx.out, "image")?
-                .attr("href", href.as_str())?
+                .attr("href", (Escaped(href),))?
                 .attrs([("width", width), ("height", height)])?
                 .attr("crossorigin", self.cross_origin.map(|x| (x,)))?
                 .close(),
@@ -120,7 +122,7 @@ impl ImageMeta {
 
 impl ImageSource {
     /// Creates an [`ImageSource`] referencing an external URL. The URL is
-    /// escaped before being embedded in the output.
+    /// escaped when it is written to the SVG.
     ///
     /// # Arguments
     /// - `url`: The image URL.
@@ -131,7 +133,7 @@ impl ImageSource {
     where
         S: AsRef<str>,
     {
-        Self(ImageSourceInner::Href(escape(url.as_ref()).to_string()))
+        Self(ImageSourceInner::Href(url.as_ref().to_string()))
     }
 
     /// Creates an [`ImageSource`] from raw SVG markup. The SVG content is
@@ -176,5 +178,22 @@ where
     #[inline]
     fn from(value: T) -> Self {
         ImageSource::href(value.as_ref())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keeps_href_unescaped() {
+        let source = ImageSource::href("a.png?w=1&h=2");
+        assert_eq!(source.as_href(), Some("a.png?w=1&h=2"));
+    }
+
+    #[test]
+    fn escapes_href_when_written() {
+        let source = ImageSource::href("a.png?w=1&h=2");
+        assert_eq!(source.to_string(), "a.png?w=1&amp;h=2");
     }
 }

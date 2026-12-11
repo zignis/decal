@@ -106,7 +106,7 @@ impl IntoResources for ImagePaint {
 impl IntoResources for Filter {
     #[inline]
     fn into_resources(self) -> Vec<Resource> {
-        if self.is_default() {
+        if self.is_default() || self.has_sized_region() {
             Vec::new()
         } else {
             vec![Resource::Filter(self)]

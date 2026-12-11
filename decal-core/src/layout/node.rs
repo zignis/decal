@@ -163,11 +163,22 @@ impl Node {
             ..
         } = self.final_layout;
 
+        // region of some filters depends on the size of the element
+        let sized_filter = self.visual.filter.sized(width, height);
+        let filter_iri = sized_filter.as_ref().unwrap_or(&self.visual.filter).iri();
+
+        if let Some(filter) = sized_filter {
+            ctx.scene
+                .resources
+                .lock()
+                .get_or_add_resource(filter.into());
+        }
+
         ElementWriter::new(ctx.out, "g")?
             .attr_if("opacity", self.visual.opacity, self.visual.opacity != 1.0)?
             .attr_if(
                 "filter",
-                (format_args!("url(#{})", self.visual.filter.iri()),),
+                (format_args!("url(#{filter_iri})"),),
                 !self.visual.filter.is_default(),
             )?
             .attr_if(

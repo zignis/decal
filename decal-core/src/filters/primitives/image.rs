@@ -6,9 +6,11 @@ use crate::{
     },
     paint::ResourceIri,
     primitives::CrossOrigin,
-    utils::ElementWriter,
+    utils::{
+        ElementWriter,
+        Escaped,
+    },
 };
-use quick_xml::escape::escape;
 use std::fmt::{
     Display,
     Formatter,
@@ -32,7 +34,7 @@ impl Image {
     /// - [`Self`]
     pub(crate) fn new(href: &str) -> Self {
         Image {
-            href: escape(href).to_string(),
+            href: href.to_string(),
             cross_origin: None,
             region: Default::default(),
         }
@@ -59,7 +61,7 @@ impl Display for Image {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         ElementWriter::new(f, "feImage")?
             .write(|out| self.region.fmt(out))?
-            .attr("href", self.href.as_str())?
+            .attr("href", (Escaped(&self.href),))?
             .attr("crossorigin", self.cross_origin.map(|x| (x,)))?
             .attr("result", (self.iri(),))?
             .close()
@@ -152,6 +154,21 @@ mod tests {
     result="{}"
 />
 "#,
+                node.iri()
+            ),
+        );
+    }
+
+    #[test]
+    fn escapes_href_only_in_output() {
+        let ctx = FilterContext::default();
+        ctx.image("a.png?w=1&h=2").finish();
+        let node = &ctx.into_primitives()[0];
+
+        assert_xml(
+            node.to_string(),
+            format!(
+                r#"<feImage href="a.png?w=1&amp;h=2" result="{}" />"#,
                 node.iri()
             ),
         );
