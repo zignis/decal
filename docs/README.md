@@ -1,49 +1,43 @@
-# Starlight Starter Kit: Basics
+# Decal documentation site
 
 [![Built with Starlight](https://astro.badg.es/v2/built-with-starlight/tiny.svg)](https://starlight.astro.build)
 
-```
-yarn create astro@latest -- --template starlight
-```
-
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
-
-## 🚀 Project Structure
-
-Inside of your Astro + Starlight project, you'll see the following folders and files:
+## Layout
 
 ```
-.
-├── public/
+docs/
+├── examples/            # example crates
+├── public/             
+├── scenes/              # renders the snippets
+├── snippets/            # decal! snippets for docs
 ├── src/
-│   ├── assets/
-│   ├── content/
-│   │   └── docs/
-│   └── content.config.ts
+│   ├── assets/scenes/   # rendered snippets
+│   ├── components/
+│   ├── content/docs/    # doc pages
+│   └── styles/
 ├── astro.config.mjs
-├── package.json
-└── tsconfig.json
+└── ec.config.mjs
 ```
 
-Starlight looks for `.md` or `.mdx` files in the `src/content/docs/` directory. Each file is exposed as a route based on its file name.
+## Building
 
-Images can be added to `src/assets/` and embedded in Markdown with a relative link.
+| Command        | Description               |
+| -------------- | ------------------------- |
+| `yarn install` | install deps              |
+| `yarn dev`     | start the dev server      |
+| `yarn build`   | build the site to `dist/` |
+| `yarn preview` | preview the build         |
 
-Static assets, like favicons, can be placed in the `public/` directory.
+The changelog pages are fetched from the GitHub API during the build (subject to rate limits).
 
-## 🧞 Commands
+## Snippets
 
-All commands are run from the root of the project, from a terminal:
+Rendering a snippet:
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `yarn install`             | Installs dependencies                            |
-| `yarn dev`             | Starts local dev server at `localhost:4321`      |
-| `yarn build`           | Build your production site to `./dist/`          |
-| `yarn preview`         | Preview your build locally, before deploying     |
-| `yarn astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `yarn astro -- --help` | Get help using the Astro CLI                     |
+```sh
+cd scenes
+cargo run --release # render all snippets
+cargo run --release name-of-snippet
+```
 
-## 👀 Want to learn more?
-
-Check out [Starlight’s docs](https://starlight.astro.build/), read [the Astro documentation](https://docs.astro.build), or jump into the [Astro Discord server](https://astro.build/chat).
+The renders are written to `src/assets/scenes/`.
