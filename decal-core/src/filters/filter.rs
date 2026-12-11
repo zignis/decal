@@ -35,6 +35,9 @@ pub struct Filter {
     region: FilterRegion,
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
+    /// How far the effect reaches outside the element (top, right, bottom,
+    /// left). Only set by the presets.
+    extent: Option<[u32; 4]>,
 }
 
 impl Filter {
@@ -85,6 +88,78 @@ impl Filter {
         }
     }
 
+    /// Creates a preset filter.
+    ///
+    /// # Arguments
+    /// - `build`: The filter closure.
+    ///
+    /// # Returns
+    /// - [`Self`]
+    pub(crate) fn preset<T>(build: T) -> Self
+    where
+        T: FnOnce(&mut FilterContext),
+    {
+        Filter {
+            extent: Some([0; 4]),
+            ..Self::new(build)
+        }
+    }
+
+    /// Sets how far the effect reaches outside the element.
+    ///
+    /// # Arguments
+    /// - `top`: The distance above the element.
+    /// - `right`: The distance to the right of the element.
+    /// - `bottom`: The distance below the element.
+    /// - `left`: The distance to the left of the element.
+    ///
+    /// # Returns
+    /// - [`Self`]
+    pub(crate) fn extent(mut self, top: f32, right: f32, bottom: f32, left: f32) -> Self {
+        let units = |value: f32| value.max(0.0).ceil() as u32;
+        self.extent = Some([units(top), units(right), units(bottom), units(left)]);
+        self
+    }
+
+    /// Returns `true` if the filter region is sized to the element.
+    pub(crate) fn has_sized_region(&self) -> bool {
+        self.region.is_default()
+            && self.filter_units.is_default()
+            && self
+                .extent
+                .is_some_and(|extent| extent.iter().any(|&reach| reach > 0))
+    }
+
+    /// Returns a copy of the filter with its region sized to an element of
+    /// the given size.
+    ///
+    /// # Arguments
+    /// - `width`: The width of the filtered element.
+    /// - `height`: The height of the filtered element.
+    ///
+    /// # Returns
+    /// - `Some(Filter)` with a region in user space units.
+    /// - `None` if the region is not sized to the element.
+    pub(crate) fn sized(&self, width: f32, height: f32) -> Option<Filter> {
+        if !self.has_sized_region() {
+            return None;
+        }
+
+        let [top, right, bottom, left] = self.extent?.map(|reach| reach as f32);
+
+        Some(Filter {
+            filter_units: FilterUnits::UserSpaceOnUse,
+            region: FilterRegion::user_space(
+                -left,
+                -top,
+                width + left + right,
+                height + top + bottom,
+            ),
+            extent: None,
+            ..self.clone()
+        })
+    }
+
     /// Sets the coordinate system used for interpreting the filter region.
     ///
     /// # Arguments
@@ -131,6 +206,14 @@ impl Filter {
     /// Appends another filter into this filter. Metadata is overwritten by the
     /// appended filter.
     fn append(mut self, next: Filter) -> Self {
+        // reach of chained effects add up
+        self.extent = if self.primitives.is_empty() {
+            next.extent
+        } else {
+            self.extent
+                .zip(next.extent)
+                .map(|([t1, r1, b1, l1], [t2, r2, b2, l2])| [t1 + t2, r1 + r2, b1 + b2, l1 + l2])
+        };
         self.filter_units = next.filter_units;
         self.primitive_units = next.primitive_units;
         self.region = next.region;
@@ -331,6 +414,54 @@ mod tests {
 "#,
                 filter.iri()
             ),
+        );
+    }
+
+    #[test]
+    fn sizes_region_of_drop_shadow_to_element() {
+        let filter = Filter::drop_shadow(2.0, 4.0, 8.0, None).sized(100.0, 50.0);
+        let filter = filter.expect("region should be sized");
+
+        // reaches 3 std dev around the element
+        assert_eq!(filter.filter_units, FilterUnits::UserSpaceOnUse);
+        assert_eq!(
+            filter.region,
+            FilterRegion::user_space(-22.0, -20.0, 100.0 + 22.0 + 26.0, 50.0 + 20.0 + 28.0)
+        );
+    }
+
+    #[test]
+    fn sizes_region_of_chained_presets() {
+        let filter = Filter::from([Filter::grayscale(1.0), Filter::blur(2.0), Filter::blur(1.0)]);
+        assert_eq!(
+            filter.sized(10.0, 10.0).unwrap().region,
+            FilterRegion::user_space(-9.0, -9.0, 28.0, 28.0)
+        );
+    }
+
+    #[test]
+    fn keeps_default_region_of_local_effects() {
+        assert!(Filter::grayscale(1.0).sized(10.0, 10.0).is_none());
+    }
+
+    #[test]
+    fn keeps_region_of_custom_filters() {
+        let custom = Filter::new(|ctx| {
+            ctx.gaussian_blur().std_deviation(5.0).finish();
+        });
+
+        assert!(custom.sized(10.0, 10.0).is_none());
+        assert!(
+            Filter::from([Filter::blur(5.0), custom])
+                .sized(10.0, 10.0)
+                .is_none()
+        );
+        assert!(Filter::blur(5.0).x(-0.5).sized(10.0, 10.0).is_none());
+        assert!(
+            Filter::blur(5.0)
+                .filter_units(FilterUnits::UserSpaceOnUse)
+                .sized(10.0, 10.0)
+                .is_none()
         );
     }
 }

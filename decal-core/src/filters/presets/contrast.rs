@@ -18,7 +18,7 @@ impl Filter {
     pub fn contrast(amount: f32) -> Self {
         let intercept = -(0.5 * amount) + 0.5;
 
-        Self::new(|ctx| {
+        Self::preset(|ctx| {
             ctx.component_transfer()
                 .func_r(TransferFunction::linear(amount, intercept))
                 .func_g(TransferFunction::linear(amount, intercept))

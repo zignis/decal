@@ -454,7 +454,9 @@ mod tests {
         capabilities::{
             Background,
             Dimensions,
+            FilterEffects,
         },
+        filters::Filter,
         primitives::Color,
     };
     #[cfg(not(target_arch = "wasm32"))]
@@ -494,6 +496,34 @@ mod tests {
         assert!(!Arc::ptr_eq(&engine.fonts, &clone.fonts));
         assert!(engine.fonts.lock().system.db().is_empty());
         assert!(Arc::ptr_eq(&engine.image_cache, &clone.image_cache));
+    }
+
+    #[test]
+    fn sizes_shadow_filter_region_to_node() {
+        let mut engine = Engine::new(EngineOptions::default());
+        let mut scene = Scene::new(
+            Block::new()
+                .size((100, 50))
+                .background(Color::rgb(255, 255, 255))
+                .fx(Filter::drop_shadow(0.0, 4.0, 8.0, Color::rgb(0, 0, 0)))
+                .finish(),
+        );
+
+        let (svg, _) = engine
+            .vectorize(&mut scene, &VectorizeOptions::default())
+            .unwrap();
+
+        assert_eq!(svg.matches("<filter").count(), 1);
+        assert!(svg.contains(r#"<filter x="-24" y="-20" width="148" height="98" id=""#));
+        assert!(svg.contains(r#"filterUnits="userSpaceOnUse""#));
+        let iri = svg
+            .split(r#"filter="url(#"#)
+            .nth(1)
+            .unwrap()
+            .split(')')
+            .next()
+            .unwrap();
+        assert!(svg.contains(&format!(r#"id="{iri}""#)));
     }
 
     #[test]

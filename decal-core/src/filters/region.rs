@@ -40,6 +40,27 @@ mod private {
 
 pub(crate) use private::*;
 
+impl FilterRegion {
+    /// Creates a region in user space units.
+    ///
+    /// # Arguments
+    /// - `x`: The left edge of the region.
+    /// - `y`: The top edge of the region.
+    /// - `width`: The width of the region.
+    /// - `height`: The height of the region.
+    ///
+    /// # Returns
+    /// - [`Self`]
+    pub(crate) fn user_space(x: f32, y: f32, width: f32, height: f32) -> Self {
+        Self {
+            x: Length::units(x),
+            y: Length::units(y),
+            width: Length::units(width),
+            height: Length::units(height),
+        }
+    }
+}
+
 /// Configuration trait for modifying the filter region.
 pub trait FilterRegionConfig: HasFilterRegion {
     /// Sets the x-offset of the filter region.

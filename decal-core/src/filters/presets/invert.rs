@@ -20,7 +20,7 @@ impl Filter {
         let a = amount.clamp(0.0, 1.0);
         let ia = 1.0 - a;
 
-        Self::new(|ctx| {
+        Self::preset(|ctx| {
             ctx.component_transfer()
                 .func_r(TransferFunction::table(vec![a, ia]))
                 .func_g(TransferFunction::table(vec![a, ia]))

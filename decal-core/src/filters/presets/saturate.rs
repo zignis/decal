@@ -14,7 +14,7 @@ impl Filter {
     ///
     /// <https://www.w3.org/TR/filter-effects-1/#saturateEquivalent>
     pub fn saturate(amount: f32) -> Self {
-        Self::new(|ctx| {
+        Self::preset(|ctx| {
             ctx.color_matrix().saturate(amount).finish();
         })
     }

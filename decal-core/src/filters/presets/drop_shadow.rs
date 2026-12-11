@@ -24,7 +24,9 @@ impl Filter {
     where
         T: Into<Option<Color>>,
     {
-        Self::new(|ctx| {
+        let reach = 3.0 * blur_amount;
+
+        Self::preset(|ctx| {
             ctx.drop_shadow()
                 .dx(dx)
                 .dy(dy)
@@ -32,5 +34,6 @@ impl Filter {
                 .flood_color(color)
                 .finish();
         })
+        .extent(reach - dy, reach + dx, reach + dy, reach - dx)
     }
 }
