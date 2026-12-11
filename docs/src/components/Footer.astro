@@ -2,13 +2,16 @@
 import Default from '@astrojs/starlight/components/Footer.astro';
 
 const logo = 'https://www.softicons.com/web-icons/this-is-art-icons-by-svengraph/painting-icon';
+const freedo = 'https://commons.wikimedia.org/wiki/File:Freedo_gris.svg';
 ---
 
 <Default />
 <p class="credit">
 	<a href={logo} target="_blank">Logo</a> by{' '}
 	<a href="http://svengraph.deviantart.com/" target="_blank">Svengraph</a>, licensed under{' '}
-	<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.
+	<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.{' '}
+	<a href={freedo} target="_blank">Freedo</a> by Fernando (FSFLA), licensed under{' '}
+	<a href="https://www.gnu.org/licenses/old-licenses/fdl-1.2.html">GFDL 1.2</a>.
 </p>
 
 <style>

@@ -16,11 +16,8 @@ mod scenes {
 
 const SCALE: f32 = 2.0; // raster scaling
 const OUT_DIR: &str = "../src/assets/scenes";
-/// remote images used in snippets served locally
-const IMAGES: &[(&str, &str)] = &[(
-    "https://raw.githubusercontent.com/zignis/decal/main/decal-core/tests/fixtures/4_dice.png",
-    "../../decal-core/tests/fixtures/4_dice.png",
-)];
+/// images used in snippets are resolved to local files
+const IMAGES: &[(&str, &str)] = &[("<freedo.png>", "images/freedo.png")];
 
 fn engine() -> Engine {
     let fonts = FontRegistry::new()
