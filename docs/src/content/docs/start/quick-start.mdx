@@ -1,0 +1,78 @@
+---
+title: Quick start
+description: Render your first scene.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Scene from '../../../components/Scene.astro';
+
+<Steps>
+
+1. Create a project and add `decal`:
+
+   ```sh
+   cargo new project
+   cd project
+   cargo add decal
+   ```
+
+2. By default, no fonts are loaded (and text is not rendered until a font is loaded). Copy a font file into the project.
+
+3. Replace `src/main.rs`:
+
+   ```rust title="src/main.rs"
+   use decal::prelude::*;
+   use std::fs;
+
+   fn main() {
+       let fonts = FontRegistry::new()
+           .load_font("IBM Plex Sans", include_bytes!("../IBM_Plex_Sans.ttf"))
+           .default_family("IBM Plex Sans");
+       let mut engine = Engine::new(EngineOptions::default().fonts(fonts));
+
+       let mut scene = decal! {
+           Column {
+               Text("Less, but better")
+                   .font_size(32.0)
+                   .font_weight(FontWeight::Bold)
+
+               Text("This is a subtitle.")
+                   .color(rgb(0x64748b))
+           }
+               .padding(16)
+               .gap(8)
+               .corner_radius(6)
+               .background(rgb(0xffffff))
+       };
+
+       let (svg, _size) = engine
+           .vectorize(&mut scene, &VectorizeOptions::default())
+           .unwrap();
+       fs::write("output.svg", svg).unwrap();
+
+       let (pixmap, _size) = engine
+           .rasterize(&mut scene, &RasterizeOptions::default())
+           .unwrap();
+       pixmap.save_png("output.png").unwrap();
+   }
+   ```
+
+4. Run it:
+
+   ```sh
+   cargo run
+   ```
+
+   You should get `output.svg` and `output.png`:
+
+   <Scene name="quick-start" alt="A white card with the text Less, but better and a gray subtitle." renderOnly />
+
+</Steps>
+
+## What happened?
+
+- `decal!` built a [`Scene`](https://docs.rs/decal/latest/decal/layout/struct.Scene.html): a `Column` node with two
+  `Text` children, with methods after a node to style it.
+- `Engine::vectorize` prepared the scene and wrote SVG. `Engine::rasterize` drew the SVG into a `Pixmap`.
+
+Learn the [`decal!` macro](/guides/the-decal-macro/) next.
