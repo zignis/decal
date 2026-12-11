@@ -53,10 +53,23 @@ export default defineConfig({
 			sidebar: [
 				{
 					label: 'Start here',
+					items: [{ label: 'Introduction', link: '/' }, 'start/installation', 'start/quick-start'],
+				},
+				{
+					label: 'Guides',
 					items: [
-						{ label: 'Introduction', link: '/' },
-						'start/installation',
-						'start/quick-start',
+						'guides/the-decal-macro',
+						'guides/layout',
+						'guides/grid',
+						'guides/colors-and-paint',
+						'guides/gradients-and-patterns',
+						'guides/borders-and-effects',
+						'guides/text',
+						'guides/fonts',
+						'guides/images',
+						'guides/filters',
+						'guides/rendering',
+						'guides/webassembly',
 					],
 				},
 				{
