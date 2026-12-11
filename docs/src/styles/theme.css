@@ -321,7 +321,7 @@
 	}
 
 	.sl-markdown-content
-		:is(.expressive-code, .scene, .output)
+		:is(.expressive-code, .scene, .output, table)
 		+ :not(
 			h1,
 			h2,
