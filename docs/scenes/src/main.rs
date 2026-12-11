@@ -44,6 +44,10 @@ fn engine() -> Engine {
             "Texturina",
             fs::read("../../decal-core/tests/fixtures/Texturina-Italic.ttf").unwrap(),
         )
+        .load_font(
+            "Noto Color Emoji",
+            fs::read("fonts/NotoColorEmoji.ttf").unwrap(),
+        )
         .default_family("IBM Plex Sans");
 
     Engine::new(EngineOptions::default().fonts(fonts))
