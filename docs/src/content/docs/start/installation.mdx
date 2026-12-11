@@ -1,0 +1,29 @@
+---
+title: Installation
+description: Add decal to your project.
+---
+
+Add decal to your `Cargo.toml`:
+
+```sh
+cargo add decal
+```
+
+Decal requires Rust 1.90 or newer.
+
+## Features
+
+| Feature       | Default? | Description                                                                            |
+| ------------- | -------  | -------------------------------------------------------------------------------------- |
+| `helpers`     | Yes      | Exposes helper functions such as `rgb`, `rgba`, `pct`, `units`, `zero`, `auto`, etc.   |
+| `fetch`       | Yes      | Fetches remote images with a blocking HTTP client during rasterization.                |
+| `fetch-async` | No       | Adds `Engine::rasterize_async`; fetches remote images with a non-blocking HTTP client. |
+| `grid`        | No       | Enables the `Grid` node and grid layout.                                               |
+
+Grid track and placement types are in the `decal::grid` module. See [Grid](/guides/grid/).
+
+Decal re-exports third-party types via `decal::taffy`, `decal::tiny_skia`, and `decal::usvg`.
+
+## WebAssembly
+
+Decal builds for `wasm32-unknown-unknown`. Remote images are fetched with the browser's `fetch` using `rasterize_async`. See [WebAssembly](/guides/webassembly/).
