@@ -1,0 +1,31 @@
+---
+import Default from "@astrojs/starlight/components/Footer.astro";
+---
+
+<Default />
+<p class="credit">
+    <a
+        href="https://www.softicons.com/web-icons/this-is-art-icons-by-svengraph/painting-icon"
+        target="_blank"
+    >
+        Logo
+    </a>{" "}
+    by{" "}
+    <a href="http://svengraph.deviantart.com/" target="_blank">
+        Svengraph
+    </a>
+    , licensed under{" "}
+    <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.
+</p>
+
+<style>
+    .credit {
+        margin-top: 1.5rem;
+        font-size: var(--sl-text-xs);
+        color: var(--sl-color-gray-3);
+    }
+
+    .credit a {
+        color: inherit;
+    }
+</style>
