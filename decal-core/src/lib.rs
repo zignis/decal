@@ -16,8 +16,8 @@
 //! 2. Initialize an `Engine` with fonts and options.
 //! 3. Render the scene to SVG (`vectorize`) or rasterize it to a bitmap
 //!    (`rasterize`).
-//!
-//! ```rust,no_run
+#![cfg_attr(feature = "helpers", doc = "```rust,no_run")]
+#![cfg_attr(not(feature = "helpers"), doc = "```ignore")]
 //! use decal::prelude::*;
 //! use std::fs;
 //!
@@ -43,7 +43,7 @@
 //!     pixmap.save_png("./render.png").unwrap();
 //! }
 //! ```
-//!
+//! 
 //! ## Fonts
 //!
 //! The engine does not load fonts by default, and text is not rendered until
@@ -59,7 +59,7 @@
 //!     .load_system_fonts();
 //! let engine = Engine::new(EngineOptions::default().fonts(fonts));
 //! ```
-//!
+//! 
 //! Missing fonts, font families, and glyphs are logged as warnings.
 //!
 //! Explore more [examples](https://github.com/zignis/decal/tree/main/examples).
