@@ -1,0 +1,127 @@
+---
+title: The decal! macro
+description: Build scenes with nodes, methods, and Rust control flow statements.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Scene from '../../../components/Scene.astro';
+
+The `decal!` macro builds a [`Scene`](https://docs.rs/decal/latest/decal/layout/struct.Scene.html) from a tree of
+nodes. It returns the scene for you to render it or nest it in another scene.
+
+## Nodes
+
+A node is written as its name, optional constructor arguments in parentheses, and
+optional children in braces:
+
+```rust
+decal! {
+    Column {                // container with children
+        Text("Bob")         // node with an argument
+        Block {}            // container without children
+        Image("avatar.png", 64.0, 64.0)
+    }
+}
+```
+
+| Node      | Arguments                | Children | Description                                                   |
+| --------- | ------------------------ | -------- | ------------------------------------------------------------- |
+| `Block`   | None                     | Yes      | Generic container. Uses block layout.                         |
+| `Row`     | None                     | Yes      | Flex container that lays out children in a row.               |
+| `Column`  | None                     | Yes      | Flex container that lays out children in a column.            |
+| `Flex`    | `FlexDirection`          | Yes      | Flex container with the given direction.                      |
+| `Grid`    | None                     | Yes      | Grid container. Needs the `grid` feature.                     |
+| `Text`    | Text content             | No       | Text, or text spans from [`text!`](/guides/text/#text-spans). |
+| `Image`   | Source, width, height    | No       | Raster / SVG image.                                           |
+| `Scene`   | A `Scene` value          | No       | Inserts another scene.                                        |
+| `Snippet` | None                     | Block    | Embed native Rust statements.                                 |
+
+A `decal!` macro can only have exactly one root node (root cannot be a `Scene` or a `Snippet`).
+
+## Methods
+
+Chain methods after a node to style it. Methods on a container come after its closing brace:
+
+<Scene name="macro-nesting" alt="A sample workspace visual" />
+
+Each node supports a set of methods grouped into [capabilities](https://docs.rs/decal/latest/decal/capabilities/index.html).
+
+Many methods accept several value types. For example, `padding(16)` sets all sides, `padding((8, 16))` sets vertical and horizontal, and `padding((1, 2, 3, 4))` sets top, right, bottom, and left. See [Conversions](https://docs.rs/decal/latest/decal/attributes/index.html).
+
+Methods on a container that set text styles  are inherited by text inside it.
+
+## Rust constructs
+
+Constructor and method arguments are plain Rust expressions. Variables, function
+calls, and arithmetic expressions work as usual:
+
+```rust
+let accent = rgb(0x6366f1);
+let size = 48;
+
+let scene = decal! {
+    Block {}
+        .size(size * 2)
+        .background(accent)
+};
+```
+
+## Conditions
+
+Use `if`, `else if`, `else`, and `if let` to include nodes conditionally:
+
+<Scene name="macro-if" alt="A row with a green dot, a name, and a PUBLIC badge." />
+
+## Loops
+
+`for` loops add a node for each item:
+
+<Scene name="macro-for" alt="Set of squares in various colors." />
+
+`while`, `loop`, and `break` (with an optional label) can be used too.
+
+## Match
+
+Each `match` arm holds a single node:
+
+<Scene name="macro-match" alt="A checklist with a green check for build, a red cross for tests, and a gray dot for deploy." />
+
+Arms also support patterns, `|`, and guards.
+
+## Snippets
+
+`Snippet { ... }` runs Rust statements in place. Variables declared in a snippet
+are visible to the nodes after it.
+
+<Scene name="macro-snippet" alt="Stacked bars that grow in width from top to bottom." />
+
+## Composing scenes
+
+`Scene(value)` inserts another scene as a child. This allows us to write reusable parts as
+functions that return a `Scene`:
+
+<Scene name="macro-scene" alt="Three badges." />
+
+<Aside>
+Inserted scenes keep their own styles. Text styles set on the parent node are inherited by its text unless the inserted scene sets them itself.
+</Aside>
+
+## Without the macro
+
+The macro is not necessary to build scenes, we can use nodes with their constructors, call `finish()` to get a [`Node`](https://docs.rs/decal/latest/decal/layout/struct.Node.html), and
+add them to a scene (this is what the `decal!` macro expands to):
+
+```rust
+let mut scene = Scene::new(Column::new().gap(8).finish());
+let root = scene.root_id();
+
+scene.append_child(root, Text::new("decal").finish());
+
+let child = Row::new().gap(4).finish();
+let row = scene.append_child(root, child);
+scene.append_child(row, Block::new().size(16).finish());
+
+// insert another scene
+let badge = decal! { Text("another scene") };
+scene.append_scene(root, badge);
+```
