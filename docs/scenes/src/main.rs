@@ -33,8 +33,8 @@ fn engine() -> Engine {
             fs::read("fonts/IBMPlexSans-Bold.ttf").unwrap(),
         )
         .load_font(
-            "Inconsolata",
-            fs::read("../../decal-core/tests/fixtures/Inconsolata.ttf").unwrap(),
+            "IBM Plex Mono",
+            fs::read("fonts/IBMPlexMono-Regular.ttf").unwrap(),
         )
         .load_font(
             "Texturina",
