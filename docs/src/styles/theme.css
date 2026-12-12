@@ -462,4 +462,17 @@
 		backdrop-filter: blur(1rem);
 		background-color: var(--decal-header-bg);
 	}
+
+	/* mobile menu toggle: bare icon like the mobile search button */
+
+	.sl-menu-button {
+		border-radius: 0.5rem;
+		background-color: transparent;
+		color: var(--sl-color-gray-1);
+		box-shadow: none;
+	}
+
+	.sl-menu-button:has(~ :popover-open) {
+		background-color: var(--sl-color-gray-6);
+	}
 }
