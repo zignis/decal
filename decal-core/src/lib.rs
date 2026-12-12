@@ -61,7 +61,7 @@
 //! 
 //! Missing fonts, font families, and glyphs are logged as warnings.
 //!
-//! Explore more [examples](https://github.com/zignis/decal/tree/main/docs/examples).
+//! Explore the [guide and examples](https://decal.mem.red).
 //!
 //! Check out the project repository for more details: <https://github.com/zignis/decal>
 
