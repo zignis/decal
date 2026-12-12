@@ -75,6 +75,7 @@ export default defineConfig({
 				},
 				{
 					label: 'Examples',
+					collapsed: true,
 					items: [{ autogenerate: { directory: 'examples' } }],
 				},
 				...makeChangelogsSidebarLinks([{ type: 'all', base: 'changelog', label: 'Changelog' }]),
