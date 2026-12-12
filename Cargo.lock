@@ -439,7 +439,7 @@ checksum = "be1e0bca6c3637f992fc1cc7cbc52a78c1ef6db076dbf1059c4323d6a2048376"
 
 [[package]]
 name = "decal"
-version = "0.7.1"
+version = "0.8.0"
 dependencies = [
  "base64 0.22.1",
  "color",
@@ -479,7 +479,7 @@ dependencies = [
 
 [[package]]
 name = "decal-macros"
-version = "0.7.1"
+version = "0.8.0"
 dependencies = [
  "decal",
  "decal-syntax",
@@ -493,7 +493,7 @@ dependencies = [
 
 [[package]]
 name = "decal-syntax"
-version = "0.7.1"
+version = "0.8.0"
 dependencies = [
  "proc-macro2",
  "quote",

@@ -1,11 +1,12 @@
 [package]
 name = "decal-macros"
 description = "Macros for constructing Decal nodes"
-version = "0.7.1"
-edition = "2024"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
-rust-version = "1.90.0"
-repository = "https://github.com/zignis/decal"
+repository.workspace = true
+homepage.workspace = true
 keywords = ["svg", "macros"]
 categories = ["development-tools::procedural-macro-helpers"]
 exclude = ["/tests", "/wip"]
@@ -14,11 +15,11 @@ exclude = ["/tests", "/wip"]
 proc-macro = true
 
 [dependencies]
-decal-syntax = { path = "../decal-syntax" }
-hashbrown = "0.16.1"
-proc-macro2 = "1.0.95"
-quote = "1.0.40"
-syn = { version = "2.0.104", features = ["full"] }
+decal-syntax.workspace = true
+hashbrown.workspace = true
+proc-macro2.workspace = true
+quote.workspace = true
+syn.workspace = true
 
 [dev-dependencies]
 trybuild = "1.0.106"

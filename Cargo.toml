@@ -5,4 +5,17 @@ exclude = ["docs/examples"]
 resolver = "2"
 
 [workspace.package]
+version = "0.8.0"
+edition = "2024"
+rust-version = "1.90.0"
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/zignis/decal"
+homepage = "https://decal.mem.red"
+
+[workspace.dependencies]
+decal-macros = { version = "0.8.0", path = "decal-macros" }
+decal-syntax = { version = "0.8.0", path = "decal-syntax" }
+hashbrown = "0.16.1"
+proc-macro2 = "1.0.95"
+quote = "1.0.40"
+syn = { version = "2.0.104", features = ["full"] }
