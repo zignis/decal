@@ -3,11 +3,15 @@ import Search from '@astrojs/starlight/components/Search.astro';
 import SiteTitle from '@astrojs/starlight/components/SiteTitle.astro';
 import SocialIcons from '@astrojs/starlight/components/SocialIcons.astro';
 import ThemeSelect from '@astrojs/starlight/components/ThemeSelect.astro';
+import workspaceManifest from '../../../Cargo.toml?raw';
+
+const version = workspaceManifest.match(/^version = "(.+)"/m)?.[1];
 ---
 
 <div class="header">
 	<div class="title-wrapper sl-flex">
 		<SiteTitle />
+		{version && <a class="version" href="/changelog/" title="Changelog"> v{version} </a>}
 	</div>
 	<div class="search sl-flex print:hidden">
 		<Search />
@@ -35,6 +39,21 @@ import ThemeSelect from '@astrojs/starlight/components/ThemeSelect.astro';
 			padding: 0.25rem;
 			margin: -0.25rem;
 			min-width: 0;
+			align-items: center;
+			gap: 0.625rem;
+		}
+
+		.version {
+			flex-shrink: 0;
+			padding-inline: 0.25rem;
+			font-family: var(--sl-font-mono);
+			font-size: var(--sl-text-xs);
+			color: var(--sl-color-gray-3);
+			text-decoration: none;
+		}
+
+		.version:hover {
+			color: var(--sl-color-white);
 		}
 
 		.right-group,
