@@ -3,7 +3,7 @@ import { Aside, Code } from '@astrojs/starlight/components';
 import AnchorHeading from '@astrojs/starlight/components/AnchorHeading.astro';
 import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
-import decalManifest from '../../../decal-core/Cargo.toml?raw';
+import workspaceManifest from '../../../Cargo.toml?raw';
 
 /**
  * renders an example crate from `examples/*` along with its source
@@ -44,7 +44,7 @@ if (source === undefined || manifest === undefined || output === undefined) {
 }
 
 // rewrite local path to decal in example manifest
-const version = decalManifest.match(/^version = "(.+)"/m)?.[1];
+const version = workspaceManifest.match(/^version = "(.+)"/m)?.[1];
 const published = manifest.replace(/decal = \{ path = "[^"]+"(, )?(.*?)\s*\}/, (_, comma, rest) =>
 	comma ? `decal = { version = "${version}", ${rest} }` : `decal = "${version}"`
 );
