@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - docs/**
-      - decal-core/Cargo.toml
+      - Cargo.toml
       - .github/workflows/docs.yml
   release:
     types: [published, edited, deleted]
