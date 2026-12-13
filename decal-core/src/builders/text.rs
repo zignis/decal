@@ -139,7 +139,7 @@ impl Text {
     ///
     /// # Examples
     ///
-    /// Exclude bitmap glyphs such as emojis from the stencil mask while still
+    /// Exclude color glyphs such as emojis from the stencil mask while still
     /// rendering them normally.
     ///
     /// ```rust
@@ -155,8 +155,8 @@ impl Text {
     /// };
     /// ```
     ///
-    /// Include all glyphs including bitmap glyphs and emojis in the stencil
-    /// mask.
+    /// Include all glyphs, including color glyphs such as emojis, in the
+    /// stencil mask.
     ///
     /// ```rust
     /// # use decal::prelude::*;
