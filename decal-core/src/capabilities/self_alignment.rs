@@ -32,14 +32,8 @@ pub trait SelfAlignment: Drawable {
         self
     }
 
-    /// Sets the flex grow factor of the node.
-    ///
-    /// # Arguments
-    /// - `value`: The growth factor controlling how much the node expands
-    ///   relative to siblings.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// Sets the flex grow factor of the node. Nodes with larger factors take a
+    /// larger share of the free space.
     fn flex_grow<T>(mut self, value: T) -> Self
     where
         T: Into<Option<f32>>,
