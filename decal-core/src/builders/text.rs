@@ -1,3 +1,4 @@
+use super::NodeData;
 use crate::{
     attributes::IntoPaintStack,
     capabilities::*,
@@ -9,53 +10,38 @@ use crate::{
         TextMeta,
         Typography,
     },
-    macros::impl_node_builder,
-    paint::{
-        Appearance,
-        IntoResources,
-        Resource,
-    },
+    macros::impl_sealed,
     primitives::{
         Ellipsize,
         FontStyle,
         FontWeight,
         Paint,
     },
+    svg::{
+        IntoResources,
+        Resource,
+    },
 };
-use taffy::prelude::*;
 
 /// Text node.
 #[derive(Debug, Default)]
 pub struct Text {
     meta: TextMeta,
-    layout: Style,
-    visual: Appearance,
-    typography: Typography,
-    resources: Vec<Resource>,
+    data: NodeData,
 }
 
-impl_node_builder!(
-    Text,
-    build(this) {
-        let mut meta = this.meta;
-        meta.typography(this.typography.clone());
+impl_sealed!(Text);
 
-        Node::new(
-            NodeKind::Text(Box::new(meta)),
-            this.layout,
-            this.visual,
-            Some(this.typography),
-            this.resources
-        )
+impl Drawable for Text {
+    fn finish(self) -> Node {
+        let mut meta = self.meta;
+        meta.inherit(&self.data.typography);
+        Node::new(NodeKind::Text(Box::new(meta)), self.data)
     }
-);
+}
 
 impl Text {
     /// Creates a new text node from the provided content.
-    ///
-    /// # Arguments
-    /// - `content`: The text content convertible into one or more [`TextSpan`]
-    ///   values.
     ///
     /// # Examples
     ///
@@ -76,33 +62,27 @@ impl Text {
     ///
     /// See the [`text!`] macro for more advanced span composition examples.
     ///
-    /// # Returns
-    /// - [`Self`]
-    ///
     /// [`text!`]: decal_macros::text
     pub fn new<S>(content: S) -> Self
     where
         S: IntoText,
     {
         let spans = content.into_text_spans();
-        let mut resources = Vec::new();
-
-        for span in &spans {
-            resources.extend(span.resources.clone());
-        }
+        let resources = spans
+            .iter()
+            .flat_map(|span| span.resources.iter().cloned())
+            .collect();
 
         Self {
             meta: TextMeta::new(spans),
-            resources,
-            ..Default::default()
+            data: NodeData {
+                resources,
+                ..Default::default()
+            },
         }
     }
 
     /// Use this text as a stencil mask to the provided source (paint stack).
-    ///
-    /// # Arguments
-    /// - `value`: The paint stack used as a stencil source, convertible via
-    ///   [`IntoPaintStack`].
     ///
     /// # Examples
     ///
@@ -117,9 +97,6 @@ impl Text {
     ///         .stencil(gradient)
     /// };
     /// ```
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn stencil<T>(mut self, value: T) -> Self
     where
         T: IntoPaintStack,
@@ -132,10 +109,6 @@ impl Text {
 
     /// Sets the scope that determines which glyphs participate in stencil mask
     /// generation.
-    ///
-    /// # Arguments
-    /// - `scope`: The [`StencilScope`] defining which glyph categories are
-    ///   included in the stencil mask.
     ///
     /// # Examples
     ///
@@ -170,9 +143,6 @@ impl Text {
     ///         .stencil_scope(StencilScope::AllGlyphs)
     /// };
     /// ```
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn stencil_scope(mut self, scope: StencilScope) -> Self {
         self.meta.stencil_scope(scope);
         self
@@ -183,10 +153,6 @@ impl Text {
     /// This determines which channel of the glyph rendering is sampled to
     /// construct the stencil mask, which directly influences how strongly paint
     /// effects are applied across the text.
-    ///
-    /// # Arguments
-    /// - `value`: The [`StencilType`] that defines whether alpha or luminance
-    ///   data is used for stencil generation.
     ///
     /// # Examples
     ///
@@ -220,18 +186,8 @@ impl Text {
     ///         .stencil_type(StencilType::Luminance)
     /// };
     /// ```
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn stencil_type(mut self, value: StencilType) -> Self {
         self.meta.stencil_type(value);
-        self
-    }
-}
-
-impl Hideable for Text {
-    fn hidden(mut self, value: bool) -> Self {
-        self.layout.display = if value { Display::None } else { Display::Block };
         self
     }
 }
@@ -266,29 +222,17 @@ impl TextSpan {
     /// macro is the preferred way to build styled text spans in most cases.
     /// See [`Text::new`] for typical usage patterns.
     ///
-    /// # Arguments
-    /// - `content`: The content of the span.
-    ///
-    /// # Returns
-    /// - [`Self`]
-    ///
     /// [`text!`]: decal_macros::text
     pub fn new(content: String) -> Self {
         Self {
             content,
-            typography: Default::default(),
+            typography: Typography::default(),
             resources: Vec::new(),
             hidden: false,
         }
     }
 
     /// Sets the font family for the text span.
-    ///
-    /// # Arguments
-    /// - `family`: The font family name.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn family<T>(mut self, family: T) -> Self
     where
         T: Into<Option<String>>,
@@ -298,12 +242,6 @@ impl TextSpan {
     }
 
     /// Sets the font size for the text span.
-    ///
-    /// # Arguments
-    /// - `size`: The font size.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn size<T>(mut self, size: T) -> Self
     where
         T: Into<Option<f32>>,
@@ -313,12 +251,6 @@ impl TextSpan {
     }
 
     /// Sets the line height for the text span.
-    ///
-    /// # Arguments
-    /// - `line_height`: The line height.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn line_height<T>(mut self, line_height: T) -> Self
     where
         T: Into<Option<f32>>,
@@ -328,12 +260,6 @@ impl TextSpan {
     }
 
     /// Sets the font weight for the text span.
-    ///
-    /// # Arguments
-    /// - `weight`: The [`FontWeight`] to apply.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn weight<T>(mut self, weight: T) -> Self
     where
         T: Into<Option<FontWeight>>,
@@ -343,33 +269,20 @@ impl TextSpan {
     }
 
     /// Sets the text color for the span.
-    ///
-    /// # Arguments
-    /// - `color`: The [`Paint`] value applied to the text.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn color<T>(mut self, color: T) -> Self
     where
         T: Into<Option<Paint>>,
     {
-        let color = color.into();
-        self.typography.color = color.clone();
+        self.typography.color = color.into();
 
-        if let Some(resources) = color.map(|c| c.into_resources()) {
-            self.resources.extend(resources);
+        if let Some(color) = &self.typography.color {
+            self.resources.extend(color.clone().into_resources());
         }
 
         self
     }
 
     /// Sets the font style for the text span.
-    ///
-    /// # Arguments
-    /// - `style`: The [`FontStyle`] to apply.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn style<T>(mut self, style: T) -> Self
     where
         T: Into<Option<FontStyle>>,
@@ -379,12 +292,6 @@ impl TextSpan {
     }
 
     /// Sets the letter spacing for the text span.
-    ///
-    /// # Arguments
-    /// - `letter_spacing`: The letter spacing.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn letter_spacing<T>(mut self, letter_spacing: T) -> Self
     where
         T: Into<Option<f32>>,
@@ -394,12 +301,6 @@ impl TextSpan {
     }
 
     /// Sets the ellipsis behavior for the text span.
-    ///
-    /// # Arguments
-    /// - `value`: The [`Ellipsize`] behavior to apply.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn ellipsize<T>(mut self, value: T) -> Self
     where
         T: Into<Option<Ellipsize>>,
@@ -409,12 +310,6 @@ impl TextSpan {
     }
 
     /// Marks the text span as hidden or visible.
-    ///
-    /// # Arguments
-    /// - `value`: Whether the span should opt out of rendering.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn hidden(mut self, value: bool) -> Self {
         self.hidden = value;
         self
@@ -474,6 +369,6 @@ where
     T: IntoTextSpan,
 {
     fn into_text_spans(self) -> Vec<TextSpan> {
-        self.into_iter().map(|x| x.into_text_span()).collect()
+        self.into_iter().map(IntoTextSpan::into_text_span).collect()
     }
 }

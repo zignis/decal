@@ -1,75 +1,52 @@
+use super::NodeData;
 use crate::{
     capabilities::*,
     layout::{
+        LayoutStyle,
         Node,
         NodeKind,
-        Typography,
     },
-    macros::impl_node_builder,
-    paint::{
-        Appearance,
-        Resource,
-    },
+    macros::impl_sealed,
 };
-use taffy::prelude::*;
+use taffy::{
+    Display,
+    FlexDirection,
+};
 
 /// Vertical flex container node.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Column {
-    layout: Style,
-    visual: Appearance,
-    typography: Typography,
-    resources: Vec<Resource>,
+    data: NodeData,
 }
 
-impl_node_builder! {
-    Column,
-    build(this) {
-        Node::new(
-            NodeKind::Column,
-            this.layout,
-            this.visual,
-            Some(this.typography),
-            this.resources
-        )
+impl_sealed!(Column);
+
+impl Drawable for Column {
+    fn finish(self) -> Node {
+        Node::new(NodeKind::Column, self.data)
+    }
+}
+
+impl Default for Column {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
 impl Column {
     /// Creates a new [`Column`] node.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn new() -> Self {
         Self {
-            layout: Style {
+            data: NodeData::with_style(LayoutStyle {
                 display: Display::Flex,
                 flex_direction: FlexDirection::Column,
                 ..Default::default()
-            },
-            ..Default::default()
+            }),
         }
     }
 }
 
-impl Hideable for Column {
-    fn hidden(mut self, value: bool) -> Self {
-        self.layout.display = if value { Display::None } else { Display::Flex };
-        self
-    }
-}
-
-impl FlexContainer for Column {
-    fn reversed(mut self, reverse: bool) -> Self {
-        self.layout.flex_direction = if reverse {
-            FlexDirection::ColumnReverse
-        } else {
-            FlexDirection::Column
-        };
-
-        self
-    }
-}
+impl FlexContainer for Column {}
 
 impl AspectRatio for Column {}
 impl Background for Column {}

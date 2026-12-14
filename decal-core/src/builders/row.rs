@@ -1,75 +1,52 @@
+use super::NodeData;
 use crate::{
     capabilities::*,
     layout::{
+        LayoutStyle,
         Node,
         NodeKind,
-        Typography,
     },
-    macros::impl_node_builder,
-    paint::{
-        Appearance,
-        Resource,
-    },
+    macros::impl_sealed,
 };
-use taffy::prelude::*;
+use taffy::{
+    Display,
+    FlexDirection,
+};
 
 /// Horizontal flex container node.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Row {
-    layout: Style,
-    visual: Appearance,
-    typography: Typography,
-    resources: Vec<Resource>,
+    data: NodeData,
 }
 
-impl_node_builder!(
-    Row,
-    build(this) {
-        Node::new(
-            NodeKind::Row,
-            this.layout,
-            this.visual,
-            Some(this.typography),
-            this.resources
-        )
+impl_sealed!(Row);
+
+impl Drawable for Row {
+    fn finish(self) -> Node {
+        Node::new(NodeKind::Row, self.data)
     }
-);
+}
+
+impl Default for Row {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl Row {
     /// Creates a new [`Row`] node.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn new() -> Self {
         Self {
-            layout: Style {
+            data: NodeData::with_style(LayoutStyle {
                 display: Display::Flex,
                 flex_direction: FlexDirection::Row,
                 ..Default::default()
-            },
-            ..Default::default()
+            }),
         }
     }
 }
 
-impl Hideable for Row {
-    fn hidden(mut self, value: bool) -> Self {
-        self.layout.display = if value { Display::None } else { Display::Flex };
-        self
-    }
-}
-
-impl FlexContainer for Row {
-    fn reversed(mut self, reverse: bool) -> Self {
-        self.layout.flex_direction = if reverse {
-            FlexDirection::RowReverse
-        } else {
-            FlexDirection::Row
-        };
-
-        self
-    }
-}
+impl FlexContainer for Row {}
 
 impl AspectRatio for Row {}
 impl Background for Row {}

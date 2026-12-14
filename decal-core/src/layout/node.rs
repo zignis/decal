@@ -71,7 +71,7 @@ impl NodeKind {
 #[derive(Debug, Clone)]
 pub struct Node {
     pub(crate) kind: NodeKind,
-    pub(crate) layout: taffy::Style,
+    pub(crate) style: LayoutStyle,
     pub(crate) visual: Appearance,
     pub(crate) children: Vec<usize>,
     pub(crate) resources: Vec<Resource>,
@@ -84,24 +84,13 @@ pub struct Node {
 }
 
 impl Node {
-    /// Creates a new [`Node`].
-    ///
-    /// # Arguments
-    /// - `kind`: The [`NodeKind`] value.
-    /// - `layout`: The layout style.
-    /// - `visual`: The [`Appearance`] value.
-    /// - `typography`: Optional [`Typography`] value.
-    /// - `resources`: Resources referenced by the node.
-    ///
-    /// # Returns
-    /// - [`Self`]
-    pub(crate) fn new(
-        kind: NodeKind,
-        layout: taffy::Style,
-        visual: Appearance,
-        typography: Option<Typography>,
-        resources: Vec<Resource>,
-    ) -> Self {
+    /// Creates a new [`Node`] from the builder state.
+    pub(crate) fn new(kind: NodeKind, data: NodeData) -> Self {
+        let mut style = data.style;
+        if data.hidden {
+            style.display = taffy::Display::None;
+        }
+
         Self {
             kind,
             layout,
@@ -116,24 +105,9 @@ impl Node {
         }
     }
 
-    /// Applies layout-dependent visual effects after layout resolution.
-    pub(crate) fn apply_layout_effects(&mut self) {
-        self.scaled_radii = compute_scaled_radii(
-            self.visual.corner_radius,
-            self.final_layout.size.width,
-            self.final_layout.size.height,
-        );
-    }
-
-    /// Returns `true` if the node has a visible border.
-    fn has_border(&self) -> bool {
-        let taffy::Rect {
-            top,
-            right,
-            bottom,
-            left,
-        } = self.final_layout.border;
-        !self.visual.border.is_none() && (top + right + bottom + left) > 0.0
+    /// Returns `true` if the node and its subtree are emitted.
+    pub(crate) fn is_painted(&self) -> bool {
+        self.visual.visible && self.style.display != taffy::Display::None
     }
 
     /// Returns `true` if any corner radius is non-zero.
@@ -147,8 +121,8 @@ impl Node {
 
     /// Determines whether clipping should be applied on each axis.
     fn should_clip(&self) -> (bool, bool) {
-        let clip_x = self.layout.overflow.x == taffy::Overflow::Hidden;
-        let clip_y = self.layout.overflow.y == taffy::Overflow::Hidden;
+        let clip_x = self.style.overflow.x == taffy::Overflow::Hidden;
+        let clip_y = self.style.overflow.y == taffy::Overflow::Hidden;
         (clip_x, clip_y)
     }
 
