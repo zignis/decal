@@ -4,21 +4,21 @@ use crate::{
         RenderContext,
     },
     macros::nf32,
-    paint::{
-        IntoResources,
-        Resource,
-        ResourceIri,
-    },
     primitives::{
         BlendMode,
         Color,
         CrossOrigin,
         Length,
         LinearGradient,
-        Path,
         Pattern,
         PatternContentUnits,
         RadialGradient,
+    },
+    svg::{
+        IntoResources,
+        Path,
+        Resource,
+        ResourceIri,
     },
     utils::{
         ElementWriter,
@@ -50,69 +50,36 @@ pub struct Paint(pub(crate) PaintInner);
 
 impl Paint {
     /// Creates a new [`Paint`] value representing no paint.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub const fn none() -> Self {
         Self(PaintInner::None)
     }
 
     /// Creates a [`Paint`] value from a solid color.
-    ///
-    /// # Arguments
-    /// - `color`: The [`Color`] to use.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub const fn color(color: Color) -> Self {
         Self(PaintInner::Color(color))
     }
 
     /// Creates a [`Paint`] value from an image.
-    ///
-    /// # Arguments
-    /// - `image`: The [`ImagePaint`] value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn image(image: ImagePaint) -> Self {
         Self(PaintInner::Image(image))
     }
 
     /// Creates a [`Paint`] value from a [`LinearGradient`].
-    ///
-    /// # Arguments
-    /// - `linear_gradient`: The [`LinearGradient`] to use.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub const fn linear_gradient(linear_gradient: LinearGradient) -> Self {
         Self(PaintInner::LinearGradient(linear_gradient))
     }
 
     /// Creates a [`Paint`] value from a [`RadialGradient`].
-    ///
-    /// # Arguments
-    /// - `radial_gradient`: The [`RadialGradient`] to use.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub const fn radial_gradient(radial_gradient: RadialGradient) -> Self {
         Self(PaintInner::RadialGradient(radial_gradient))
     }
 
     /// Creates a [`Paint`] value from a [`Pattern`].
-    ///
-    /// # Arguments
-    /// - `pattern`: The [`Pattern`] to use.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub const fn pattern(pattern: Pattern) -> Self {
         Self(PaintInner::Pattern(pattern))
     }
 
-    /// Returns `true` if this paint represents the absence of paint.
+    /// Returns `true` if this paint is none.
     pub(crate) fn is_none(&self) -> bool {
         matches!(self, Paint(PaintInner::None))
     }
@@ -132,7 +99,7 @@ impl Display for Paint {
     }
 }
 
-/// The image-based paint configuration.
+/// The image-based paint config.
 #[derive(Debug, Hash, Eq, PartialEq, Clone, SmartDefault)]
 pub struct ImagePaint {
     source: ImageSource,
@@ -149,12 +116,6 @@ pub struct ImagePaint {
 
 impl ImagePaint {
     /// Creates a new [`ImagePaint`] instance.
-    ///
-    /// # Arguments
-    /// - `source`: The [`ImageSource`] value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn new<S>(source: S) -> Self
     where
         S: Into<ImageSource>,
@@ -166,60 +127,30 @@ impl ImagePaint {
     }
 
     /// Sets the horizontal anchor position of the image.
-    ///
-    /// # Arguments
-    /// - `x`: The horizontal value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn x(mut self, x: f32) -> Self {
         self.x = nf32!(x);
         self
     }
 
     /// Sets the vertical anchor position of the image.
-    ///
-    /// # Arguments
-    /// - `x`: The horizontal value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn y(mut self, y: f32) -> Self {
         self.y = nf32!(y);
         self
     }
 
     /// Sets the normalized (relative to the painted node) width of the image.
-    ///
-    /// # Arguments
-    /// - `width`: The width value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn width(mut self, width: f32) -> Self {
         self.width = nf32!(width);
         self
     }
 
     /// Sets the normalized (relative to the painted node) height of the image.
-    ///
-    /// # Arguments
-    /// - `width`: The height value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn height(mut self, height: f32) -> Self {
         self.height = nf32!(height);
         self
     }
 
     /// Sets the cross-origin policy for the image.
-    ///
-    /// # Arguments
-    /// - `value`: The [`CrossOrigin`] policy to apply.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn cross_origin<T>(mut self, value: T) -> Self
     where
         T: Into<Option<CrossOrigin>>,
@@ -229,9 +160,6 @@ impl ImagePaint {
     }
 
     /// Positions the image in the top-left corner of the painted node.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn top_left(mut self) -> Self {
         self.x = nf32!(0.0);
         self.y = nf32!(0.0);
@@ -239,9 +167,6 @@ impl ImagePaint {
     }
 
     /// Positions the image in the top-center of the painted node.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn top_center(mut self) -> Self {
         self.x = nf32!(0.5);
         self.y = nf32!(0.0);
@@ -249,9 +174,6 @@ impl ImagePaint {
     }
 
     /// Positions the image in the top-right corner of the painted node.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn top_right(mut self) -> Self {
         self.x = nf32!(1.0);
         self.y = nf32!(0.0);
@@ -259,9 +181,6 @@ impl ImagePaint {
     }
 
     /// Positions the image in the middle-left of the painted node.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn middle_left(mut self) -> Self {
         self.x = nf32!(0.0);
         self.y = nf32!(0.5);
@@ -269,9 +188,6 @@ impl ImagePaint {
     }
 
     /// Positions the image in the center of the painted node.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn center(mut self) -> Self {
         self.x = nf32!(0.5);
         self.y = nf32!(0.5);
@@ -279,9 +195,6 @@ impl ImagePaint {
     }
 
     /// Positions the image in the middle-right of the painted node.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn middle_right(mut self) -> Self {
         self.x = nf32!(1.0);
         self.y = nf32!(0.5);
@@ -289,9 +202,6 @@ impl ImagePaint {
     }
 
     /// Positions the image in the bottom-left corner of the painted node.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn bottom_left(mut self) -> Self {
         self.x = nf32!(0.0);
         self.y = nf32!(1.0);
@@ -299,9 +209,6 @@ impl ImagePaint {
     }
 
     /// Positions the image in the bottom-center of the painted node.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn bottom_center(mut self) -> Self {
         self.x = nf32!(0.5);
         self.y = nf32!(1.0);
@@ -309,9 +216,6 @@ impl ImagePaint {
     }
 
     /// Positions the image in the bottom-right corner of the painted node.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn bottom_right(mut self) -> Self {
         self.x = nf32!(1.0);
         self.y = nf32!(1.0);
@@ -355,75 +259,31 @@ impl Display for ImagePaint {
 
 //
 
-impl From<Color> for Paint {
-    #[inline]
-    fn from(value: Color) -> Self {
-        Paint::color(value)
-    }
+macro_rules! impl_from_paint {
+    ($($ty:ty => $ctor:ident),* $(,)?) => {
+        $(
+            impl From<$ty> for Paint {
+                fn from(value: $ty) -> Self {
+                    Paint::$ctor(value)
+                }
+            }
+
+            impl From<$ty> for Option<Paint> {
+                fn from(value: $ty) -> Self {
+                    Some(Paint::$ctor(value))
+                }
+            }
+        )*
+    };
 }
 
-impl From<LinearGradient> for Paint {
-    #[inline]
-    fn from(value: LinearGradient) -> Self {
-        Paint::linear_gradient(value)
-    }
-}
-
-impl From<RadialGradient> for Paint {
-    #[inline]
-    fn from(value: RadialGradient) -> Self {
-        Paint::radial_gradient(value)
-    }
-}
-
-impl From<Pattern> for Paint {
-    #[inline]
-    fn from(value: Pattern) -> Self {
-        Paint::pattern(value)
-    }
-}
-
-impl From<ImagePaint> for Paint {
-    #[inline]
-    fn from(value: ImagePaint) -> Self {
-        Paint::image(value)
-    }
-}
-
-impl From<Color> for Option<Paint> {
-    #[inline]
-    fn from(value: Color) -> Self {
-        Some(value.into())
-    }
-}
-
-impl From<LinearGradient> for Option<Paint> {
-    #[inline]
-    fn from(value: LinearGradient) -> Self {
-        Some(value.into())
-    }
-}
-
-impl From<RadialGradient> for Option<Paint> {
-    #[inline]
-    fn from(value: RadialGradient) -> Self {
-        Some(value.into())
-    }
-}
-
-impl From<Pattern> for Option<Paint> {
-    #[inline]
-    fn from(value: Pattern) -> Self {
-        Some(value.into())
-    }
-}
-
-impl From<ImagePaint> for Option<Paint> {
-    #[inline]
-    fn from(value: ImagePaint) -> Self {
-        Some(value.into())
-    }
-}
+impl_from_paint!(
+    Color => color,
+    LinearGradient => linear_gradient,
+    RadialGradient => radial_gradient,
+    Pattern => pattern,
+    ImagePaint => image,
+);
 
 /// The paint layer with blending and opacity.
 #[derive(Debug, Clone, SmartDefault)]
@@ -436,12 +296,6 @@ pub struct PaintLayer {
 
 impl PaintLayer {
     /// Sets the blending mode for the layer.
-    ///
-    /// # Arguments
-    /// - `blend_mode`: The [`BlendMode`] to apply.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn blend_mode(mut self, blend_mode: BlendMode) -> Self {
         self.blend_mode = blend_mode;
         self
@@ -449,12 +303,7 @@ impl PaintLayer {
 
     /// Sets the opacity for the layer.
     ///
-    /// # Arguments
-    /// - `opacity`: The opacity value where `0.0` is fully transparent and
-    ///   `1.0` is fully opaque.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// `0.0` is fully transparent and `1.0` is fully opaque.
     pub fn opacity(mut self, opacity: f32) -> Self {
         self.opacity = nf32!(opacity);
         self
@@ -463,6 +312,24 @@ impl PaintLayer {
     /// Returns `true` if this layer has no visible paint.
     pub(crate) fn is_none(&self) -> bool {
         self.paint.is_none()
+    }
+
+    /// Writes the fill, opacity and blend mode attributes of the layer.
+    fn write_fill<'a, W>(
+        &self,
+        element: ElementWriter<'a, W, Initialized>,
+    ) -> Result<ElementWriter<'a, W, Initialized>, std::fmt::Error>
+    where
+        W: Write,
+    {
+        let has_opacity = self.opacity != NormalizedF32::ONE;
+        let has_blend_mode = !self.blend_mode.is_default();
+        let blend_style = format_args!("mix-blend-mode:{}", self.blend_mode);
+
+        element
+            .attr("fill", (&self.paint,))?
+            .attr_if("fill-opacity", self.opacity, has_opacity)?
+            .attr_if("style", (blend_style,), has_blend_mode)
     }
 }
 
@@ -485,13 +352,6 @@ pub struct PaintStack(Vec<PaintLayer>);
 
 impl PaintStack {
     /// Creates a paint stack from an iterator of paint layers.
-    ///
-    /// # Arguments
-    /// - `layers`: The iterable collection of values convertible into
-    ///   [`PaintLayer`].
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn new<I, T>(layers: I) -> Self
     where
         I: IntoIterator<Item = T>,
@@ -505,26 +365,32 @@ impl PaintStack {
         self.0.is_empty() || (self.0.len() == 1 && self.0[0].is_none())
     }
 
+    /// Returns `true` if this layer of the stack fully covers the content below
+    /// it.
+    pub(crate) fn is_opaque(&self) -> bool {
+        self.0.iter().any(|layer| {
+            layer.opacity == NormalizedF32::ONE
+                && layer.blend_mode.is_default()
+                && matches!(layer.paint.0, PaintInner::Color(color) if color.is_opaque())
+        })
+    }
+
     /// Returns `true` if the paint stack requires isolated blending.
     ///
-    /// Isolation is needed when any layer uses a non-default [`BlendMode`],
-    /// making sure that blending is evaluated within the stack rather than
-    /// against previously rendered content.
+    /// # Note
+    /// Isolation is needed when any layer uses a non-default [`BlendMode`] to
+    /// ensure that blending is evaluated within the stack rather than against
+    /// previously rendered content.
     fn needs_isolation(&self) -> bool {
         self.0.iter().any(|x| !x.blend_mode.is_default())
     }
 
     /// Renders the paint stack into the provided render context.
     ///
-    /// # Arguments
-    /// - `ctx`: The current [`RenderContext`].
-    /// - `draw_single_layer`: The closure used to write path data for a single
-    ///   layer.
-    /// - `draw_cached_layer`: The closure used to generate reusable path
-    ///   geometry.
-    /// - `visit_layer`: The visitor invoked for each rendered paint layer.
-    /// - `visit_group`: The visitor invoked for the enclosing group when
-    ///   multiple layers are present.
+    /// - `draw_single_layer` writes the path of a single layer
+    /// - `draw_cached_layer` writes the path shared by the layers of a stack
+    /// - `visit_layer` and `visit_group` allows to add attributes to each layer
+    ///   and to the group around them
     pub(crate) fn render<W, D, S, L, G>(
         &self,
         ctx: &mut RenderContext<W>,
@@ -550,55 +416,34 @@ impl PaintStack {
         }
 
         let layers = &self.0;
-        let render_layer =
-            |element: ElementWriter<W, Initialized>, layer: &PaintLayer, cached: bool| {
-                visit_layer(
-                    element
-                        .attr("fill", (&layer.paint,))?
-                        .attr_if(
-                            "fill-opacity",
-                            layer.opacity,
-                            layer.opacity != NormalizedF32::ONE,
-                        )?
-                        .attr_if(
-                            "style",
-                            (format_args!("mix-blend-mode:{}", layer.blend_mode),),
-                            !layer.blend_mode.is_default(),
-                        )?,
-                    cached,
-                )?
-                .close()
-            };
+        let render_layer = |element: ElementWriter<W, Initialized>, layer: &PaintLayer, cached| {
+            visit_layer(layer.write_fill(element)?, cached)?.close()
+        };
 
         if layers.len() == 1 {
-            render_layer(
-                ElementWriter::new(ctx.out, "path")?.write_attr("d", draw_single_layer)?,
-                &layers[0],
-                false,
-            )?;
-
-            return Ok(());
+            let element =
+                ElementWriter::new(ctx.out, "path")?.write_attr("d", draw_single_layer)?;
+            return render_layer(element, &layers[0], false);
         }
 
         let path = Path::build(draw_cached_layer)?;
         let href = format_args!("#{}", path.iri());
-        ctx.scene.resources.lock().get_or_add_resource(path.into());
+        ctx.add_resource(path.into());
 
-        visit_group(ElementWriter::new(ctx.out, "g")?.attr_if(
+        let group = ElementWriter::new(ctx.out, "g")?.attr_if(
             "style",
             "isolation:isolate",
             self.needs_isolation(),
-        )?)?
-        .content(|out| {
-            layers.iter().try_for_each(|layer| {
-                render_layer(
-                    ElementWriter::new(out, "use")?.attr("href", (href,))?,
-                    layer,
-                    true,
-                )
-            })
-        })?
-        .close()?;
+        )?;
+
+        visit_group(group)?
+            .content(|out| {
+                layers.iter().try_for_each(|layer| {
+                    let element = ElementWriter::new(out, "use")?.attr("href", (href,))?;
+                    render_layer(element, layer, true)
+                })
+            })?
+            .close()?;
 
         Ok(())
     }
@@ -617,7 +462,7 @@ impl IntoResources for PaintStack {
 mod tests {
     use super::*;
     use crate::{
-        layout::Scene,
+        layout::render_test,
         test_utils::assert_xml,
     };
     use std::fmt::Write;
@@ -652,7 +497,7 @@ mod tests {
         let lg = LinearGradient::new();
         assert_eq!(
             Paint::linear_gradient(lg.clone()).to_string(),
-            format!(r#"url(#{})"#, lg.iri())
+            format!(r"url(#{})", lg.iri())
         );
     }
 
@@ -661,7 +506,7 @@ mod tests {
         let rg = RadialGradient::new();
         assert_eq!(
             Paint::radial_gradient(rg.clone()).to_string(),
-            format!(r#"url(#{})"#, rg.iri())
+            format!(r"url(#{})", rg.iri())
         );
     }
 
@@ -671,7 +516,7 @@ mod tests {
 
         assert_eq!(
             Paint::image(img.clone()).to_string(),
-            format!(r#"url(#{})"#, img.iri())
+            format!(r"url(#{})", img.iri())
         );
 
         assert_xml(
@@ -722,17 +567,15 @@ mod tests {
     #[test]
     fn renders_single_layer() {
         let stack = PaintStack::new([Color::rgb(0, 0, 0)]);
-        let mut out = String::new();
-
-        stack
-            .render(
-                &mut RenderContext::new(&mut out, &Scene::empty()),
+        let (out, _) = render_test(|ctx| {
+            stack.render(
+                ctx,
                 |out| out.write_str("path_data"),
                 |out| out.write_str("path_data"),
                 |layer, _| Ok(layer),
                 |group| Ok(group),
             )
-            .unwrap();
+        });
 
         assert_xml(out, r#"<path d="path_data" fill="rgb(0,0,0)" />"#);
     }
@@ -740,17 +583,15 @@ mod tests {
     #[test]
     fn visits_single_layer() {
         let stack = PaintStack::new([Color::rgb(0, 0, 0)]);
-        let mut out = String::new();
-
-        stack
-            .render(
-                &mut RenderContext::new(&mut out, &Scene::empty()),
+        let (out, _) = render_test(|ctx| {
+            stack.render(
+                ctx,
                 |out| out.write_str("path_data"),
                 |out| out.write_str("path_data"),
                 |layer, _| layer.attr("visited", "true"),
                 |group| group.attr("visited", "true"),
             )
-            .unwrap();
+        });
 
         assert_xml(
             out,
@@ -765,20 +606,17 @@ mod tests {
             PaintLayer::from(Color::rgb(1, 2, 3)).blend_mode(BlendMode::Multiply),
         ]);
 
-        let mut out = String::new();
-        let scene = Scene::empty();
-
-        stack
-            .render(
-                &mut RenderContext::new(&mut out, &scene),
+        let (out, resources) = render_test(|ctx| {
+            stack.render(
+                ctx,
                 |out| out.write_str("path_data"),
                 |out| out.write_str("path_data"),
                 |layer, _| Ok(layer),
                 |group| Ok(group),
             )
-            .unwrap();
+        });
 
-        let path_iri = match scene.resources.lock().inner().first().unwrap() {
+        let path_iri = match resources.inner().first().unwrap() {
             Resource::Path(path) => path.iri(),
             _ => panic!("path not found"),
         };
@@ -802,20 +640,17 @@ mod tests {
             PaintLayer::from(Color::rgb(0, 0, 0)),
             PaintLayer::from(Color::rgb(1, 2, 3)).blend_mode(BlendMode::Multiply),
         ]);
-        let mut out = String::new();
-        let scene = Scene::empty();
-
-        stack
-            .render(
-                &mut RenderContext::new(&mut out, &scene),
+        let (out, resources) = render_test(|ctx| {
+            stack.render(
+                ctx,
                 |out| out.write_str("path_data"),
                 |out| out.write_str("path_data"),
                 |layer, _| Ok(layer),
                 |group| group.attr("visited", "true"),
             )
-            .unwrap();
+        });
 
-        let path_iri = match scene.resources.lock().inner().first().unwrap() {
+        let path_iri = match resources.inner().first().unwrap() {
             Resource::Path(path) => path.iri(),
             _ => panic!("path not found"),
         };
@@ -839,20 +674,17 @@ mod tests {
             PaintLayer::from(Color::rgb(0, 0, 0)),
             PaintLayer::from(Color::rgb(1, 2, 3)).blend_mode(BlendMode::Multiply),
         ]);
-        let mut out = String::new();
-        let scene = Scene::empty();
-
-        stack
-            .render(
-                &mut RenderContext::new(&mut out, &scene),
+        let (out, resources) = render_test(|ctx| {
+            stack.render(
+                ctx,
                 |out| out.write_str("path_data"),
                 |out| out.write_str("path_data"),
                 |layer, _| layer.attr("visited", "true"),
                 |group| Ok(group),
             )
-            .unwrap();
+        });
 
-        let path_iri = match scene.resources.lock().inner().first().unwrap() {
+        let path_iri = match resources.inner().first().unwrap() {
             Resource::Path(path) => path.iri(),
             _ => panic!("path not found"),
         };
