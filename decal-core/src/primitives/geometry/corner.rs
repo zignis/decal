@@ -21,15 +21,6 @@ where
     T: Copy,
 {
     /// Creates a new [`Corner`] instance.
-    ///
-    /// # Arguments
-    /// - `top_left`: The top-left corner value.
-    /// - `top_right`: The top-right corner value.
-    /// - `bottom_right`: The bottom-right corner value.
-    /// - `bottom_left`: The bottom-left corner value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     #[must_use]
     pub const fn from_values(top_left: T, top_right: T, bottom_right: T, bottom_left: T) -> Self {
         Self {
