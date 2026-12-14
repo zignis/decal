@@ -22,20 +22,13 @@ pub struct Stop {
 
 impl Stop {
     /// Creates a new [`Stop`] instance.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn new() -> Self {
         Stop::default()
     }
 
     /// Sets the offset of the stop within the gradient.
     ///
-    /// # Arguments
-    /// - `offset`: The offset position in the range `[0.0, 1.0]`.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// The offset is in `0.0..=1.0`.
     pub fn offset(mut self, offset: f32) -> Self {
         self.offset = nf32!(offset);
         self
@@ -43,23 +36,12 @@ impl Stop {
 
     /// Sets the offset of the stop using a percentage value.
     ///
-    /// # Arguments
-    /// - `offset`: The offset position expressed as a percentage (`0.0` to
-    ///   `100.0`).
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// The offset is in `0.0..=100.0`.
     pub fn offset_pct(self, offset: f32) -> Self {
         self.offset(offset / 100.0)
     }
 
     /// Sets the color of the gradient stop.
-    ///
-    /// # Arguments
-    /// - `color`: The [`Color`] value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn color<T>(mut self, color: T) -> Self
     where
         T: Into<Color>,
@@ -70,12 +52,7 @@ impl Stop {
 
     /// Sets the opacity of the gradient stop.
     ///
-    /// # Arguments
-    /// - `opacity`: The opacity value where `0.0` is fully transparent and
-    ///   `1.0` is fully opaque.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// `0.0` is fully transparent and `1.0` is fully opaque.
     pub fn opacity(mut self, opacity: f32) -> Self {
         self.opacity = nf32!(opacity);
         self
