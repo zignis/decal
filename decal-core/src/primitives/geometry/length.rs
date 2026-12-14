@@ -31,16 +31,16 @@ enum LengthInner {
 impl LengthInner {
     fn negate(self) -> Self {
         match self {
-            LengthInner::Zero => self,
-            LengthInner::Auto => self,
+            LengthInner::Zero | LengthInner::Auto => self,
             LengthInner::Absolute(x) => Self::Absolute(ff32!(-x.get())),
             LengthInner::Percent(x) => Self::Percent(ff32!(-x.get())),
         }
     }
 }
 
-/// The length value used for sizing, positioning, and spacing.
+/// The length value.
 ///
+/// # Note
 /// A [`Length`] can represent:
 /// - an absolute value in layout units
 /// - a percentage of the available space
@@ -49,11 +49,11 @@ impl LengthInner {
 #[derive(Debug, Hash, Eq, PartialEq, Clone, Copy, Default)]
 pub struct Length<const AUTO: bool = true, const PERCENT: bool = true>(LengthInner);
 
+/// A [`Length`] that can be absolute or a percentage, but not `auto`.
+pub type LengthPercentage = Length<false, true>;
+
 impl<const PERCENT: bool> Length<true, PERCENT> {
     /// Creates a [`Length`] with the value `auto`.
-    ///
-    /// # Returns
-    /// - [`Self`]
     #[must_use]
     pub const fn auto() -> Self {
         Self(LengthInner::Auto)
@@ -62,26 +62,14 @@ impl<const PERCENT: bool> Length<true, PERCENT> {
 
 impl<const AUTO: bool> Length<AUTO, true> {
     /// Creates a percentage [`Length`]. The value is interpreted as a
-    /// percentage (e.g. `50.0` as `50%`).
-    ///
-    /// # Arguments
-    /// - `value`: The percentage value.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// percentage.
     #[must_use]
     pub fn percent(value: f32) -> Self {
         Self(LengthInner::Percent(ff32!(value / 100.0)))
     }
 
     /// Creates a normalized percentage [`Length`]. The value is interpreted as
-    /// a normalized fraction (e.g. `0.5` as `50%`).
-    ///
-    /// # Arguments
-    /// - `value`: The normalized percentage value.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// a normalized fraction.
     #[must_use]
     pub fn percent_normalized(value: f32) -> Self {
         Self(LengthInner::Percent(ff32!(value)))
@@ -90,9 +78,6 @@ impl<const AUTO: bool> Length<AUTO, true> {
 
 impl<const AUTO: bool, const PERCENT: bool> Length<AUTO, PERCENT> {
     /// Creates a [`Length`] with zero as value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     #[must_use]
     pub const fn zero() -> Self {
         Self(LengthInner::Zero)
@@ -100,11 +85,7 @@ impl<const AUTO: bool, const PERCENT: bool> Length<AUTO, PERCENT> {
 
     /// Creates an absolute [`Length`] value.
     ///
-    /// # Arguments
-    /// - `value`: The absolute length in layout units.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// The value is in layout units.
     #[must_use]
     pub fn units(value: f32) -> Self {
         Self(LengthInner::Absolute(ff32!(value)))
@@ -205,15 +186,12 @@ impl<const AUTO: bool, const PERCENT: bool> From<Length<AUTO, PERCENT>> for taff
 }
 
 /// Conversion into an optional [`Length`] value.
-///
-/// This is primarily used by builder APIs to allow both direct values and
-/// `Option` values to be passed ergonomically.
-pub trait IntoOptionalLength<const AUTO: bool = true, const PERCENT: bool = true> {
+pub trait IntoOptionalLength<L = Length> {
     /// Converts the value into an optional length.
-    fn into_optional_length(self) -> Option<Length<AUTO, PERCENT>>;
+    fn into_optional_length(self) -> Option<L>;
 }
 
-impl<const AUTO: bool, const PERCENT: bool> IntoOptionalLength<AUTO, PERCENT>
+impl<const AUTO: bool, const PERCENT: bool> IntoOptionalLength<Length<AUTO, PERCENT>>
     for Option<Length<AUTO, PERCENT>>
 {
     fn into_optional_length(self) -> Option<Length<AUTO, PERCENT>> {
@@ -221,7 +199,7 @@ impl<const AUTO: bool, const PERCENT: bool> IntoOptionalLength<AUTO, PERCENT>
     }
 }
 
-impl<const AUTO: bool, const PERCENT: bool, T> IntoOptionalLength<AUTO, PERCENT> for T
+impl<const AUTO: bool, const PERCENT: bool, T> IntoOptionalLength<Length<AUTO, PERCENT>> for T
 where
     T: Into<Length<AUTO, PERCENT>> + Copy,
 {
@@ -249,18 +227,12 @@ pub(super) mod helpers {
     use super::Length;
 
     /// Returns a zero [`Length`] value.
-    ///
-    /// # Returns
-    /// - [`Length`]
     #[must_use]
     pub const fn zero<const AUTO: bool, const PERCENT: bool>() -> Length<AUTO, PERCENT> {
         Length::zero()
     }
 
     /// Returns an `auto` [`Length`] value.
-    ///
-    /// # Returns
-    /// - [`Length`]
     #[must_use]
     pub const fn auto<const PERCENT: bool>() -> Length<true, PERCENT> {
         Length::auto()
@@ -268,11 +240,7 @@ pub(super) mod helpers {
 
     /// Creates an absolute [`Length`] value.
     ///
-    /// # Arguments
-    /// - `value`: The absolute length in layout units.
-    ///
-    /// # Returns
-    /// - [`Length`]
+    /// The value is in layout units.
     #[must_use]
     pub fn units<T, const AUTO: bool, const PERCENT: bool>(value: T) -> Length<AUTO, PERCENT>
     where
@@ -282,13 +250,7 @@ pub(super) mod helpers {
     }
 
     /// Creates a percentage [`Length`] value. The value is interpreted as a
-    /// percentage (e.g. `50.0` as `50%`).
-    ///
-    /// # Arguments
-    /// - `value`: The percentage value.
-    ///
-    /// # Returns
-    /// - [`Length`]
+    /// percentage.
     #[must_use]
     pub fn pct<T, const AUTO: bool>(value: T) -> Length<AUTO, true>
     where
@@ -300,16 +262,10 @@ pub(super) mod helpers {
     /// Adds `units()` and `pct()` to numbers for creating [`Length`] values.
     pub trait LengthExtension<const AUTO: bool, const PERCENT: bool>: Sized + Copy {
         /// Converts the value into an absolute [`Length`] value.
-        ///
-        /// # Returns
-        /// - [`Length`]
         #[must_use]
         fn units(self) -> Length<AUTO, PERCENT>;
 
         /// Converts the value into a percentage [`Length`] value.
-        ///
-        /// # Returns
-        /// - [`Length`]
         #[must_use]
         fn pct(self) -> Length<AUTO, true>;
     }
