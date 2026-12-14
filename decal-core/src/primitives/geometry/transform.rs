@@ -1,18 +1,6 @@
-use crate::utils::FloatWriter;
+use crate::utils::write_floats;
 use std::fmt::Write;
 use usvg::tiny_skia_path;
-
-/// Creates a skew transform from angles in degrees.
-///
-/// # Arguments
-/// - `x`: The skew angle along the x-axis in degrees.
-/// - `y`: The skew angle along the y-axis in degrees.
-///
-/// # Returns
-/// - [`usvg::Transform`]
-pub(super) fn skew_transform(x: f32, y: f32) -> usvg::Transform {
-    usvg::Transform::from_skew(x.to_radians().tan(), y.to_radians().tan())
-}
 
 #[derive(Debug, Clone)]
 enum RotationAnchor {
@@ -38,25 +26,13 @@ pub struct Transform {
 
 impl Transform {
     /// Creates a new identity [`Transform`] instance.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn new() -> Self {
         Self::default()
     }
 
     /// Creates a new [`Transform`] from the provided matrix values.
     ///
-    /// # Arguments
-    /// - `sx`: The horizontal scale component.
-    /// - `ky`: The vertical skew component.
-    /// - `kx`: The horizontal skew component.
-    /// - `sy`: The vertical scale component.
-    /// - `tx`: The horizontal translation component.
-    /// - `ty`: The vertical translation component.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// The values are in the same order as [`usvg::Transform::from_row`].
     pub fn matrix(sx: f32, ky: f32, kx: f32, sy: f32, tx: f32, ty: f32) -> Self {
         Transform {
             initial_tf: Some(usvg::Transform::from_row(sx, ky, kx, sy, tx, ty)),
@@ -65,12 +41,6 @@ impl Transform {
     }
 
     /// Translates the node along both axes.
-    ///
-    /// # Arguments
-    /// - `value`: The translation distance convertible using [`IntoFloatPair`].
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn translate<T>(mut self, value: T) -> Self
     where
         T: IntoFloatPair,
@@ -81,12 +51,6 @@ impl Transform {
     }
 
     /// Translates the node along the x-axis.
-    ///
-    /// # Arguments
-    /// - `value`: The translation distance along the x-axis.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn translate_x(mut self, value: f32) -> Self {
         self.operations
             .push(TransformOperation::Translate(value, 0.0));
@@ -94,12 +58,6 @@ impl Transform {
     }
 
     /// Translates the node along the y-axis.
-    ///
-    /// # Arguments
-    /// - `value`: The translation distance along the y-axis.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn translate_y(mut self, value: f32) -> Self {
         self.operations
             .push(TransformOperation::Translate(0.0, value));
@@ -107,12 +65,6 @@ impl Transform {
     }
 
     /// Scales the node along both axes.
-    ///
-    /// # Arguments
-    /// - `value`: The scaling factor convertible using [`IntoFloatPair`].
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn scale<T>(mut self, value: T) -> Self
     where
         T: IntoFloatPair,
@@ -123,24 +75,12 @@ impl Transform {
     }
 
     /// Scales the node along the x-axis.
-    ///
-    /// # Arguments
-    /// - `value`: The scaling factor along the x-axis.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn scale_x(mut self, value: f32) -> Self {
         self.operations.push(TransformOperation::Scale(value, 1.0));
         self
     }
 
     /// Scales the node along the y-axis.
-    ///
-    /// # Arguments
-    /// - `value`: The scaling factor along the y-axis.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn scale_y(mut self, value: f32) -> Self {
         self.operations.push(TransformOperation::Scale(1.0, value));
         self
@@ -148,11 +88,7 @@ impl Transform {
 
     /// Rotates the node around its center.
     ///
-    /// # Arguments
-    /// - `angle`: The rotation angle in degrees.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// The angle is in degrees.
     pub fn rotate(mut self, angle: f32) -> Self {
         self.operations
             .push(TransformOperation::Rotate(angle, RotationAnchor::Center));
@@ -161,11 +97,7 @@ impl Transform {
 
     /// Rotates the node around the coordinate origin.
     ///
-    /// # Arguments
-    /// - `angle`: The rotation angle in degrees.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// The angle is in degrees.
     pub fn rotate_origin(mut self, angle: f32) -> Self {
         self.operations
             .push(TransformOperation::Rotate(angle, RotationAnchor::Origin));
@@ -174,13 +106,7 @@ impl Transform {
 
     /// Rotates the node around a specific point.
     ///
-    /// # Arguments
-    /// - `angle`: The rotation angle in degrees.
-    /// - `x`: The x coordinate of the rotation anchor.
-    /// - `y`: The y coordinate of the rotation anchor.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// The angle is in degrees.
     pub fn rotate_at(mut self, angle: f32, x: f32, y: f32) -> Self {
         self.operations.push(TransformOperation::Rotate(
             angle,
@@ -191,12 +117,7 @@ impl Transform {
 
     /// Skews the node along both axes.
     ///
-    /// # Arguments
-    /// - `value`: The skew angles in degrees, convertible using
-    ///   [`IntoFloatPair`].
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// The angles are in degrees.
     pub fn skew<T>(mut self, value: T) -> Self
     where
         T: IntoFloatPair,
@@ -208,11 +129,7 @@ impl Transform {
 
     /// Skews the node along the x-axis.
     ///
-    /// # Arguments
-    /// - `angle`: The skew angle along the x-axis in degrees.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// The angle is in degrees.
     pub fn skew_x(mut self, angle: f32) -> Self {
         self.operations.push(TransformOperation::Skew(angle, 0.0));
         self
@@ -220,33 +137,22 @@ impl Transform {
 
     /// Skews the node along the y-axis.
     ///
-    /// # Arguments
-    /// - `angle`: The skew angle along the y-axis in degrees.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// The angle is in degrees.
     pub fn skew_y(mut self, angle: f32) -> Self {
         self.operations.push(TransformOperation::Skew(0.0, angle));
         self
     }
 
-    /// Writes the resolved transform as an SVG matrix attribute.
+    /// Resolves the operations into a single matrix.
     ///
-    /// # Arguments
-    /// - `out`: The output writer.
-    /// - `pos`: The top-left position of the node.
-    /// - `translate`: Translation applied before local transforms.
-    /// - `size`: The size of the node used for center-based transforms.
-    pub(crate) fn write<T>(
+    /// `translate` is applied before the local transforms, and `size` is used
+    /// for transforms around the center of the node.
+    pub(crate) fn resolve(
         &self,
-        out: &mut T,
         pos: (f32, f32),
         translate: (f32, f32),
         size: (f32, f32),
-    ) -> std::fmt::Result
-    where
-        T: Write,
-    {
+    ) -> usvg::Transform {
         let mut tf = self
             .initial_tf
             .unwrap_or_default()
@@ -300,24 +206,41 @@ impl Transform {
             }
         }
 
-        if tf.is_identity() || !tf.is_valid() {
-            return Ok(());
-        }
-
-        out.write_str(r#" transform="matrix("#)?;
-        out.write_float(tf.sx)?;
-        out.write_char(' ')?;
-        out.write_float(tf.ky)?;
-        out.write_char(' ')?;
-        out.write_float(tf.kx)?;
-        out.write_char(' ')?;
-        out.write_float(tf.sy)?;
-        out.write_char(' ')?;
-        out.write_float(tf.tx)?;
-        out.write_char(' ')?;
-        out.write_float(tf.ty)?;
-        out.write_str(r#")""#)
+        tf
     }
+}
+
+/// Creates a skew transform from angles in degrees.
+pub(crate) fn skew_transform(x: f32, y: f32) -> usvg::Transform {
+    usvg::Transform::from_skew(x.to_radians().tan(), y.to_radians().tan())
+}
+
+/// Writes a transform as an SVG `transform` attribute. 
+/// 
+/// # Note
+/// Identity and invalid transforms are omitted.
+pub(crate) fn write_matrix<T>(out: &mut T, tf: usvg::Transform) -> std::fmt::Result
+where
+    T: Write,
+{
+    write_matrix_attr(out, "transform", tf)
+}
+
+/// Writes a transform as an SVG matrix attribute with the given name.
+/// 
+/// # Note
+/// Identity and invalid transforms are omitted.
+pub(crate) fn write_matrix_attr<T>(out: &mut T, name: &str, tf: usvg::Transform) -> std::fmt::Result
+where
+    T: Write,
+{
+    if tf.is_identity() || !tf.is_valid() {
+        return Ok(());
+    }
+
+    write!(out, r#" {name}="matrix("#)?;
+    write_floats(out, [tf.sx, tf.ky, tf.kx, tf.sy, tf.tx, tf.ty])?;
+    out.write_str(r#")""#)
 }
 
 /// Conversion trait for values that can be interpreted as an `(x, y)` float
@@ -356,7 +279,7 @@ mod tests {
         translate: (f32, f32),
         size: (f32, f32),
     ) -> String {
-        str_sink(|out| tf.write(out, pos, translate, size))
+        str_sink(|out| write_matrix(out, tf.resolve(pos, translate, size)))
     }
 
     #[test]
