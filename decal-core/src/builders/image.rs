@@ -111,9 +111,9 @@ impl RoundedCorners for Image {}
 impl Dimensions for Image {}
 impl Margin for Image {}
 impl Opacity for Image {}
-impl Positioned for Image {}
+impl Positioning for Image {}
 impl Transformation for Image {}
 impl SelfAlignment for Image {}
 impl Visibility for Image {}
 impl FilterEffects for Image {}
-impl Blendable for Image {}
+impl Blending for Image {}

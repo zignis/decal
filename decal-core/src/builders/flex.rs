@@ -73,12 +73,12 @@ impl FlexContainer for Flex {}
 impl ContainerAlignment for Flex {}
 impl Margin for Flex {}
 impl Padding for Flex {}
-impl Clippable for Flex {}
+impl Clipping for Flex {}
 impl Opacity for Flex {}
-impl Positioned for Flex {}
+impl Positioning for Flex {}
 impl Transformation for Flex {}
-impl Textual for Flex {}
+impl TextStyle for Flex {}
 impl SelfAlignment for Flex {}
 impl Visibility for Flex {}
 impl FilterEffects for Flex {}
-impl Blendable for Flex {}
+impl Blending for Flex {}

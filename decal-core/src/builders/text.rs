@@ -240,13 +240,13 @@ impl Background for Text {}
 impl Dimensions for Text {}
 impl Margin for Text {}
 impl Opacity for Text {}
-impl Positioned for Text {}
+impl Positioning for Text {}
 impl Transformation for Text {}
-impl Textual for Text {}
+impl TextStyle for Text {}
 impl SelfAlignment for Text {}
 impl Visibility for Text {}
 impl FilterEffects for Text {}
-impl Blendable for Text {}
+impl Blending for Text {}
 
 //
 

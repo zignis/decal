@@ -125,14 +125,14 @@ impl FlexContainer for Block {}
 impl SelfAlignment for Block {}
 impl Margin for Block {}
 impl Padding for Block {}
-impl Clippable for Block {}
+impl Clipping for Block {}
 impl Opacity for Block {}
 impl Visibility for Block {}
-impl Positioned for Block {}
+impl Positioning for Block {}
 impl Transformation for Block {}
-impl Textual for Block {}
+impl TextStyle for Block {}
 impl FilterEffects for Block {}
-impl Blendable for Block {}
+impl Blending for Block {}
 
 #[cfg(feature = "grid")]
 impl GridContainer for Block {}

@@ -67,13 +67,13 @@ impl Gap for Grid {}
 impl ContainerAlignment for Grid {}
 impl Margin for Grid {}
 impl Padding for Grid {}
-impl Clippable for Grid {}
+impl Clipping for Grid {}
 impl Opacity for Grid {}
-impl Positioned for Grid {}
+impl Positioning for Grid {}
 impl Transformation for Grid {}
-impl Textual for Grid {}
+impl TextStyle for Grid {}
 impl SelfAlignment for Grid {}
 impl Visibility for Grid {}
 impl FilterEffects for Grid {}
-impl Blendable for Grid {}
+impl Blending for Grid {}
 impl GridContainer for Grid {}

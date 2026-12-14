@@ -2,9 +2,9 @@
 
 mod aspect_ratio;
 mod background;
-mod blendable;
+mod blending;
 mod border;
-mod clippable;
+mod clipping;
 mod container_alignment;
 mod corner_radius;
 mod dimensions;
@@ -16,18 +16,19 @@ mod hideable;
 mod margin;
 mod opacity;
 mod padding;
-mod positioned;
+mod positioning;
+mod rounded_corners;
 mod sealed;
 mod self_alignment;
-mod textual;
+mod text_style;
 mod transformation;
 mod visibility;
 
 pub use aspect_ratio::*;
 pub use background::*;
-pub use blendable::*;
+pub use blending::*;
 pub use border::*;
-pub use clippable::*;
+pub use clipping::*;
 pub use container_alignment::*;
 pub use corner_radius::*;
 pub use dimensions::*;
@@ -39,9 +40,10 @@ pub use hideable::*;
 pub use margin::*;
 pub use opacity::*;
 pub use padding::*;
-pub use positioned::*;
+pub use positioning::*;
+pub use rounded_corners::*;
 pub use self_alignment::*;
-pub use textual::*;
+pub use text_style::*;
 pub use transformation::*;
 pub use visibility::*;
 

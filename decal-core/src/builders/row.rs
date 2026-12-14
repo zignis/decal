@@ -80,12 +80,12 @@ impl Gap for Row {}
 impl ContainerAlignment for Row {}
 impl Margin for Row {}
 impl Padding for Row {}
-impl Clippable for Row {}
+impl Clipping for Row {}
 impl Opacity for Row {}
-impl Positioned for Row {}
+impl Positioning for Row {}
 impl Transformation for Row {}
-impl Textual for Row {}
+impl TextStyle for Row {}
 impl SelfAlignment for Row {}
 impl Visibility for Row {}
 impl FilterEffects for Row {}
-impl Blendable for Row {}
+impl Blending for Row {}
