@@ -22,4 +22,5 @@ pub struct Appearance {
     #[default(1.0)]
     pub(crate) opacity: f32,
     pub(crate) filter: Filter,
+    pub(crate) backdrop_filter: Filter,
 }
