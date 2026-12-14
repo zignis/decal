@@ -16,12 +16,6 @@ pub(crate) struct Resources {
 impl Resources {
     /// Returns the index of the resource, inserting it if it does not already
     /// exist.
-    ///
-    /// # Arguments
-    /// - `resource`: The [`Resource`] to look up or insert.
-    ///
-    /// # Returns
-    /// - The index associated with the resource.
     pub(crate) fn get_or_add_resource(&mut self, resource: Resource) -> usize {
         if let Some(idx) = self.index_map.get(&resource) {
             return *idx;
@@ -34,10 +28,12 @@ impl Resources {
         idx
     }
 
+    /// Returns `true` if the resource has been added.
+    pub(crate) fn contains(&self, resource: &Resource) -> bool {
+        self.index_map.contains_key(resource)
+    }
+
     /// Returns `true` if no resources have been added.
-    ///
-    /// # Returns
-    /// - `true` when the resource collection is empty.
     pub(crate) fn is_empty(&self) -> bool {
         self.resources.is_empty()
     }
@@ -80,7 +76,7 @@ mod tests {
         let mut resources = Resources::default();
         let res = Resource::LinearGradient(LinearGradient::default());
         let idx1 = resources.get_or_add_resource(res.clone());
-        let idx2 = resources.get_or_add_resource(res.clone());
+        let idx2 = resources.get_or_add_resource(res);
 
         assert_eq!(idx1, idx2);
         assert_eq!(resources.inner().len(), 1);
