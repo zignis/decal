@@ -21,15 +21,6 @@ pub struct ViewBox {
 
 impl ViewBox {
     /// Creates a new [`ViewBox`] instance.
-    ///
-    /// # Arguments
-    /// - `min_x`: The minimum x-coordinate of the view box.
-    /// - `min_y`: The minimum y-coordinate of the view box.
-    /// - `width`: The width of the view box.
-    /// - `height`: The height of the view box.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn new(min_x: f32, min_y: f32, width: f32, height: f32) -> Self {
         Self {
             min_x: ff32!(min_x),
