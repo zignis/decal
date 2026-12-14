@@ -1,57 +1,49 @@
 pub(crate) mod private {
     use crate::{
-        layout::Typography,
-        paint::{
+        builders::NodeData,
+        layout::{
             Appearance,
-            IntoResources,
-            Resource,
+            LayoutStyle,
+            Typography,
         },
+        svg::IntoResources,
     };
-    use taffy::Style;
 
-    /// Sealed avoids exposing private methods and stops crates
-    /// other than decal from implementing any traits that use it.
+    /// Provides capability traits access to the builder state and prevents
+    /// crates other than decal from implementing them.
+    ///
     /// <https://docs.rs/byteorder/1.5.0/src/byteorder/lib.rs.html#169>
+    #[allow(private_interfaces)]
     pub trait Sealed {
-        /// Returns a reference to the node layout.
-        fn layout(&self) -> &Style;
+        /// Returns the builder state.
+        fn data(&self) -> &NodeData;
 
-        /// Returns a reference to the node visual appearance.
-        fn visual(&self) -> &Appearance;
+        /// Returns the builder state mutably.
+        fn data_mut(&mut self) -> &mut NodeData;
 
-        /// Returns a reference to the node typography.
-        #[allow(private_interfaces)]
-        fn typography(&self) -> &Typography;
+        fn style(&self) -> &LayoutStyle {
+            &self.data().style
+        }
 
-        /// Returns a reference to the resources associated with the node.
-        #[allow(private_interfaces)]
-        fn resources(&self) -> &Vec<Resource>;
+        fn style_mut(&mut self) -> &mut LayoutStyle {
+            &mut self.data_mut().style
+        }
 
-        /// Returns a mutable reference to the node layout.
-        fn layout_mut(&mut self) -> &mut Style;
+        fn visual_mut(&mut self) -> &mut Appearance {
+            &mut self.data_mut().visual
+        }
 
-        /// Returns a mutable reference to the node visual appearance.
-        fn visual_mut(&mut self) -> &mut Appearance;
-
-        /// Returns a mutable reference to the node typography.
-        #[allow(private_interfaces)]
-        fn typography_mut(&mut self) -> &mut Typography;
-
-        /// Returns a mutable reference to the resources associated with the
-        /// node.
-        #[allow(private_interfaces)]
-        fn resources_mut(&mut self) -> &mut Vec<Resource>;
+        fn typography_mut(&mut self) -> &mut Typography {
+            &mut self.data_mut().typography
+        }
 
         /// Adds resources derived from the provided value to the node.
-        ///
-        /// # Arguments
-        /// - `value`: The resource source convertible using [`IntoResources`].
         #[allow(private_bounds)]
         fn add_resources<T>(&mut self, value: T)
         where
             T: IntoResources,
         {
-            self.resources_mut().extend(value.into_resources());
+            self.data_mut().resources.extend(value.into_resources());
         }
     }
 }
