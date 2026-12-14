@@ -21,15 +21,6 @@ where
     T: Copy,
 {
     /// Creates a new [`Rect`] instance.
-    ///
-    /// # Arguments
-    /// - `top`: The top edge value.
-    /// - `right`: The right edge value.
-    /// - `bottom`: The bottom edge value.
-    /// - `left`: The left edge value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     #[must_use]
     pub const fn from_values(top: T, right: T, bottom: T, left: T) -> Self {
         Self {
