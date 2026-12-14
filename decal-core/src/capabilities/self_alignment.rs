@@ -14,12 +14,6 @@ use taffy::style::GridPlacement;
 /// node.
 pub trait SelfAlignment: Drawable {
     /// Sets how the node is aligned along the cross axis within its container.
-    ///
-    /// # Arguments
-    /// - `value`: The [`AlignSelf`] behavior.
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn align_self<T>(mut self, value: T) -> Self
     where
         T: Into<Option<AlignSelf>>,
@@ -29,13 +23,6 @@ pub trait SelfAlignment: Drawable {
     }
 
     /// Sets the initial main size of the node before flexing is applied.
-    ///
-    /// # Arguments
-    /// - `value`: The flex basis length convertible using
-    ///   [`IntoOptionalLength`].
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn flex_basis<T>(mut self, value: T) -> Self
     where
         T: IntoOptionalLength,
@@ -64,13 +51,6 @@ pub trait SelfAlignment: Drawable {
     }
 
     /// Sets the flex shrink factor of the node.
-    ///
-    /// # Arguments
-    /// - `value`: The shrink factor controlling how the node contracts when
-    ///   space is limited.
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn flex_shrink<T>(mut self, value: T) -> Self
     where
         T: Into<Option<f32>>,
@@ -80,12 +60,6 @@ pub trait SelfAlignment: Drawable {
     }
 
     /// Sets how the node is aligned along the main axis within its container.
-    ///
-    /// # Arguments
-    /// - `value`: The [`JustifySelf`] behavior.
-    ///
-    /// # Returns
-    /// - [`Self`]
     #[cfg(feature = "grid")]
     fn justify_self<T>(mut self, value: T) -> Self
     where
@@ -96,12 +70,6 @@ pub trait SelfAlignment: Drawable {
     }
 
     /// Sets the grid row lines where the item should start and end.
-    ///
-    /// # Arguments
-    /// - `value`: The starting and ending row lines for the grid item.
-    ///
-    /// # Returns
-    /// - [`Self`]
     #[cfg(feature = "grid")]
     fn grid_row(mut self, value: Line<GridPlacement<String>>) -> Self {
         self.layout_mut().grid_row = value;
@@ -109,12 +77,6 @@ pub trait SelfAlignment: Drawable {
     }
 
     /// Sets the grid column lines where the item should start and end.
-    ///
-    /// # Arguments
-    /// - `value`: The starting and ending column lines for the grid item.
-    ///
-    /// # Returns
-    /// - [`Self`]
     #[cfg(feature = "grid")]
     fn grid_column(mut self, value: Line<GridPlacement<String>>) -> Self {
         self.layout_mut().grid_column = value;

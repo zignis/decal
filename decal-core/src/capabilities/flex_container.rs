@@ -5,12 +5,6 @@ use crate::primitives::FlexWrap;
 pub trait FlexContainer: Drawable {
     /// Reverses or restores the current flex direction based on the provided
     /// flag.
-    ///
-    /// # Arguments
-    /// - `reverse`: Whether the flex direction should be reversed.
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn reversed(mut self, reverse: bool) -> Self {
         self.layout_mut().flex_direction = if reverse {
             match self.layout().flex_direction {
@@ -30,12 +24,6 @@ pub trait FlexContainer: Drawable {
     }
 
     /// Sets how flex items wrap within the container.
-    ///
-    /// # Arguments
-    /// - `value`: The [`FlexWrap`] behavior applied to the container.
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn flex_wrap(mut self, value: FlexWrap) -> Self {
         self.layout_mut().flex_wrap = value.into();
         self

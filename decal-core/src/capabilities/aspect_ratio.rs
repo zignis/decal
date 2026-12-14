@@ -19,11 +19,7 @@ pub trait AspectRatio: Drawable {
 
     /// Sets an aspect ratio on the node.
     ///
-    /// # Arguments
-    /// - `value`: The aspect ratio expressed as width divided by height.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// The ratio is the width divided by the height.
     fn aspect_ratio<T>(mut self, value: T) -> Self
     where
         T: Into<Option<f32>>,
@@ -33,41 +29,26 @@ pub trait AspectRatio: Drawable {
     }
 
     /// Sets the aspect ratio to `1:1`.
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn aspect_square(self) -> Self {
         self.aspect_ratio(Self::SQUARE)
     }
 
     /// Sets the aspect ratio to `3:2`.
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn aspect_three_two(self) -> Self {
         self.aspect_ratio(Self::THREE_TWO)
     }
 
     /// Sets the aspect ratio to `4:3`.
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn aspect_four_three(self) -> Self {
         self.aspect_ratio(Self::FOUR_THREE)
     }
 
     /// Sets the aspect ratio to `16:9`.
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn aspect_sixteen_nine(self) -> Self {
         self.aspect_ratio(Self::SIXTEEN_NINE)
     }
 
     /// Sets the aspect ratio to `9:16`.
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn aspect_nine_sixteen(self) -> Self {
         self.aspect_ratio(Self::NINE_SIXTEEN)
     }

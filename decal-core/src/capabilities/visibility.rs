@@ -2,17 +2,8 @@ use super::Drawable;
 
 /// Capability for controlling the visibility of a node.
 pub trait Visibility: Drawable {
-    /// Sets whether the node is visible.
-    ///
-    /// # Note
-    /// The node continues to participate in layout computation regardless of
-    /// its visibility.
-    ///
-    /// # Arguments
-    /// - `value`: The visibility state of the node.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// Sets whether the node is drawn. An invisible node still takes up space
+    /// in the layout.
     fn visible(mut self, value: bool) -> Self {
         self.visual_mut().visible = value;
         self

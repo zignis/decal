@@ -5,9 +5,6 @@ use crate::filters::Filter;
 pub trait FilterEffects: Drawable {
     /// Sets a filter effect applied to the node.
     ///
-    /// # Arguments
-    /// - `value`: The filter configuration convertible into a [`Filter`].
-    ///
     /// # Examples
     ///
     /// Applying a single filter to node.
@@ -44,9 +41,6 @@ pub trait FilterEffects: Drawable {
     ///         }))
     /// };
     /// ```
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn fx<T>(mut self, value: T) -> Self
     where
         T: Into<Filter>,
