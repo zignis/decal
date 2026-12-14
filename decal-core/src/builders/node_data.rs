@@ -7,16 +7,16 @@ use crate::{
     svg::Resource,
 };
 
-/// State shared by every node builder.
+/// State shared by node builders.
 #[derive(Debug, Default)]
 pub(crate) struct NodeData {
     pub(crate) style: LayoutStyle,
     pub(crate) visual: Appearance,
     pub(crate) typography: Typography,
     pub(crate) resources: Vec<Resource>,
-    /// Whether the node is hidden. Kept apart from `style.display` and only
-    /// turned into `Display::None` when the node is built, so showing the node
-    /// again restores the display it had before.
+    /// whether the node is hidden. This is kKept apart from `style.display` and
+    /// only turned into `Display::None` when the node is built; so showing the
+    /// node again restores the display it had before.
     pub(crate) hidden: bool,
 }
 
