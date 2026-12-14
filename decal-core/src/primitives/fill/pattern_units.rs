@@ -3,7 +3,7 @@ use enum_display::EnumDisplay;
 
 /// The coordinate system used to position and size a pattern tile.
 ///
-/// Reference
+/// # Reference
 ///
 /// <https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/patternUnits>
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, EnumDisplay)]
