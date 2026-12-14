@@ -1,6 +1,6 @@
 use crate::{
     filters::PrimitiveNode,
-    paint::Iri,
+    svg::Iri,
 };
 use enum_display::EnumDisplay;
 use std::fmt::{
