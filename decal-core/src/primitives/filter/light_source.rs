@@ -78,16 +78,9 @@ impl Display for LightSourceInner {
 pub struct LightSource(LightSourceInner);
 
 impl LightSource {
-    /// Creates a distant light source with a fixed direction.
-    ///
-    /// # Arguments
-    /// - `azimuth`: The direction of the light source in the `xy` plane, in
-    ///   degrees.
-    /// - `elevation`: The angle of the light source above the `xy` plane, in
-    ///   degrees.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// Creates a distant light source with a fixed direction. Both angles are
+    /// in degrees. `azimuth` is the direction in the `xy` plane and `elevation`
+    /// is the angle above it.
     ///
     /// # Reference
     ///
@@ -100,14 +93,6 @@ impl LightSource {
     }
 
     /// Creates a point light source located at a specific position.
-    ///
-    /// # Arguments
-    /// - `x`: The `x` coordinate of the light source.
-    /// - `y`: The `y` coordinate of the light source.
-    /// - `z`: The `z` coordinate of the light source.
-    ///
-    /// # Returns
-    /// - [`Self`]
     ///
     /// # Reference
     ///
@@ -122,14 +107,8 @@ impl LightSource {
 
     /// Creates a spotlight that emits light toward a specific target.
     ///
-    /// # Arguments
-    /// - `location`: The `(x, y, z)` position of the light source.
-    /// - `points_at`: The `(x, y, z)` point the light is directed toward.
-    /// - `specular_exponent`: Controls the focus of the specular highlight.
-    /// - `limiting_cone_angle`: Restricts the spread of the spotlight cone.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// - `specular_exponent` controls the focus of the light
+    /// - `limiting_cone_angle` restricts the spread of its cone
     ///
     /// # Reference
     ///
