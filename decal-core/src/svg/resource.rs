@@ -1,15 +1,19 @@
 use crate::{
     filters::Filter,
     primitives::{
-        ClipPath,
         ImagePaint,
         LinearGradient,
-        Mask,
         Paint,
         PaintInner,
-        Path,
         Pattern,
         RadialGradient,
+    },
+    svg::{
+        ClipPath,
+        Fragment,
+        GlyphImage,
+        Mask,
+        Path,
     },
     utils::IsDefault,
 };
@@ -35,13 +39,14 @@ pub(crate) enum Resource {
     Mask(Mask),
     #[display("{0}")]
     Path(Path),
+    #[display("{0}")]
+    Fragment(Fragment),
+    #[display("{0}")]
+    GlyphImage(GlyphImage),
 }
 
 impl Resource {
     /// Returns the URL of all external image objects present in this resource.
-    ///
-    /// # Returns
-    /// - A vector of external image URLs
     pub(crate) fn image_refs(&self) -> Vec<String> {
         let mut image_refs = Vec::new();
 
@@ -62,9 +67,6 @@ impl Resource {
 /// Conversion trait for extracting render resources from higher-level values.
 pub(crate) trait IntoResources {
     /// Converts the value into a collection of render resources.
-    ///
-    /// # Returns
-    /// - A vector of [`Resource`] values required for rendering.
     fn into_resources(self) -> Vec<Resource>;
 }
 
@@ -169,5 +171,19 @@ impl From<Path> for Resource {
     #[inline]
     fn from(value: Path) -> Self {
         Self::Path(value)
+    }
+}
+
+impl From<Fragment> for Resource {
+    #[inline]
+    fn from(value: Fragment) -> Self {
+        Self::Fragment(value)
+    }
+}
+
+impl From<GlyphImage> for Resource {
+    #[inline]
+    fn from(value: GlyphImage) -> Self {
+        Self::GlyphImage(value)
     }
 }
