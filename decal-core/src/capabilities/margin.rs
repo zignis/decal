@@ -1,10 +1,13 @@
 use super::Drawable;
 use crate::{
     attributes::{
-        IntoMargin,
-        IntoMarginPair,
+        IntoEdges,
+        IntoPair,
     },
-    primitives::IntoOptionalLength,
+    primitives::{
+        IntoOptionalLength,
+        Length,
+    },
 };
 
 macro_rules! impl_side {
@@ -14,8 +17,7 @@ macro_rules! impl_side {
         where
             T: IntoOptionalLength,
         {
-            self.layout_mut().margin.$field =
-                value.into_optional_length().unwrap_or_default().into();
+            self.style_mut().margin.$field = value.into_optional_length().unwrap_or_default();
             self
         }
     };
@@ -27,31 +29,31 @@ pub trait Margin: Drawable {
     /// forms described in [`IntoEdges`].
     fn margin<T>(mut self, value: T) -> Self
     where
-        T: IntoMargin,
+        T: IntoEdges<Length>,
     {
-        self.layout_mut().margin = value.into_margin().unwrap_or_default().into();
+        self.style_mut().margin = value.into_edges().unwrap_or_default();
         self
     }
 
     /// Sets the horizontal margins for the left and right sides.
     fn margin_x<T>(mut self, value: T) -> Self
     where
-        T: IntoMarginPair,
+        T: IntoPair<Length>,
     {
-        let (left, right) = value.into_margin_pair().unwrap_or_default();
-        self.layout_mut().margin.left = left.into();
-        self.layout_mut().margin.right = right.into();
+        let (left, right) = value.into_pair().unwrap_or_default();
+        self.style_mut().margin.left = left;
+        self.style_mut().margin.right = right;
         self
     }
 
     /// Sets the vertical margins for the top and bottom sides.
     fn margin_y<T>(mut self, value: T) -> Self
     where
-        T: IntoMarginPair,
+        T: IntoPair<Length>,
     {
-        let (top, bottom) = value.into_margin_pair().unwrap_or_default();
-        self.layout_mut().margin.top = top.into();
-        self.layout_mut().margin.bottom = bottom.into();
+        let (top, bottom) = value.into_pair().unwrap_or_default();
+        self.style_mut().margin.top = top;
+        self.style_mut().margin.bottom = bottom;
         self
     }
 

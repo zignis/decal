@@ -4,6 +4,7 @@ use crate::primitives::JustifySelf;
 use crate::primitives::{
     AlignSelf,
     IntoOptionalLength,
+    Length,
 };
 #[cfg(feature = "grid")]
 use taffy::Line;
@@ -18,7 +19,7 @@ pub trait SelfAlignment: Drawable {
     where
         T: Into<Option<AlignSelf>>,
     {
-        self.layout_mut().align_self = value.into().map(Into::into);
+        self.style_mut().align_self = value.into().map(Into::into);
         self
     }
 
@@ -27,10 +28,7 @@ pub trait SelfAlignment: Drawable {
     where
         T: IntoOptionalLength,
     {
-        self.layout_mut().flex_basis = value
-            .into_optional_length()
-            .map(Into::into)
-            .unwrap_or(taffy::Dimension::auto());
+        self.style_mut().flex_basis = value.into_optional_length().unwrap_or(Length::auto());
         self
     }
 
@@ -46,7 +44,7 @@ pub trait SelfAlignment: Drawable {
     where
         T: Into<Option<f32>>,
     {
-        self.layout_mut().flex_grow = value.into().unwrap_or(0.0);
+        self.style_mut().flex_grow = value.into().unwrap_or(0.0);
         self
     }
 
@@ -55,7 +53,7 @@ pub trait SelfAlignment: Drawable {
     where
         T: Into<Option<f32>>,
     {
-        self.layout_mut().flex_shrink = value.into().unwrap_or(1.0);
+        self.style_mut().flex_shrink = value.into().unwrap_or(1.0);
         self
     }
 
@@ -65,21 +63,21 @@ pub trait SelfAlignment: Drawable {
     where
         T: Into<Option<JustifySelf>>,
     {
-        self.layout_mut().justify_self = value.into().map(Into::into);
+        self.style_mut().justify_self = value.into().map(Into::into);
         self
     }
 
     /// Sets the grid row lines where the item should start and end.
     #[cfg(feature = "grid")]
     fn grid_row(mut self, value: Line<GridPlacement<String>>) -> Self {
-        self.layout_mut().grid_row = value;
+        self.style_mut().grid_row = value;
         self
     }
 
     /// Sets the grid column lines where the item should start and end.
     #[cfg(feature = "grid")]
     fn grid_column(mut self, value: Line<GridPlacement<String>>) -> Self {
-        self.layout_mut().grid_column = value;
+        self.style_mut().grid_column = value;
         self
     }
 }

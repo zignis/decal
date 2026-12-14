@@ -15,9 +15,8 @@ macro_rules! impl_dimension {
         where
             T: IntoOptionalLength,
         {
-            self.layout_mut().$taffy_method.$taffy_field = value
-                .into_optional_length()
-                .map_or(taffy::Dimension::auto(), |inner| inner.into());
+            self.style_mut().$taffy_method.$taffy_field =
+                value.into_optional_length().unwrap_or(Length::auto());
             self
         }
     };
@@ -30,9 +29,7 @@ pub trait Dimensions: Drawable {
     where
         T: IntoDimensions,
     {
-        self.layout_mut().size = value
-            .into_dimensions()
-            .map_or(taffy::Size::auto(), |inner| inner.into());
+        self.style_mut().size = value.into_dimensions().unwrap_or(AUTO_SIZE);
         self
     }
 
@@ -41,9 +38,7 @@ pub trait Dimensions: Drawable {
     where
         T: IntoDimensions,
     {
-        self.layout_mut().min_size = value
-            .into_dimensions()
-            .map_or(taffy::Size::auto(), |inner| inner.into());
+        self.style_mut().min_size = value.into_dimensions().unwrap_or(AUTO_SIZE);
         self
     }
 
@@ -52,9 +47,7 @@ pub trait Dimensions: Drawable {
     where
         T: IntoDimensions,
     {
-        self.layout_mut().max_size = value
-            .into_dimensions()
-            .map_or(taffy::Size::auto(), |inner| inner.into());
+        self.style_mut().max_size = value.into_dimensions().unwrap_or(AUTO_SIZE);
         self
     }
 

@@ -24,7 +24,7 @@ pub trait AspectRatio: Drawable {
     where
         T: Into<Option<f32>>,
     {
-        self.layout_mut().aspect_ratio = value.into();
+        self.style_mut().aspect_ratio = value.into();
         self
     }
 

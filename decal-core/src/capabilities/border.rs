@@ -16,10 +16,9 @@ macro_rules! impl_side {
         #[doc = concat!("Sets the border width for the `", stringify!($field), "` side.")]
         fn $method<T>(mut self, value: T) -> Self
         where
-            T: IntoOptionalLength<false, true>,
+            T: IntoOptionalLength<LengthPercentage>,
         {
-            self.layout_mut().border.$field =
-                value.into_optional_length().unwrap_or_default().into();
+            self.style_mut().border.$field = value.into_optional_length().unwrap_or_default();
             self
         }
     };
@@ -31,31 +30,31 @@ pub trait Border: Drawable {
     /// shorthand forms described in [`IntoEdges`].
     fn border_width<T>(mut self, value: T) -> Self
     where
-        T: IntoBorder,
+        T: IntoEdges<LengthPercentage>,
     {
-        self.layout_mut().border = value.into_border().unwrap_or_default().into();
+        self.style_mut().border = value.into_edges().unwrap_or_default();
         self
     }
 
     /// Sets the horizontal border widths for the left and right sides.
     fn border_x_width<T>(mut self, value: T) -> Self
     where
-        T: IntoBorderPair,
+        T: IntoPair<LengthPercentage>,
     {
-        let (left, right) = value.into_border_pair().unwrap_or_default();
-        self.layout_mut().border.left = left.into();
-        self.layout_mut().border.right = right.into();
+        let (left, right) = value.into_pair().unwrap_or_default();
+        self.style_mut().border.left = left;
+        self.style_mut().border.right = right;
         self
     }
 
     /// Sets the vertical border widths for the top and bottom sides.
     fn border_y_width<T>(mut self, value: T) -> Self
     where
-        T: IntoBorderPair,
+        T: IntoPair<LengthPercentage>,
     {
-        let (top, bottom) = value.into_border_pair().unwrap_or_default();
-        self.layout_mut().border.top = top.into();
-        self.layout_mut().border.bottom = bottom.into();
+        let (top, bottom) = value.into_pair().unwrap_or_default();
+        self.style_mut().border.top = top;
+        self.style_mut().border.bottom = bottom;
         self
     }
 

@@ -1,10 +1,13 @@
 use super::Drawable;
 use crate::{
     attributes::{
-        IntoPadding,
-        IntoPaddingPair,
+        IntoEdges,
+        IntoPair,
     },
-    primitives::IntoOptionalLength,
+    primitives::{
+        IntoOptionalLength,
+        LengthPercentage,
+    },
 };
 
 macro_rules! impl_side {
@@ -12,10 +15,9 @@ macro_rules! impl_side {
         #[doc = concat!("Sets the padding for the `", stringify!($field), "` side.")]
         fn $method<T>(mut self, value: T) -> Self
         where
-            T: IntoOptionalLength<false, true>,
+            T: IntoOptionalLength<LengthPercentage>,
         {
-            self.layout_mut().padding.$field =
-                value.into_optional_length().unwrap_or_default().into();
+            self.style_mut().padding.$field = value.into_optional_length().unwrap_or_default();
             self
         }
     };
@@ -27,31 +29,31 @@ pub trait Padding: Drawable {
     /// forms described in [`IntoEdges`].
     fn padding<T>(mut self, value: T) -> Self
     where
-        T: IntoPadding,
+        T: IntoEdges<LengthPercentage>,
     {
-        self.layout_mut().padding = value.into_padding().unwrap_or_default().into();
+        self.style_mut().padding = value.into_edges().unwrap_or_default();
         self
     }
 
     /// Sets the horizontal padding for the left and right sides.
     fn padding_x<T>(mut self, value: T) -> Self
     where
-        T: IntoPaddingPair,
+        T: IntoPair<LengthPercentage>,
     {
-        let (left, right) = value.into_padding_pair().unwrap_or_default();
-        self.layout_mut().padding.left = left.into();
-        self.layout_mut().padding.right = right.into();
+        let (left, right) = value.into_pair().unwrap_or_default();
+        self.style_mut().padding.left = left;
+        self.style_mut().padding.right = right;
         self
     }
 
     /// Sets the vertical padding for the top and bottom sides.
     fn padding_y<T>(mut self, value: T) -> Self
     where
-        T: IntoPaddingPair,
+        T: IntoPair<LengthPercentage>,
     {
-        let (top, bottom) = value.into_padding_pair().unwrap_or_default();
-        self.layout_mut().padding.top = top.into();
-        self.layout_mut().padding.bottom = bottom.into();
+        let (top, bottom) = value.into_pair().unwrap_or_default();
+        self.style_mut().padding.top = top;
+        self.style_mut().padding.bottom = bottom;
         self
     }
 
