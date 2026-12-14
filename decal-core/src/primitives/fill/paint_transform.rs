@@ -2,12 +2,10 @@ use crate::{
     macros::ff32,
     primitives::{
         IntoFloatPair,
-        transform::skew_transform,
+        skew_transform,
+        write_matrix_attr,
     },
-    utils::{
-        FloatWriter,
-        IsDefault,
-    },
+    utils::IsDefault,
 };
 use smart_default::SmartDefault;
 use std::fmt::Write;
@@ -50,9 +48,6 @@ impl IsDefault for PaintTransform {}
 
 impl PaintTransform {
     /// Creates a new identity [`PaintTransform`] instance.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn new() -> Self {
         Self::default()
     }
@@ -63,12 +58,6 @@ impl PaintTransform {
     }
 
     /// Translates the paint along both axes.
-    ///
-    /// # Arguments
-    /// - `value`: The translation distance convertible using [`IntoFloatPair`].
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn translate<T>(self, value: T) -> Self
     where
         T: IntoFloatPair,
@@ -78,34 +67,16 @@ impl PaintTransform {
     }
 
     /// Translates the paint along the x-axis.
-    ///
-    /// # Arguments
-    /// - `value`: The translation distance along the x-axis.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn translate_x(self, value: f32) -> Self {
         self.transform().post_translate(value, 0.0).into()
     }
 
     /// Translates the paint along the y-axis.
-    ///
-    /// # Arguments
-    /// - `value`: The translation distance along the y-axis.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn translate_y(self, value: f32) -> Self {
         self.transform().post_translate(0.0, value).into()
     }
 
     /// Scales the paint along both axes.
-    ///
-    /// # Arguments
-    /// - `value`: The scaling factor convertible using [`IntoFloatPair`].
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn scale<T>(self, value: T) -> Self
     where
         T: IntoFloatPair,
@@ -115,59 +86,32 @@ impl PaintTransform {
     }
 
     /// Scales the paint along the x-axis.
-    ///
-    /// # Arguments
-    /// - `value`: The scaling factor along the x-axis.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn scale_x(self, value: f32) -> Self {
         self.transform().post_scale(value, 1.0).into()
     }
 
     /// Scales the paint along the y-axis.
-    ///
-    /// # Arguments
-    /// - `value`: The scaling factor along the y-axis.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn scale_y(self, value: f32) -> Self {
         self.transform().post_scale(1.0, value).into()
     }
 
     /// Rotates the paint around the coordinate origin.
     ///
-    /// # Arguments
-    /// - `angle`: The rotation angle in degrees.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// The angle is in degrees.
     pub fn rotate(self, angle: f32) -> Self {
         self.transform().post_rotate(angle).into()
     }
 
     /// Rotates the paint around a specific point.
     ///
-    /// # Arguments
-    /// - `angle`: The rotation angle in degrees.
-    /// - `x`: The x coordinate of the rotation anchor.
-    /// - `y`: The y coordinate of the rotation anchor.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// The angle is in degrees.
     pub fn rotate_at(self, angle: f32, x: f32, y: f32) -> Self {
         self.transform().post_rotate_at(angle, x, y).into()
     }
 
     /// Skews the paint along both axes.
     ///
-    /// # Arguments
-    /// - `value`: The skew angles in degrees convertible using
-    ///   [`IntoFloatPair`].
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// The angles are in degrees.
     pub fn skew<T>(self, value: T) -> Self
     where
         T: IntoFloatPair,
@@ -178,11 +122,7 @@ impl PaintTransform {
 
     /// Skews the paint along the x-axis.
     ///
-    /// # Arguments
-    /// - `angle`: The skew angle along the x-axis in degrees.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// The angle is in degrees.
     pub fn skew_x(self, angle: f32) -> Self {
         self.transform()
             .post_concat(skew_transform(angle, 0.0))
@@ -191,11 +131,7 @@ impl PaintTransform {
 
     /// Skews the paint along the y-axis.
     ///
-    /// # Arguments
-    /// - `angle`: The skew angle along the y-axis in degrees.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// The angle is in degrees.
     pub fn skew_y(self, angle: f32) -> Self {
         self.transform()
             .post_concat(skew_transform(0.0, angle))
@@ -203,41 +139,14 @@ impl PaintTransform {
     }
 
     /// Writes the resolved transform as an SVG matrix attribute.
-    ///
-    /// # Arguments
-    /// - `out`: The output writer.
-    /// - `attr_name`: The name of the transform attribute.
     pub(crate) fn write<T>(&self, out: &mut T, attr_name: &str) -> std::fmt::Result
     where
         T: Write,
     {
-        let tf = self.transform();
-
-        if tf.is_identity() || !tf.is_valid() {
-            return Ok(());
-        }
-
-        out.write_char(' ')?;
-        out.write_str(attr_name)?;
-        out.write_str(r#"="matrix("#)?;
-        out.write_float(tf.sx)?;
-        out.write_char(' ')?;
-        out.write_float(tf.ky)?;
-        out.write_char(' ')?;
-        out.write_float(tf.kx)?;
-        out.write_char(' ')?;
-        out.write_float(tf.sy)?;
-        out.write_char(' ')?;
-        out.write_float(tf.tx)?;
-        out.write_char(' ')?;
-        out.write_float(tf.ty)?;
-        out.write_str(r#")""#)
+        write_matrix_attr(out, attr_name, self.transform())
     }
 
     /// Converts the current [`PaintTransform`] into [`tiny_skia::Transform`].
-    ///
-    /// # Returns
-    /// - [`tiny_skia::Transform`]
     fn transform(&self) -> Transform {
         Transform {
             sx: self.sx.get(),
