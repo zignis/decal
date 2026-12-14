@@ -17,13 +17,6 @@ where
     T: Copy,
 {
     /// Creates a new [`Size`] instance.
-    ///
-    /// # Arguments
-    /// - `width`: The width component.
-    /// - `height`: The height component.
-    ///
-    /// # Returns
-    /// - [`Self`]
     #[must_use]
     pub const fn from_values(width: T, height: T) -> Self {
         Self { width, height }
