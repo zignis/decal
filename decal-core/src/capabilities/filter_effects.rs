@@ -50,4 +50,33 @@ pub trait FilterEffects: Drawable {
         self.add_resources(filter);
         self
     }
+
+    /// Sets a filter effect applied to the content behind the node.
+    ///
+    /// # Note
+    /// Primitive units relative to the bounding box are not supported.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use decal::prelude::*;
+    ///
+    /// let scene = decal! {
+    ///     Block {
+    ///         Block {}
+    ///             .size(64)
+    ///             .background(Color::rgba(255, 255, 255, 0.5))
+    ///             .backdrop_fx(Filter::blur(8.0))
+    ///     }
+    ///         .padding(16)
+    ///         .background(Color::rgb(65, 100, 220))
+    /// };
+    /// ```
+    fn backdrop_fx<T>(mut self, value: T) -> Self
+    where
+        T: Into<Filter>,
+    {
+        self.visual_mut().backdrop_filter = value.into();
+        self
+    }
 }
