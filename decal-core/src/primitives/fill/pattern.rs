@@ -1,14 +1,14 @@
 use crate::{
-    paint::ResourceIri,
     primitives::{
         IntoOptionalLength,
-        Length,
+        LengthPercentage,
         PatternContentUnits,
         PatternTransform,
         PatternUnits,
         PreserveAspectRatio,
         ViewBox,
     },
+    svg::ResourceIri,
     utils::{
         ElementWriter,
         IsDefault,
@@ -19,18 +19,16 @@ use std::fmt::{
     Formatter,
 };
 
-type PatternUnit = Length<false, true>;
-
 /// The SVG pattern element.
 #[derive(Debug, Hash, Eq, PartialEq, Clone, Default)]
 pub struct Pattern {
     content: String,
     pattern_units: PatternUnits,
     pattern_content_units: PatternContentUnits,
-    x: PatternUnit,
-    y: PatternUnit,
-    width: PatternUnit,
-    height: PatternUnit,
+    x: LengthPercentage,
+    y: LengthPercentage,
+    width: LengthPercentage,
+    height: LengthPercentage,
     preserve_aspect_ratio: PreserveAspectRatio,
     view_box: Option<ViewBox>,
     transform: PatternTransform,
@@ -38,12 +36,6 @@ pub struct Pattern {
 
 impl Pattern {
     /// Creates a new [`Pattern`] instance from raw SVG content.
-    ///
-    /// # Arguments
-    /// - `content`: The SVG markup rendered inside the pattern element.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn new(content: String) -> Self {
         Self {
             content,
@@ -52,12 +44,6 @@ impl Pattern {
     }
 
     /// Sets the coordinate system used to resolve pattern geometry.
-    ///
-    /// # Arguments
-    /// - `value`: The [`PatternUnits`] to apply.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn pattern_units<T>(mut self, value: T) -> Self
     where
         T: Into<Option<PatternUnits>>,
@@ -67,12 +53,6 @@ impl Pattern {
     }
 
     /// Sets the coordinate system used to resolve pattern content.
-    ///
-    /// # Arguments
-    /// - `value`: The [`PatternContentUnits`] to apply.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn pattern_content_units<T>(mut self, value: T) -> Self
     where
         T: Into<Option<PatternContentUnits>>,
@@ -82,72 +62,42 @@ impl Pattern {
     }
 
     /// Sets the horizontal position of the pattern tile.
-    ///
-    /// # Arguments
-    /// - `value`: The x position value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn x<T>(mut self, value: T) -> Self
     where
-        T: IntoOptionalLength<false, true>,
+        T: IntoOptionalLength<LengthPercentage>,
     {
         self.x = value.into_optional_length().unwrap_or_default();
         self
     }
 
     /// Sets the vertical position of the pattern tile.
-    ///
-    /// # Arguments
-    /// - `value`: The y position value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn y<T>(mut self, value: T) -> Self
     where
-        T: IntoOptionalLength<false, true>,
+        T: IntoOptionalLength<LengthPercentage>,
     {
         self.y = value.into_optional_length().unwrap_or_default();
         self
     }
 
     /// Sets the width of the pattern tile.
-    ///
-    /// # Arguments
-    /// - `value`: The width value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn width<T>(mut self, value: T) -> Self
     where
-        T: IntoOptionalLength<false, true>,
+        T: IntoOptionalLength<LengthPercentage>,
     {
         self.width = value.into_optional_length().unwrap_or_default();
         self
     }
 
     /// Sets the height of the pattern tile.
-    ///
-    /// # Arguments
-    /// - `value`: The height value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn height<T>(mut self, value: T) -> Self
     where
-        T: IntoOptionalLength<false, true>,
+        T: IntoOptionalLength<LengthPercentage>,
     {
         self.height = value.into_optional_length().unwrap_or_default();
         self
     }
 
     /// Sets the aspect ratio handling for the pattern view box.
-    ///
-    /// # Arguments
-    /// - `value`: The [`PreserveAspectRatio`] value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn preserve_aspect_ratio<T>(mut self, value: T) -> Self
     where
         T: Into<Option<PreserveAspectRatio>>,
@@ -157,12 +107,6 @@ impl Pattern {
     }
 
     /// Sets the view box used to map pattern content.
-    ///
-    /// # Arguments
-    /// - `value`: The [`ViewBox`] value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn view_box<T>(mut self, value: T) -> Self
     where
         T: Into<Option<ViewBox>>,
@@ -172,12 +116,6 @@ impl Pattern {
     }
 
     /// Applies a transformation to the pattern.
-    ///
-    /// # Arguments
-    /// - `value`: The [`PatternTransform`] to apply.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn transform<T>(mut self, value: T) -> Self
     where
         T: Into<Option<PatternTransform>>,
@@ -222,7 +160,10 @@ impl Display for Pattern {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_utils::assert_xml;
+    use crate::{
+        primitives::Length,
+        test_utils::assert_xml,
+    };
     #[test]
     fn renders() {
         {
