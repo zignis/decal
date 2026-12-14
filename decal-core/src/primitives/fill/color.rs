@@ -21,27 +21,14 @@ pub struct Color {
 impl Color {
     /// Creates an opaque RGB [`Color`] instance.
     ///
-    /// # Arguments
-    /// - `r`: The red channel value (`[0, 255]`).
-    /// - `g`: The green channel value (`[0, 255]`).
-    /// - `b`: The blue channel value (`[0, 255]`).
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// Each channel is in `0..=255`.
     pub const fn rgb(r: u8, g: u8, b: u8) -> Self {
         Self { r, g, b, a: 255 }
     }
 
     /// Creates an RGBA [`Color`] instance.
     ///
-    /// # Arguments
-    /// - `r`: The red channel value (`[0, 255]`).
-    /// - `g`: The green channel value (`[0, 255]`).
-    /// - `b`: The blue channel value (`[0, 255]`).
-    /// - `a`: The alpha channel value (`[0.0, 1.0]`).
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// The color channels are in `0..=255` and the alpha is in `0.0..=1.0`.
     pub const fn rgba(r: u8, g: u8, b: u8, a: f32) -> Self {
         debug_assert!(a >= 0.0 && a <= 1.0);
         Self {
@@ -57,29 +44,25 @@ impl Color {
     /// Supported formats include:
     /// - `rgb(r, g, b)`
     /// - `rgba(r, g, b, a)`
-    /// - Hex colors (`#rgb`, `#rrggbb`, `#rrggbbaa`)
-    /// - Standard color names
+    /// - hex colors
+    /// - standard color names
     ///
-    /// # Arguments
-    /// - `value`: The color string to parse.
-    ///
-    /// # Returns
-    /// - Parsed [`Color`] or opaque black on failure
+    /// Returns opaque black if the string cannot be parsed.
     pub fn parse(value: &str) -> Self {
         Self::try_parse(value).unwrap_or_default()
     }
 
     /// Attempts to parse a [`Color`] from a CSS-compatible string.
     ///
-    /// # Arguments
-    /// - `value`: The color string to parse.
-    ///
-    /// # Returns
-    /// - `Some(Color)` if parsing succeeds.
-    /// - `None` if the string is invalid.
+    /// Returns `None` if the string cannot be parsed.
     pub fn try_parse(value: &str) -> Option<Self> {
         let color = parse_color(value).ok()?;
         Some(color.into())
+    }
+
+    /// Returns `true` if the color has no transparency.
+    pub(crate) fn is_opaque(&self) -> bool {
+        self.a == u8::MAX
     }
 }
 
@@ -95,7 +78,7 @@ impl Display for Color {
             f.write_fmt(format_args!("rgb({},{},{})", self.r, self.g, self.b))
         } else {
             f.write_fmt(format_args!("rgba({},{},{},", self.r, self.g, self.b))?;
-            f.write_float(self.a as f32 / 255.0)?;
+            f.write_float(f32::from(self.a) / 255.0)?;
             f.write_char(')')
         }
     }
@@ -175,9 +158,6 @@ pub(super) mod helpers {
 
     /// Creates an opaque RGB [`Color`] value.
     ///
-    /// # Arguments
-    /// - `value`: The color value convertible using [`IntoRgb`].
-    ///
     /// # Examples
     ///
     /// ```rust
@@ -186,9 +166,6 @@ pub(super) mod helpers {
     /// let color = rgb(0x0a0b0c);
     /// assert_eq!(color.to_string(), "rgb(10,11,12)");
     /// ```
-    ///
-    /// # Returns
-    /// - [`Color`]
     pub fn rgb<T>(value: T) -> Color
     where
         T: IntoRgb,
@@ -217,9 +194,6 @@ pub(super) mod helpers {
 
     /// Creates an RGBA [`Color`] value.
     ///
-    /// # Arguments
-    /// - `value`: The color value convertible using [`IntoRgba`].
-    ///
     /// # Examples
     ///
     /// ```rust
@@ -228,9 +202,6 @@ pub(super) mod helpers {
     /// let color = rgba(0x0a0b0c80);
     /// assert_eq!(color.to_string(), "rgba(10,11,12,0.502)");
     /// ```
-    ///
-    /// # Returns
-    /// - [`Color`]
     pub fn rgba<T>(value: T) -> Color
     where
         T: IntoRgba,
