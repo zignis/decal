@@ -22,9 +22,6 @@ pub(crate) trait ResourceIri: Hash {
     ///
     /// The resulting IRI is deterministic and suitable for identifying
     /// resources across renders.
-    ///
-    /// # Returns
-    /// - [`Iri`] derived from the hashed value.
     fn iri(&self) -> Iri {
         let mut hasher = XxHash3_64::with_seed(0);
         self.hash(&mut hasher);
