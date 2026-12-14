@@ -64,18 +64,6 @@ const NOTDEF_GLYPH_ID: u16 = 0;
 /// The max number of missing chars to print in a warning.
 const MAX_MISSING_CHARS: usize = 32;
 
-/// Errors that can occur while vectorizing text nodes.
-#[derive(Error, Debug)]
-#[non_exhaustive]
-pub enum TextVectorizeError {
-    /// Writing to the output buffer failed.
-    #[error("failed to write to the output stream")]
-    Write(#[from] std::fmt::Error),
-    /// Encoding an emoji bitmap as PNG failed.
-    #[error("failed to encode emoji image")]
-    EncodeEmoji(#[from] EncodingError),
-}
-
 /// Controls which kind of glyphs are rendered during text vectorization.
 #[derive(Debug, Default)]
 enum GlyphRenderMode {

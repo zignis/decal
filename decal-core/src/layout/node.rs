@@ -29,25 +29,7 @@ use enum_display::EnumDisplay;
 use std::fmt::Write;
 use thiserror::Error;
 
-/// The error that may occur during vectorization of a scene.
-#[derive(Debug, Error)]
-#[non_exhaustive]
-pub enum VectorizeError {
-    /// The scene has no nodes.
-    #[error("cannot vectorize an empty scene")]
-    EmptyScene,
-    /// The scene has zero width or height.
-    #[error("scene does not have a valid size")]
-    InvalidSize,
-    /// Writing to the output buffer failed.
-    #[error("failed to write to the output stream")]
-    Write(#[from] std::fmt::Error),
-    /// Vectorizing a text node failed.
-    #[error("failed to vectorize text")]
-    TextVectorize(#[from] TextVectorizeError),
-}
-
-#[derive(Debug, Clone, EnumDisplay)]
+#[derive(Debug, Clone)]
 pub(crate) enum NodeKind {
     Block,
     Flex,
