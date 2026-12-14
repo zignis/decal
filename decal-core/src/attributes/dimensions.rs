@@ -11,14 +11,10 @@ type Dimensions = Size<Length>;
 pub trait IntoDimensions {
     /// Converts the value into a size definition.
     ///
-    /// This abstraction allows a wide range of ergonomic inputs while keeping
-    /// call sites concise.
+    /// Accepts one length for both sides, or a `(width, height)` tuple or
+    /// array.
     ///
-    /// # Returns
-    /// - `Some(Dimensions)` when the value can be expanded into width and
-    ///   height.
-    /// - `None` when the value semantically represents the absence of
-    ///   dimensions.
+    /// Returns `None` to reset the size.
     fn into_dimensions(self) -> Option<Dimensions>;
 }
 

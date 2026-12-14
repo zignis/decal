@@ -1,27 +1,20 @@
 use crate::primitives::{
     Corner,
-    Length,
+    LengthPercentage,
 };
 
-/// Type alias representing the radius of a single corner.
-type CornerRadii = Length<false, true>;
-
 /// Type alias for a structure holding four independent corner radii.
-pub type CornerRadius = Corner<CornerRadii>;
+pub type CornerRadius = Corner<LengthPercentage>;
 
 /// Conversion trait for values that can be interpreted as a full corner radius
 /// definition.
 pub trait IntoCornerRadius {
     /// Converts the value into a corner radius structure.
     ///
-    /// This abstraction allows a wide range of ergonomic inputs while keeping
-    /// call sites concise.
+    /// Accepts one radius for all corners, or two to four values as a tuple or
+    /// an array.
     ///
-    /// # Returns
-    /// - `Some(CornerRadius)` when the value can be expanded into four corner
-    ///   radii.
-    /// - `None` when the value semantically represents the absence of corner
-    ///   rounding.
+    /// Returns `None` to reset the corner radius.
     fn into_corner_radius(self) -> Option<CornerRadius>;
 }
 
@@ -46,7 +39,7 @@ impl IntoCornerRadius for CornerRadius {
 /// Expands a single value into a uniform radius applied to all corners.
 impl<T> IntoCornerRadius for T
 where
-    T: Into<CornerRadii> + Copy,
+    T: Into<LengthPercentage> + Copy,
 {
     /// Uses the same radius for all four corners.
     #[inline]
@@ -63,7 +56,7 @@ where
 /// Converts a two-value tuple into alternating corner radii.
 impl<T> IntoCornerRadius for (T, T)
 where
-    T: Into<CornerRadii> + Copy,
+    T: Into<LengthPercentage> + Copy,
 {
     /// Interprets the tuple as `(first, second)` applied diagonally.
     ///
@@ -84,7 +77,7 @@ where
 /// bottom-left value.
 impl<T> IntoCornerRadius for (T, T, T)
 where
-    T: Into<CornerRadii> + Copy,
+    T: Into<LengthPercentage> + Copy,
 {
     /// Interprets the tuple as `(top_left, top_right, bottom_right)`.
     ///
@@ -103,7 +96,7 @@ where
 /// Converts a four-value tuple into an explicit radius for each corner.
 impl<T> IntoCornerRadius for (T, T, T, T)
 where
-    T: Into<CornerRadii> + Copy,
+    T: Into<LengthPercentage> + Copy,
 {
     /// Interprets the tuple as `(top_left, top_right, bottom_right,
     /// bottom_left)` in clockwise order.
@@ -121,7 +114,7 @@ where
 /// Array-based shorthand for two-value corner radius definitions.
 impl<T> IntoCornerRadius for [T; 2]
 where
-    T: Into<CornerRadii> + Copy,
+    T: Into<LengthPercentage> + Copy,
 {
     /// Delegates to the two-element tuple implementation.
     #[inline]
@@ -133,7 +126,7 @@ where
 /// Array-based shorthand for three-value corner radius definitions.
 impl<T> IntoCornerRadius for [T; 3]
 where
-    T: Into<CornerRadii> + Copy,
+    T: Into<LengthPercentage> + Copy,
 {
     /// Delegates to the three-element tuple implementation.
     #[inline]
@@ -145,7 +138,7 @@ where
 /// Array-based shorthand for four-value corner radius definitions.
 impl<T> IntoCornerRadius for [T; 4]
 where
-    T: Into<CornerRadii> + Copy,
+    T: Into<LengthPercentage> + Copy,
 {
     /// Delegates to the four-element tuple implementation.
     #[inline]

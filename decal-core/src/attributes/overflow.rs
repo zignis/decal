@@ -25,11 +25,7 @@ impl From<OverflowXY> for taffy::Point<taffy::Overflow> {
 pub trait IntoOverflow {
     /// Converts the value into a horizontal and vertical overflow definition.
     ///
-    /// # Returns
-    /// - `Some(OverflowXY)` when the value can be expanded into axis-specific
-    ///   overflow values.
-    /// - `None` when the value semantically represents the absence of overflow
-    ///   configuration.
+    /// Returns `None` to reset the overflow.
     fn into_overflow(self) -> Option<OverflowXY>;
 }
 
