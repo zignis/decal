@@ -1,5 +1,5 @@
 use crate::{
-    paint::ResourceIri,
+    svg::ResourceIri,
     utils::ElementWriter,
 };
 use std::fmt::{
@@ -13,13 +13,6 @@ pub(crate) struct ClipPath(String);
 
 impl ClipPath {
     /// Builds a [`ClipPath`] by writing SVG content into a buffer.
-    ///
-    /// # Arguments
-    /// - `write_fn`: The closure used to write SVG content into the clip path.
-    ///
-    /// # Returns
-    /// - [`Self`] on success.
-    /// - [`std::fmt::Error`] if writing fails.
     pub(crate) fn build<F>(write_fn: F) -> Result<Self, std::fmt::Error>
     where
         F: FnOnce(&mut String) -> std::fmt::Result,
