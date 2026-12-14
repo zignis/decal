@@ -10,7 +10,10 @@ use crate::primitives::{
 /// - `(vertical, horizontal)`
 /// - `(top, horizontal, bottom)`
 /// - `(top, right, bottom, left)`
-pub trait IntoEdges<L: Copy> {
+pub trait IntoEdges<L>
+where
+    L: Copy,
+{
     /// Converts the value into four edges, or `None` to reset them.
     fn into_edges(self) -> Option<Rect<L>>;
 }
@@ -102,7 +105,10 @@ where
 }
 
 /// Values that can be expanded into a pair of lengths.
-pub trait IntoPair<L: Copy> {
+pub trait IntoPair<L>
+where
+    L: Copy,
+{
     /// Converts the value into a pair, or `None` to reset it.
     fn into_pair(self) -> Option<(L, L)>;
 }
