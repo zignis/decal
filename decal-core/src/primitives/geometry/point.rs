@@ -15,13 +15,6 @@ where
     T: Copy,
 {
     /// Creates a new [`Point`] instance.
-    ///
-    /// # Arguments
-    /// - `x`: The horizontal coordinate.
-    /// - `y`: The vertical coordinate.
-    ///
-    /// # Returns
-    /// - [`Self`]
     #[must_use]
     pub const fn from_values(x: T, y: T) -> Self {
         Self { x, y }
