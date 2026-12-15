@@ -131,15 +131,6 @@ pub struct Engine {
     image_cache: ImageCache,
 }
 
-impl Clone for Engine {
-    fn clone(&self) -> Self {
-        Self {
-            fonts: Arc::new(Mutex::new(self.fonts.lock().clone())),
-            image_cache: self.image_cache.clone(),
-        }
-    }
-}
-
 impl Engine {
     /// Creates a new rendering [`Engine`] with the provided options.
     pub fn new(options: EngineOptions) -> Self {
