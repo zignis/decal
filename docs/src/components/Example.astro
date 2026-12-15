@@ -2,8 +2,8 @@
 import { Aside, Code } from '@astrojs/starlight/components';
 import AnchorHeading from '@astrojs/starlight/components/AnchorHeading.astro';
 import type { ImageMetadata } from 'astro';
-import { Image } from 'astro:assets';
-import workspaceManifest from '../../../Cargo.toml?raw';
+import { version } from '../version';
+import Render from './Render.astro';
 
 /**
  * renders an example crate from `examples/*` along with its source
