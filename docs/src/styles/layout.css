@@ -1,27 +1,27 @@
 :root {
-	--decal-layout-width: 90rem;
-	--decal-gutter: max(0rem, (100vw - var(--decal-layout-width)) / 2);
-	--decal-sidebar-edge: calc(var(--decal-gutter) + var(--sl-sidebar-width));
+	--dcl-layout-width: 90rem;
+	--dcl-gutter: max(0rem, (100vw - var(--dcl-layout-width)) / 2);
+	--dcl-sidebar-edge: calc(var(--dcl-gutter) + var(--sl-sidebar-width));
 }
 
 @media (min-width: 50rem) {
 	html:root[data-has-sidebar] {
-		--sl-content-inline-start: var(--decal-sidebar-edge);
+		--sl-content-inline-start: var(--dcl-sidebar-edge);
 	}
 
 	.page > .header {
-		padding-inline: calc(var(--decal-gutter) + var(--sl-nav-pad-x));
+		padding-inline: calc(var(--dcl-gutter) + var(--sl-nav-pad-x));
 	}
 
 	.sidebar-pane {
-		width: var(--decal-sidebar-edge);
-		padding-inline-start: var(--decal-gutter);
+		width: var(--dcl-sidebar-edge);
+		padding-inline-start: var(--dcl-gutter);
 	}
 }
 
 @media (min-width: 72rem) {
 	:root[data-has-sidebar] .main-frame {
-		padding-inline-end: var(--decal-gutter);
+		padding-inline-end: var(--dcl-gutter);
 	}
 
 	.right-sidebar {
@@ -34,7 +34,7 @@
 	.right-sidebar-panel .sl-container {
 		max-width: calc(
 			(
-					min(100vw, var(--decal-layout-width)) - var(--sl-sidebar-width) - 2 *
+					min(100vw, var(--dcl-layout-width)) - var(--sl-sidebar-width) - 2 *
 						var(--sl-content-pad-x) - 2 * var(--sl-sidebar-pad-x)
 				) *
 				0.25
