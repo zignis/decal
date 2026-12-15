@@ -18,7 +18,6 @@ export default defineEcConfig({
 		}
 		return theme;
 	},
-	// overrides from starlight-theme-next
 	styleOverrides: {
 		codeFontSize: '0.875rem',
 		codeFontWeight: '500',
