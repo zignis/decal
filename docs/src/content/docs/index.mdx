@@ -26,13 +26,13 @@ or PNG.
 use decal::prelude::*;
 
 let mut engine = Engine::new(EngineOptions::default());
-let mut scene = decal! {
+let scene = decal! {
     Block {}
         .size(256)
         .background(rgb(0x3e63dd))
 };
 
-let (svg, size) = engine.vectorize(&mut scene, &VectorizeOptions::default())?;
+let (svg, size) = engine.vectorize(&scene, &VectorizeOptions::default())?;
 ```
 
 The vector output is self-contained as the text is rendered as paths.
