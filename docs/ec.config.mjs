@@ -7,7 +7,8 @@ const codeBackground = shade('#1d1f21', '#f6f7f6');
 const barBackground = shade('#161923', '#eeefee');
 
 export default defineEcConfig({
-	themes: ['catppuccin-mocha', 'catppuccin-latte'],
+	themes: [new ExpressiveCodeTheme(dark), new ExpressiveCodeTheme(light)],
+	minSyntaxHighlightingColorContrast: 0,
 	// disable italics
 	customizeTheme(theme) {
 		for (const { settings } of theme.settings) {
@@ -19,20 +20,22 @@ export default defineEcConfig({
 	},
 	// overrides from starlight-theme-next
 	styleOverrides: {
-		codeBackground: ({ theme }) => shade(theme, '#131313', '#fafafa'),
+		codeFontSize: '0.875rem',
+		codeFontWeight: '500',
+		codeBackground,
 		borderColor: 'var(--sl-color-gray-5)',
-		borderRadius: '0.5rem',
+		borderRadius: 'var(--dcl-radius)',
 		frames: {
 			editorActiveTabIndicatorTopColor: 'unset',
 			editorActiveTabIndicatorBottomColor: 'var(--sl-color-gray-3)',
 			editorTabBarBorderBottomColor: 'var(--sl-color-gray-5)',
 			frameBoxShadowCssValue: 'unset',
-			editorBackground: ({ theme }) => shade(theme, '#131313', '#fafafa'),
-			editorActiveTabBackground: ({ theme }) => shade(theme, '#131313', '#fafafa'),
+			editorBackground: codeBackground,
+			editorActiveTabBackground: codeBackground,
 			editorActiveTabForeground: 'var(--sl-color-white)',
-			editorTabBarBackground: ({ theme }) => shade(theme, '#0e0e0e', '#f3f3f3'),
-			terminalBackground: ({ theme }) => shade(theme, '#131313', '#fafafa'),
-			terminalTitlebarBackground: ({ theme }) => shade(theme, '#0e0e0e', '#f3f3f3'),
+			editorTabBarBackground: barBackground,
+			terminalBackground: codeBackground,
+			terminalTitlebarBackground: barBackground,
 			terminalTitlebarBorderBottomColor: 'var(--sl-color-gray-5)',
 			terminalTitlebarDotsForeground: 'var(--sl-color-gray-4)',
 		},
@@ -43,6 +46,7 @@ export default defineEcConfig({
  * picks dark or light color for a theme
  * @param {string} dark
  * @param {string} light
+ * @returns {({ theme }: { theme: { type: string } }) => string}
  */
 function shade(dark, light) {
 	return ({ theme }) => (theme.type === 'dark' ? dark : light);
