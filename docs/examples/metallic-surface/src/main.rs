@@ -4,7 +4,7 @@ use std::fs;
 fn main() {
     let mut engine = Engine::new(EngineOptions::default());
 
-    let mut surface = decal! {
+    let surface = decal! {
         Block {}
             .size((640, 320))
             .background(rgb(0x0))
@@ -33,13 +33,13 @@ fn main() {
     };
 
     let (svg, _size) = engine
-        .vectorize(&mut surface, &VectorizeOptions::default())
+        .vectorize(&surface, &VectorizeOptions::default())
         .unwrap();
 
     fs::write("./output.svg", svg).unwrap();
 
     let (pixmap, _size) = engine
-        .rasterize(&mut surface, &RasterizeOptions::default())
+        .rasterize(&surface, &RasterizeOptions::default().scale(2.0))
         .unwrap();
 
     pixmap.save_png("./output.png").unwrap();
