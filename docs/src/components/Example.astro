@@ -13,12 +13,10 @@ interface Props {
 	/** name of example crate */
 	name: string;
 	/** alt text for the render image */
-	alt?: string;
-	/** scale the render output */
-	density?: number;
+	alt: string;
 }
 
-const { name, alt = '', density = 1 } = Astro.props;
+const { name, alt } = Astro.props;
 
 const sources = import.meta.glob<string>('../../examples/*/src/main.rs', {
 	query: '?raw',
