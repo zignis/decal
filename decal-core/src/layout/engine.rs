@@ -14,7 +14,6 @@ use crate::{
         LaidOutScene,
         RasterizeOptions,
         Scene,
-        VectorizeError,
         VectorizeOptions,
         font::FontRegistry,
     },
