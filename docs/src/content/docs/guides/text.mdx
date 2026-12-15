@@ -111,14 +111,14 @@ lines. The text needs a width to know where to truncate.
 
 <Scene
 	name="text-stencil"
-	alt="The word Stencil filled with a blue, plum, and brown gradient."
+	alt="The word stencil filled with a blue, plum, and brown gradient."
 />
 
-| Method          | Description                                                                                      |
-| --------------- | ------------------------------------------------------------------------------------------------ |
-| `stencil`       | paint to show through the glyphs; accepts a paint stack                                          |
-| `stencil_type`  | `Alpha` (default) uses glyph shape; `Luminance` uses glyph brightness                            |
-| `stencil_scope` | `AllGlyphs` (default) masks every glyph; `VectorGlyphs` leaves bitmaps (such as emojis) unmasked |
+| Method          | Description                                                                                           |
+| --------------- | ----------------------------------------------------------------------------------------------------- |
+| `stencil`       | paint to show through the glyphs; accepts a paint stack                                               |
+| `stencil_type`  | `Alpha` (default) uses glyph shape; `Luminance` uses glyph brightness                                 |
+| `stencil_scope` | `AllGlyphs` (default) masks every glyph; `VectorGlyphs` leaves color glyphs (such as emojis) unmasked |
 
 ### Stencil type
 
@@ -136,7 +136,7 @@ default).
 ### Stencil scope
 
 `stencil_scope` sets which glyphs are masked. `AllGlyphs` masks every glyph
-while `VectorGlyphs` masks only vector glyphs and draws bitmap glyphs (such as
+while `VectorGlyphs` masks only plain glyphs and draws color glyphs (such as
 emojis) on top in their own colors.
 
 <Scene
