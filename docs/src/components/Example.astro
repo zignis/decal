@@ -44,7 +44,6 @@ if (source === undefined || manifest === undefined || output === undefined) {
 }
 
 // rewrite local path to decal in example manifest
-const version = workspaceManifest.match(/^version = "(.+)"/m)?.[1];
 const published = manifest.replace(/decal = \{ path = "[^"]+"(, )?(.*?)\s*\}/, (_, comma, rest) =>
 	comma ? `decal = { version = "${version}", ${rest} }` : `decal = "${version}"`
 );
