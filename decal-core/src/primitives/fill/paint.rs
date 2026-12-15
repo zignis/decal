@@ -461,9 +461,9 @@ impl IntoResources for PaintStack {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
-        layout::render_test,
-        test_utils::assert_xml,
+    use crate::test_utils::{
+        assert_xml,
+        render_test,
     };
     use std::fmt::Write;
 
