@@ -6,12 +6,14 @@ use crate::{
         context::FilterContext,
         primitives::FilterPrimitive,
     },
-    paint::ResourceIri,
     primitives::{
         ColorInterpolation,
         FilterUnits,
         PrimitiveUnits,
+        Rect,
+        Size,
     },
+    svg::ResourceIri,
     utils::{
         ElementWriter,
         IsDefault,
