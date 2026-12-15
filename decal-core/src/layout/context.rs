@@ -9,9 +9,10 @@ pub(crate) struct RenderContext<'a, T>
 where
     T: Write,
 {
-    pub(crate) scene: &'a Scene,
+    pub(crate) scene: &'a LaidOutScene<'a>,
     pub(crate) out: &'a mut T,
     pub(crate) scene_size: Size<f32>,
+    pub(crate) backdrops: Option<&'a mut Backdrops>,
 }
 
 impl<T> RenderContext<'_, T>
