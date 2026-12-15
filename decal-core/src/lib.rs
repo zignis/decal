@@ -70,7 +70,7 @@
 //
 // Private
 mod macros;
-mod paint;
+mod svg;
 #[cfg(test)]
 mod test_utils;
 mod utils;
@@ -79,6 +79,7 @@ mod utils;
 pub mod attributes;
 pub mod builders;
 pub mod capabilities;
+pub mod error;
 pub mod filters;
 #[cfg(feature = "grid")]
 pub mod grid;
