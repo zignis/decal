@@ -38,8 +38,8 @@ fn engine() -> Engine {
             fs::read("../../decal-core/tests/fixtures/Texturina-Italic.ttf").unwrap(),
         )
         .load_font(
-            "Noto Color Emoji",
-            fs::read("fonts/NotoColorEmoji.ttf").unwrap(),
+            "Twemoji",
+            fs::read("../../decal-core/tests/fixtures/Twemoji.ttf").unwrap(),
         )
         .default_family("IBM Plex Sans");
 
@@ -63,9 +63,9 @@ fn main() {
             continue;
         }
 
-        let mut scene = build();
+        let scene = build();
         let (pixmap, size) = engine
-            .rasterize(&mut scene, &options)
+            .rasterize(&scene, &options)
             .unwrap_or_else(|err| panic!("{name}: {err}"));
 
         let path = Path::new(OUT_DIR).join(format!("{name}.png"));
