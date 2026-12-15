@@ -53,9 +53,7 @@ cd decal/docs/examples/${name}
 cargo run`;
 ---
 
-<figure class="output not-content">
-	<Image src={output} alt={alt} width={Math.round(output.width / density)} densities={[density]} />
-</figure>
+<Render src={output} alt={alt} />
 
 {Astro.slots.has('default') && <Aside><slot /></Aside>}
 
@@ -65,22 +63,3 @@ cargo run`;
 <AnchorHeading level={2} id="source">Source</AnchorHeading>
 <Code code={published.trimEnd()} lang="toml" title="Cargo.toml" />
 <Code code={source.trimEnd()} lang="rust" title="src/main.rs" />
-
-<style>
-	.output {
-		display: flex;
-		justify-content: center;
-		margin-top: 1.5rem;
-		padding: 1.5rem;
-		border: 1px solid var(--sl-color-gray-5);
-		border-radius: 0.5rem;
-		background-color: var(--sl-color-gray-7, var(--sl-color-gray-6));
-		background-image: radial-gradient(var(--sl-color-gray-5) 1px, transparent 1px);
-		background-size: 16px 16px;
-	}
-
-	.output img {
-		max-width: 100%;
-		height: auto;
-	}
-</style>
