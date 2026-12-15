@@ -9,7 +9,12 @@ repository.workspace = true
 homepage.workspace = true
 keywords = ["svg", "graphics", "rendering", "image", "vector"]
 categories = ["graphics", "rendering", "multimedia::images", "wasm"]
-exclude = ["/examples"]
+exclude = [
+    "/tests/fixtures/NotoColorEmoji.ttf",
+    "/tests/fixtures/NotoColorEmoji-OFL.txt",
+    "/tests/fixtures/Twemoji.ttf",
+    "/tests/fixtures/Twemoji-LICENSE.md",
+]
 readme = "../README.md"
 autobenches = false
 
