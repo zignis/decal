@@ -199,9 +199,12 @@ impl Filter {
         self.extent = if self.primitives.is_empty() {
             next.extent
         } else {
-            self.extent
-                .zip(next.extent)
-                .map(|([t1, r1, b1, l1], [t2, r2, b2, l2])| [t1 + t2, r1 + r2, b1 + b2, l1 + l2])
+            match (self.extent, next.extent) {
+                (Some([t1, r1, b1, l1]), Some([t2, r2, b2, l2])) => {
+                    Some([t1 + t2, r1 + r2, b1 + b2, l1 + l2])
+                }
+                _ => None,
+            }
         };
         self.filter_units = next.filter_units;
         self.primitive_units = next.primitive_units;
@@ -270,14 +273,26 @@ impl Display for Filter {
 impl From<Vec<Filter>> for Filter {
     #[inline]
     fn from(value: Vec<Filter>) -> Self {
-        value.into_iter().fold(Filter::default(), Filter::append)
+        let mut filter = Filter::default();
+
+        for next in value {
+            filter = filter.append(next);
+        }
+
+        filter
     }
 }
 
 impl<const N: usize> From<[Filter; N]> for Filter {
     #[inline]
     fn from(value: [Filter; N]) -> Self {
-        value.into_iter().fold(Filter::default(), Filter::append)
+        let mut filter = Filter::default();
+
+        for next in value {
+            filter = filter.append(next);
+        }
+
+        filter
     }
 }
 

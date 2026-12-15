@@ -94,19 +94,27 @@ impl ColorGlyph {
     ///
     /// Returns `None` if no layer draws anything.
     fn from_outline(outline: &Outline, palette: Option<ColorPalette>) -> Option<Self> {
-        let layers: Vec<_> = (0..outline.len())
-            .filter_map(|index| outline.get(index))
-            .filter_map(|layer| {
-                let commands: Vec<_> = layer.path().commands().collect();
+        let mut layers = Vec::with_capacity(outline.len());
 
-                Some(ColorLayer {
-                    path: GlyphPath::new(&commands)?,
-                    color: palette
-                        .zip(layer.color_index())
-                        .map(|(palette, index)| palette_color(palette.get(index))),
-                })
-            })
-            .collect();
+        for i in 0..outline.len() {
+            let Some(layer) = outline.get(i) else {
+                continue;
+            };
+
+            let commands: Vec<_> = layer.path().commands().collect();
+
+            // layers whose outline draws nothing are skipped
+            let Some(path) = GlyphPath::new(&commands) else {
+                continue;
+            };
+
+            let color = match (palette, layer.color_index()) {
+                (Some(palette), Some(index)) => Some(palette_color(palette.get(index))),
+                _ => None,
+            };
+
+            layers.push(ColorLayer { path, color });
+        }
 
         if layers.is_empty() {
             None
@@ -124,9 +132,13 @@ impl ColorGlyph {
     ///
     /// `y` is the baseline.
     pub(crate) fn ink(&self, x: f32, y: f32) -> Bounds {
-        self.layers.iter().fold(Bounds::Empty, |bounds, layer| {
-            bounds.union(layer.path.ink(x, y))
-        })
+        let mut bounds = Bounds::Empty;
+
+        for layer in &self.layers {
+            bounds = bounds.union(layer.path.ink(x, y));
+        }
+
+        bounds
     }
 }
 

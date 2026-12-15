@@ -347,26 +347,22 @@ impl TextLayout {
     ///
     /// `typography` is the typography of the node.
     pub(crate) fn new(meta: &TextMeta, typography: &Typography, fonts: &mut FontRegistry) -> Self {
-        let families = meta
-            .spans
-            .iter()
-            .map(|span| {
-                (!span.hidden).then(|| fonts.resolve_text_family(span.typography.family.as_deref()))
-            })
-            .collect::<Vec<_>>();
+        let mut visible = Vec::with_capacity(meta.spans.len());
+
+        for (index, span) in meta.spans.iter().enumerate() {
+            if !span.hidden {
+                let family = fonts.resolve_text_family(span.typography.family.as_deref());
+                visible.push((index, span, family));
+            }
+        }
 
         let root_family = fonts.resolve_text_family(typography.family.as_deref());
+        let mut spans = Vec::with_capacity(visible.len());
 
-        let spans = meta
-            .spans
-            .iter()
-            .zip(&families)
-            .enumerate()
-            .filter_map(|(idx, (span, family))| {
-                let attrs = text_attrs(&span.typography, family.as_deref()?, fonts);
-                Some((span.content.as_str(), attrs.metadata(idx)))
-            })
-            .collect::<Vec<_>>();
+        for (index, span, family) in &visible {
+            let attrs = text_attrs(&span.typography, family, fonts);
+            spans.push((span.content.as_str(), attrs.metadata(*index)));
+        }
 
         let root_attrs = text_attrs(typography, &root_family, fonts);
 

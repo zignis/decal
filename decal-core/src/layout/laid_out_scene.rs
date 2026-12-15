@@ -534,9 +534,12 @@ impl LayoutPartialTree for LayoutTree<'_, '_> {
                                 *text = Some(TextLayout::new(meta, &node.typography, fonts));
                             }
 
-                            text.as_mut().map_or(taffy::Size::ZERO, |text| {
-                                text.measure(known_dimensions, available_space, fonts)
-                            })
+                            match text {
+                                Some(text) => {
+                                    text.measure(known_dimensions, available_space, fonts)
+                                }
+                                None => taffy::Size::ZERO,
+                            }
                         },
                     )
                 }
