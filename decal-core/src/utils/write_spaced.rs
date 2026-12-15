@@ -1,3 +1,4 @@
+use crate::utils::FloatWriter;
 use std::fmt::Write;
 
 /// Writes elements from an iterator separated by single spaces.
@@ -23,13 +24,19 @@ where
     Ok(())
 }
 
+/// Writes floats separated by single spaces.
+pub(crate) fn write_floats<W, I>(out: &mut W, values: I) -> std::fmt::Result
+where
+    W: Write,
+    I: IntoIterator<Item = f32>,
+{
+    write_spaced(out, values.into_iter(), FloatWriter::write_float)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
-        test_utils::str_sink,
-        utils::FloatWriter,
-    };
+    use crate::test_utils::str_sink;
     use std::iter;
 
     #[test]

@@ -15,9 +15,8 @@ use crate::{
     },
     utils::{
         ElementWriter,
-        FloatWriter,
         IsDefault,
-        write_spaced,
+        write_floats,
     },
 };
 use enum_display::EnumDisplay;
@@ -103,13 +102,10 @@ impl Display for ColorMatrix {
 
         color_matrix = match self.kind {
             ColorMatrixType::Matrix(matrix) => {
+                let values = matrix.iter().flatten().map(FiniteF32::get);
                 color_matrix
                     .attr("type", "matrix")?
-                    .write_attr("values", |out| {
-                        write_spaced(out, matrix.iter().flatten(), |out, value| {
-                            out.write_float(value.get())
-                        })
-                    })
+                    .write_attr("values", |out| write_floats(out, values))
             }
             ColorMatrixType::Saturate(value) => {
                 color_matrix.attr("type", "saturate")?.attr("values", value)

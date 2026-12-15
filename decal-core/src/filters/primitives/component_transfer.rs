@@ -15,9 +15,8 @@ use crate::{
     },
     utils::{
         ElementWriter,
-        FloatWriter,
         IsDefault,
-        write_spaced,
+        write_floats,
     },
 };
 use smart_default::SmartDefault;
@@ -62,23 +61,18 @@ impl TransferFunctionInner {
         let func_el = ElementWriter::new(out, element_name)?;
 
         match self {
-            Self::Table(values) => {
+            Self::Identity => unreachable!("identity functions not written"),
+            Self::Table(values) | Self::Discrete(values) => {
+                let kind = if matches!(self, Self::Table(_)) {
+                    "table"
+                } else {
+                    "discrete"
+                };
+                let values = values.iter().map(|value| value.get());
+
                 func_el
-                    .attr("type", "table")?
-                    .write_attr("tableValues", |out| {
-                        write_spaced(out, values.iter(), |out, value| {
-                            out.write_float(value.get())
-                        })
-                    })
-            }
-            Self::Discrete(values) => {
-                func_el
-                    .attr("type", "discrete")?
-                    .write_attr("tableValues", |out| {
-                        write_spaced(out, values.iter(), |out, value| {
-                            out.write_float(value.get())
-                        })
-                    })
+                    .attr("type", kind)?
+                    .write_attr("tableValues", |out| write_floats(out, values))
             }
             Self::Linear { slope, intercept } => func_el
                 .attr("type", "linear")?
@@ -92,7 +86,6 @@ impl TransferFunctionInner {
                 ("exponent", *exponent),
                 ("offset", *offset),
             ]),
-            _ => unreachable!(),
         }?
         .close()
     }

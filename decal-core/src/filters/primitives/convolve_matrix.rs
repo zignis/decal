@@ -13,9 +13,8 @@ use crate::{
     },
     utils::{
         ElementWriter,
-        FloatWriter,
         IsDefault,
-        write_spaced,
+        write_floats,
     },
 };
 use smart_default::SmartDefault;
@@ -106,9 +105,7 @@ impl Display for ConvolveMatrix {
             .attr("in", self.input.map(|x| (x,)))?
             .attr_if("order", (&self.order,), !self.order.is_default())?
             .write_attr("kernelMatrix", |out| {
-                write_spaced(out, self.kernel_matrix.iter(), |out, value| {
-                    out.write_float(value.get())
-                })
+                write_floats(out, self.kernel_matrix.iter().map(FiniteF32::get))
             })?
             .attr("divisor", self.divisor)?
             .attr_if("bias", self.bias, self.bias.get() != 0.0)?
