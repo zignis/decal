@@ -1,6 +1,6 @@
 decal! {
     Row {
-        Text("Stencil")
+        Text("stencil")
             .font_size(64.0)
             .line_height(72.0)
             .font_weight(FontWeight::Bold)
