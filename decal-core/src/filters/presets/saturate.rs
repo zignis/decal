@@ -3,12 +3,7 @@ use crate::filters::Filter;
 impl Filter {
     /// Creates a saturation filter effect with the specified intensity.
     ///
-    /// # Arguments
-    /// - `amount`: The saturation multiplier where `0.0` produces a fully
-    ///   desaturated image and `1.0` leaves saturation unchanged.
-    ///
-    /// # Returns
-    /// - [`Filter`] applying a saturation adjustment effect.
+    /// `0.0` fully desaturates the image and `1.0` leaves it unchanged.
     ///
     /// # Reference
     ///

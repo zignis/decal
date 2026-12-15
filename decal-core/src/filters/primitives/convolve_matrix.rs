@@ -5,17 +5,16 @@ use crate::{
         primitives::PrimitiveBuilder,
     },
     macros::ff32,
-    paint::ResourceIri,
     primitives::{
         ColorInterpolation,
         EdgeMode,
         FilterInput,
     },
+    svg::ResourceIri,
     utils::{
         ElementWriter,
-        FloatWriter,
         IsDefault,
-        write_spaced,
+        write_floats,
     },
 };
 use smart_default::SmartDefault;
@@ -83,12 +82,6 @@ pub struct ConvolveMatrix {
 impl ConvolveMatrix {
     /// Creates a new [`ConvolveMatrix`] primitive with the provided kernel
     /// matrix.
-    ///
-    /// # Arguments
-    /// - `kernel_matrix`: The convolution kernel values.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn new(kernel_matrix: Vec<f32>) -> Self {
         ConvolveMatrix {
             kernel_matrix: kernel_matrix.into_iter().map(|x| ff32!(x)).collect(),
@@ -112,9 +105,7 @@ impl Display for ConvolveMatrix {
             .attr("in", self.input.map(|x| (x,)))?
             .attr_if("order", (&self.order,), !self.order.is_default())?
             .write_attr("kernelMatrix", |out| {
-                write_spaced(out, self.kernel_matrix.iter(), |out, value| {
-                    out.write_float(value.get())
-                })
+                write_floats(out, self.kernel_matrix.iter().map(FiniteF32::get))
             })?
             .attr("divisor", self.divisor)?
             .attr_if("bias", self.bias, self.bias.get() != 0.0)?
@@ -134,14 +125,8 @@ impl Display for ConvolveMatrix {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, ConvolveMatrix> {
+impl PrimitiveBuilder<'_, ConvolveMatrix> {
     /// Sets the input for the convolution operation.
-    ///
-    /// # Arguments
-    /// - `input`: The [`FilterInput`] used as the source graphic.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn input<T>(mut self, input: T) -> Self
     where
         T: Into<FilterInput>,
@@ -151,12 +136,6 @@ impl<'a> PrimitiveBuilder<'a, ConvolveMatrix> {
     }
 
     /// Sets the kernel order for the convolution.
-    ///
-    /// # Arguments
-    /// - `order`: The convolution [`Order`].
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn order<T>(mut self, order: T) -> Self
     where
         T: Into<Order>,
@@ -166,12 +145,6 @@ impl<'a> PrimitiveBuilder<'a, ConvolveMatrix> {
     }
 
     /// Sets the divisor applied to the kernel sum.
-    ///
-    /// # Arguments
-    /// - `divisor`: The divisor value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn divisor<T>(mut self, divisor: T) -> Self
     where
         T: Into<Option<f32>>,
@@ -181,24 +154,12 @@ impl<'a> PrimitiveBuilder<'a, ConvolveMatrix> {
     }
 
     /// Sets the bias added to the convolution result.
-    ///
-    /// # Arguments
-    /// - `bias`: The bias value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn bias(mut self, bias: f32) -> Self {
         self.inner.bias = ff32!(bias);
         self
     }
 
     /// Sets the target X coordinate within the kernel.
-    ///
-    /// # Arguments
-    /// - `target_x`: The target X index.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn target_x<T>(mut self, target_x: T) -> Self
     where
         T: Into<Option<u32>>,
@@ -208,12 +169,6 @@ impl<'a> PrimitiveBuilder<'a, ConvolveMatrix> {
     }
 
     /// Sets the target Y coordinate within the kernel.
-    ///
-    /// # Arguments
-    /// - `target_y`: The target Y index.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn target_y<T>(mut self, target_y: T) -> Self
     where
         T: Into<Option<u32>>,
@@ -223,36 +178,18 @@ impl<'a> PrimitiveBuilder<'a, ConvolveMatrix> {
     }
 
     /// Sets the edge handling mode.
-    ///
-    /// # Arguments
-    /// - `edge_mode`: The [`EdgeMode`] to apply.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn edge_mode(mut self, edge_mode: EdgeMode) -> Self {
         self.inner.edge_mode = edge_mode;
         self
     }
 
     /// Controls whether the alpha channel is preserved.
-    ///
-    /// # Arguments
-    /// - `value`: Whether to preserve the alpha channel.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn preserve_alpha(mut self, value: bool) -> Self {
         self.inner.preserve_alpha = value;
         self
     }
 
     /// Sets the color interpolation space used during filtering.
-    ///
-    /// # Arguments
-    /// - `value`: The [`ColorInterpolation`] space to apply.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
         self.inner.color_interpolation = value;
         self

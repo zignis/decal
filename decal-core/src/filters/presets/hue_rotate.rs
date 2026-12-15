@@ -3,11 +3,7 @@ use crate::filters::Filter;
 impl Filter {
     /// Creates a hue rotation filter effect with the specified rotation angle.
     ///
-    /// # Arguments
-    /// - `angle`: The hue rotation angle in degrees.
-    ///
-    /// # Returns
-    /// - [`Filter`] applying a hue rotation effect.
+    /// The angle is in degrees.
     ///
     /// # Reference
     ///

@@ -23,22 +23,14 @@ pub(crate) struct Typography {
     pub(crate) align: Option<TextAlign>,
     pub(crate) wrap: Option<TextWrap>,
     pub(crate) ellipsize: Option<Ellipsize>,
-    // TODO pub word_spacing: Option<f32>,
-    // TODO pub decoration: Option<TextDecoration>,
-    // computed during layout
-    pub(crate) resolved_family: String,
 }
 
 impl Typography {
-    // noinspection RsLiveness
     /// Cascades typography properties from a parent typography context.
     ///
     /// Any field that is not explicitly set on `self` will inherit the
     /// corresponding value from `parent`. Fields that are already set are left
     /// unchanged.
-    ///
-    /// # Arguments
-    /// - `parent`: The parent [`Typography`] to inherit values from.
     pub(crate) fn cascade_from(&mut self, parent: &Typography) {
         macro_rules! inherit {
             ($field:ident) => {

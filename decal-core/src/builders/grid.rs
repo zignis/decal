@@ -1,60 +1,44 @@
+use super::NodeData;
 use crate::{
     capabilities::*,
     layout::{
+        LayoutStyle,
         Node,
         NodeKind,
-        Typography,
     },
-    macros::impl_node_builder,
-    paint::{
-        Appearance,
-        Resource,
-    },
+    macros::impl_sealed,
 };
-use taffy::prelude::*;
+use taffy::Display;
 
 /// Grid container node.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Grid {
-    layout: Style,
-    visual: Appearance,
-    typography: Typography,
-    resources: Vec<Resource>,
+    data: NodeData,
 }
 
-impl_node_builder! {
-    Grid,
-    build(this) {
-        Node::new(
-            NodeKind::Grid,
-            this.layout,
-            this.visual,
-            Some(this.typography),
-            this.resources
-        )
+impl_sealed!(Grid);
+
+impl Drawable for Grid {
+    fn finish(self) -> Node {
+        Node::new(NodeKind::Grid, self.data)
+    }
+}
+
+impl Default for Grid {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
 impl Grid {
     /// Creates a new [`Grid`] node.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn new() -> Self {
         Self {
-            layout: Style {
+            data: NodeData::with_style(LayoutStyle {
                 display: Display::Grid,
                 ..Default::default()
-            },
-            ..Default::default()
+            }),
         }
-    }
-}
-
-impl Hideable for Grid {
-    fn hidden(mut self, value: bool) -> Self {
-        self.layout.display = if value { Display::None } else { Display::Grid };
-        self
     }
 }
 
@@ -67,13 +51,13 @@ impl Gap for Grid {}
 impl ContainerAlignment for Grid {}
 impl Margin for Grid {}
 impl Padding for Grid {}
-impl Clippable for Grid {}
+impl Clipping for Grid {}
 impl Opacity for Grid {}
-impl Positioned for Grid {}
+impl Positioning for Grid {}
 impl Transformation for Grid {}
-impl Textual for Grid {}
+impl TextStyle for Grid {}
 impl SelfAlignment for Grid {}
 impl Visibility for Grid {}
 impl FilterEffects for Grid {}
-impl Blendable for Grid {}
+impl Blending for Grid {}
 impl GridContainer for Grid {}

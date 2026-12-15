@@ -14,15 +14,18 @@ let fonts = FontRegistry::new().load_system_fonts();
 let mut engine = Engine::new(EngineOptions::default().fonts(fonts));
 ```
 
-A scene can be rendered any number of times. Each render computes the layout
-again.
+A scene can be rendered any number of times by any engine. Each render computes
+the layout again.
+
+The engine caches text and images of recent renders. `clear_caches` can be used
+to clear these caches.
 
 ## SVG
 
 `vectorize` returns the SVG as a `String`, with the scene size before scaling:
 
 ```rust
-let (svg, size) = engine.vectorize(&mut scene, &VectorizeOptions::default())?;
+let (svg, size) = engine.vectorize(&scene, &VectorizeOptions::default())?;
 std::fs::write("output.svg", svg)?;
 ```
 
@@ -32,7 +35,7 @@ returns the size before scaling:
 
 ```rust
 let mut svg = String::new();
-let size = engine.stream_vector(&mut svg, &mut scene, &VectorizeOptions::default())?;
+let size = engine.stream_vector(&mut svg, &scene, &VectorizeOptions::default())?;
 ```
 
 The rendered SVG is self-contained except remote image URLs. Text is drawn as
@@ -60,7 +63,7 @@ let options = VectorizeOptions::default()
 [resvg](https://github.com/linebender/resvg):
 
 ```rust
-let (pixmap, size) = engine.rasterize(&mut scene, &RasterizeOptions::default())?;
+let (pixmap, size) = engine.rasterize(&scene, &RasterizeOptions::default())?;
 pixmap.save_png("output.png")?;
 let bytes = pixmap.encode_png()?;
 ```
@@ -71,7 +74,7 @@ still the scene size:
 
 ```rust
 let options = RasterizeOptions::default().scale(2.0);
-let (pixmap, size) = engine.rasterize(&mut scene, &options)?;
+let (pixmap, size) = engine.rasterize(&scene, &options)?;
 // pixmap is twice as wide and tall as size
 ```
 
@@ -101,7 +104,7 @@ remote images with async I/O before rendering:
 
 ```rust
 let (pixmap, size) = engine
-    .rasterize_async(&mut scene, &RasterizeOptions::default())
+    .rasterize_async(&scene, &RasterizeOptions::default())
     .await?;
 ```
 
@@ -118,22 +121,20 @@ Missing fonts, glyphs, and images are logged as warnings instead.
 ## Parallel rendering
 
 An engine renders one scene at a time. To render on several threads, clone the
-engine for each thread:
+engine for each thread. Scenes can be shared between threads:
 
 ```rust
 use std::thread;
 
 let fonts = FontRegistry::new().load_system_fonts();
 let engine = Engine::new(EngineOptions::default().fonts(fonts));
+let scene = decal! { Text("hello") };
 
 thread::scope(|scope| {
-    for name in ["alice", "bob", "tom"] {
+    for scale in [1.0, 2.0, 3.0] {
         let mut engine = engine.clone();
-
-        scope.spawn(move || {
-            let mut scene = decal! { Text(name) };
-            engine.vectorize(&mut scene, &VectorizeOptions::default())
-        });
+        let scene = &scene;
+        scope.spawn(move || engine.rasterize(scene, &RasterizeOptions::default().scale(scale)));
     }
 });
 ```

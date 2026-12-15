@@ -14,7 +14,8 @@ docs/
 │   ├── assets/scenes/   # rendered snippets
 │   ├── components/
 │   ├── content/docs/    # doc pages
-│   └── styles/
+│   ├── styles/
+│   └── themes/          # code block themes
 ├── astro.config.mjs
 └── ec.config.mjs
 ```
@@ -42,3 +43,8 @@ cargo run --release name-of-snippet
 ```
 
 The renders are written to `src/assets/scenes/`.
+
+## Theme
+
+The code blocks use the syntax colors of
+[mdBook](https://github.com/rust-lang/mdBook) (MPL-2.0).

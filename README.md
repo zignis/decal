@@ -29,4 +29,4 @@ by [Svengraph](http://svengraph.deviantart.com/), licensed under [CC BY 3.0](htt
 
 ## AI Usage Policy
 
-See [AI Usage Disclosure](AI_POLICY.md) for details on the limited use of LLMs in `decal`.
+See [AI Usage Disclosure](AI_POLICY.md) for details on how LLMs were used in `decal`.

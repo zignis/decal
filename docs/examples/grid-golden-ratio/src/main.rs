@@ -19,7 +19,7 @@ fn main() {
         (0x2f3e46, (16, 17), (25, 26)),
     ];
 
-    let mut golden_ratio = decal! {
+    let golden_ratio = decal! {
         Grid {
             for (color, r, c) in children {
                 Block {}
@@ -34,13 +34,13 @@ fn main() {
     };
 
     let (svg, _size) = engine
-        .vectorize(&mut golden_ratio, &VectorizeOptions::default())
+        .vectorize(&golden_ratio, &VectorizeOptions::default())
         .unwrap();
 
     fs::write("./output.svg", svg).unwrap();
 
     let (pixmap, _size) = engine
-        .rasterize(&mut golden_ratio, &RasterizeOptions::default())
+        .rasterize(&golden_ratio, &RasterizeOptions::default().scale(2.0))
         .unwrap();
 
     pixmap.save_png("./output.png").unwrap();

@@ -1,7 +1,11 @@
 use crate::{
     primitives::{
+        FilterUnits,
         IntoOptionalLength,
         Length,
+        LengthPercentage,
+        Rect,
+        Size,
     },
     utils::IsDefault,
 };
@@ -12,7 +16,10 @@ use std::fmt::{
 
 mod private {
     use crate::{
-        primitives::Length,
+        primitives::{
+            Length,
+            LengthPercentage,
+        },
         utils::IsDefault,
     };
     use smart_default::SmartDefault;
@@ -21,13 +28,13 @@ mod private {
     #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, SmartDefault)]
     pub struct FilterRegion {
         #[default(Length::percent(-10.0))]
-        pub(super) x: Length<false, true>,
+        pub(super) x: LengthPercentage,
         #[default(Length::percent(-10.0))]
-        pub(super) y: Length<false, true>,
+        pub(super) y: LengthPercentage,
         #[default(Length::percent(120.0))]
-        pub(super) width: Length<false, true>,
+        pub(super) width: LengthPercentage,
         #[default(Length::percent(120.0))]
-        pub(super) height: Length<false, true>,
+        pub(super) height: LengthPercentage,
     }
 
     impl IsDefault for FilterRegion {}
@@ -40,17 +47,10 @@ mod private {
 
 pub(crate) use private::*;
 
+const EPSILON: f32 = 1e-3;
+
 impl FilterRegion {
     /// Creates a region in user space units.
-    ///
-    /// # Arguments
-    /// - `x`: The left edge of the region.
-    /// - `y`: The top edge of the region.
-    /// - `width`: The width of the region.
-    /// - `height`: The height of the region.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn user_space(x: f32, y: f32, width: f32, height: f32) -> Self {
         Self {
             x: Length::units(x),
@@ -59,50 +59,72 @@ impl FilterRegion {
             height: Length::units(height),
         }
     }
+
+    /// Returns how far the region extends past each edge of an element of the
+    /// given size. Percentages are resolved against `viewport` in user space
+    /// units.
+    pub(crate) fn outset(
+        &self,
+        units: FilterUnits,
+        width: f32,
+        height: f32,
+        viewport: Size<f32>,
+    ) -> Rect<f32> {
+        let resolve = |length: LengthPercentage, full: f32| length.resolve_abs(full).unwrap_or(0.0);
+
+        let (x, y, w, h) = match units {
+            // fractions of the element size
+            FilterUnits::ObjectBoundingBox => (
+                resolve(self.x, 1.0) * width,
+                resolve(self.y, 1.0) * height,
+                resolve(self.width, 1.0) * width,
+                resolve(self.height, 1.0) * height,
+            ),
+            // pct are relative to the viewport
+            FilterUnits::UserSpaceOnUse => (
+                resolve(self.x, viewport.width()),
+                resolve(self.y, viewport.height()),
+                resolve(self.width, viewport.width()),
+                resolve(self.height, viewport.height()),
+            ),
+        };
+
+        // float error should not add a whole unit
+        let units = |distance: f32| (distance - EPSILON).max(0.0).ceil();
+
+        Rect::from_values(
+            units(-y),
+            units(x + w - width),
+            units(y + h - height),
+            units(-x),
+        )
+    }
 }
 
 /// Configuration trait for modifying the filter region.
 pub trait FilterRegionConfig: HasFilterRegion {
     /// Sets the x-offset of the filter region.
-    ///
-    /// # Arguments
-    /// - `x`: The horizontal offset of the region.
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn x<T>(mut self, x: T) -> Self
     where
-        T: IntoOptionalLength<false, true>,
+        T: IntoOptionalLength<LengthPercentage>,
     {
         self.region_mut().x = x.into_optional_length().unwrap_or(Length::percent(-10.0));
         self
     }
 
     /// Sets the y-offset of the filter region.
-    ///
-    /// # Arguments
-    /// - `y`: The vertical offset of the region.
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn y<T>(mut self, y: T) -> Self
     where
-        T: IntoOptionalLength<false, true>,
+        T: IntoOptionalLength<LengthPercentage>,
     {
         self.region_mut().y = y.into_optional_length().unwrap_or(Length::percent(-10.0));
         self
     }
 
     /// Sets the width of the filter region.
-    ///
-    /// # Arguments
-    /// - `width`: The width of the region.
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn width<T>(mut self, width: T) -> Self
     where
-        T: IntoOptionalLength<false, true>,
+        T: IntoOptionalLength<LengthPercentage>,
     {
         self.region_mut().width = width
             .into_optional_length()
@@ -111,15 +133,9 @@ pub trait FilterRegionConfig: HasFilterRegion {
     }
 
     /// Sets the height of the filter region.
-    ///
-    /// # Arguments
-    /// - `height`: The height of the region.
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn height<T>(mut self, height: T) -> Self
     where
-        T: IntoOptionalLength<false, true>,
+        T: IntoOptionalLength<LengthPercentage>,
     {
         self.region_mut().height = height
             .into_optional_length()
@@ -151,5 +167,36 @@ impl Display for FilterRegion {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const VIEWPORT: Size<f32> = Size::from_values(400.0, 300.0);
+
+    #[test]
+    fn outsets_bounding_box_regions() {
+        let outset =
+            FilterRegion::default().outset(FilterUnits::ObjectBoundingBox, 100.0, 50.0, VIEWPORT);
+        assert_eq!(outset.tuple(), (5.0, 10.0, 5.0, 10.0));
+    }
+
+    #[test]
+    fn outsets_user_space_regions() {
+        let region = FilterRegion::user_space(-4.0, 2.0, 120.0, 40.0);
+        let outset = region.outset(FilterUnits::UserSpaceOnUse, 100.0, 50.0, VIEWPORT);
+        assert_eq!(outset.tuple(), (0.0, 16.0, 0.0, 4.0));
+    }
+
+    #[test]
+    fn resolves_user_space_pct_against_viewport() {
+        let region = FilterRegion {
+            x: Length::percent(-5.0),
+            ..FilterRegion::user_space(0.0, 0.0, 100.0, 50.0)
+        };
+        let outset = region.outset(FilterUnits::UserSpaceOnUse, 100.0, 50.0, VIEWPORT);
+        assert_eq!(outset.tuple(), (0.0, 0.0, 0.0, 20.0));
     }
 }

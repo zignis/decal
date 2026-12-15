@@ -1,27 +1,23 @@
 use super::Drawable;
 use crate::{
     attributes::{
-        IntoMargin,
-        IntoMarginPair,
+        IntoEdges,
+        IntoPair,
     },
-    primitives::IntoOptionalLength,
+    primitives::{
+        IntoOptionalLength,
+        Length,
+    },
 };
 
 macro_rules! impl_side {
     ($method:ident, $field:ident) => {
         #[doc = concat!("Sets the margin for the `", stringify!($field), "` side.")]
-        #[doc = ""]
-        #[doc = "# Arguments"]
-        #[doc = "- `value`: The margin value convertible using [`IntoOptionalLength`]."]
-        #[doc = ""]
-        #[doc = "# Returns"]
-        #[doc = "- [`Self`]"]
         fn $method<T>(mut self, value: T) -> Self
         where
             T: IntoOptionalLength,
         {
-            self.layout_mut().margin.$field =
-                value.into_optional_length().unwrap_or_default().into();
+            self.style_mut().margin.$field = value.into_optional_length().unwrap_or_default();
             self
         }
     };
@@ -29,54 +25,35 @@ macro_rules! impl_side {
 
 /// Capability for configuring margin around a node.
 pub trait Margin: Drawable {
-    /// Sets the margin for all four sides of the node.
-    ///
-    /// # Arguments
-    /// - `value`: The margin definition convertible using [`IntoMargin`].
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// Sets the margin for all four sides of the node. Accepts the shorthand
+    /// forms described in [`IntoEdges`].
     fn margin<T>(mut self, value: T) -> Self
     where
-        T: IntoMargin,
+        T: IntoEdges<Length>,
     {
-        self.layout_mut().margin = value.into_margin().unwrap_or_default().into();
+        self.style_mut().margin = value.into_edges().unwrap_or_default();
         self
     }
 
     /// Sets the horizontal margins for the left and right sides.
-    ///
-    /// # Arguments
-    /// - `value`: The horizontal margin values convertible using
-    ///   [`IntoMarginPair`].
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn margin_x<T>(mut self, value: T) -> Self
     where
-        T: IntoMarginPair,
+        T: IntoPair<Length>,
     {
-        let (left, right) = value.into_margin_pair().unwrap_or_default();
-        self.layout_mut().margin.left = left.into();
-        self.layout_mut().margin.right = right.into();
+        let (left, right) = value.into_pair().unwrap_or_default();
+        self.style_mut().margin.left = left;
+        self.style_mut().margin.right = right;
         self
     }
 
     /// Sets the vertical margins for the top and bottom sides.
-    ///
-    /// # Arguments
-    /// - `value`: The vertical margin values convertible using
-    ///   [`IntoMarginPair`].
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn margin_y<T>(mut self, value: T) -> Self
     where
-        T: IntoMarginPair,
+        T: IntoPair<Length>,
     {
-        let (top, bottom) = value.into_margin_pair().unwrap_or_default();
-        self.layout_mut().margin.top = top.into();
-        self.layout_mut().margin.bottom = bottom.into();
+        let (top, bottom) = value.into_pair().unwrap_or_default();
+        self.style_mut().margin.top = top;
+        self.style_mut().margin.bottom = bottom;
         self
     }
 

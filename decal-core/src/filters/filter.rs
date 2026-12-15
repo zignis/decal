@@ -6,12 +6,14 @@ use crate::{
         context::FilterContext,
         primitives::FilterPrimitive,
     },
-    paint::ResourceIri,
     primitives::{
         ColorInterpolation,
         FilterUnits,
         PrimitiveUnits,
+        Rect,
+        Size,
     },
+    svg::ResourceIri,
     utils::{
         ElementWriter,
         IsDefault,
@@ -54,10 +56,7 @@ impl Filter {
     /// primitives, expecting them to use the result of the previous filter
     /// primitive as their input.
     ///
-    /// # Arguments
-    /// - `build`: The closure used to populate the filter with primitives.
-    ///
-    /// # Example
+    /// # Examples
     ///
     /// ```rust
     /// # use decal::prelude::*;
@@ -71,9 +70,6 @@ impl Filter {
     ///         .finish();
     /// });
     /// ```
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn new<T>(build: T) -> Self
     where
         T: FnOnce(&mut FilterContext),
@@ -89,12 +85,6 @@ impl Filter {
     }
 
     /// Creates a preset filter.
-    ///
-    /// # Arguments
-    /// - `build`: The filter closure.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn preset<T>(build: T) -> Self
     where
         T: FnOnce(&mut FilterContext),
@@ -106,40 +96,52 @@ impl Filter {
     }
 
     /// Sets how far the effect reaches outside the element.
-    ///
-    /// # Arguments
-    /// - `top`: The distance above the element.
-    /// - `right`: The distance to the right of the element.
-    /// - `bottom`: The distance below the element.
-    /// - `left`: The distance to the left of the element.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn extent(mut self, top: f32, right: f32, bottom: f32, left: f32) -> Self {
         let units = |value: f32| value.max(0.0).ceil() as u32;
         self.extent = Some([units(top), units(right), units(bottom), units(left)]);
         self
     }
 
+    /// Returns the extent of a preset whose region is unset.
+    fn preset_extent(&self) -> Option<[u32; 4]> {
+        self.extent
+            .filter(|_| self.region.is_default() && self.filter_units.is_default())
+    }
+
     /// Returns `true` if the filter region is sized to the element.
     pub(crate) fn has_sized_region(&self) -> bool {
-        self.region.is_default()
-            && self.filter_units.is_default()
-            && self
-                .extent
-                .is_some_and(|extent| extent.iter().any(|&reach| reach > 0))
+        self.preset_extent()
+            .is_some_and(|extent| extent.iter().any(|&reach| reach > 0))
+    }
+
+    /// Returns `true` if the filter has no primitives.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.primitives.is_empty()
+    }
+
+    /// Returns how far the filter reaches outside an element of the given size.
+    /// Percentages are resolved against `viewport` in user space units.
+    pub(crate) fn reach(&self, width: f32, height: f32, viewport: Size<f32>) -> Rect<f32> {
+        self.preset_reach().unwrap_or_else(|| {
+            self.region
+                .outset(self.filter_units, width, height, viewport)
+        })
+    }
+
+    /// Returns how far a preset whose region is unset reaches outside an
+    /// element.
+    ///
+    /// Returns `None` if the filter is not a preset with an unset region.
+    pub(crate) fn preset_reach(&self) -> Option<Rect<f32>> {
+        self.preset_extent().map(|[top, right, bottom, left]| {
+            Rect::from_values(top as f32, right as f32, bottom as f32, left as f32)
+        })
     }
 
     /// Returns a copy of the filter with its region sized to an element of
-    /// the given size.
+    /// the given size. The region of the copy is in user space units.
     ///
-    /// # Arguments
-    /// - `width`: The width of the filtered element.
-    /// - `height`: The height of the filtered element.
-    ///
-    /// # Returns
-    /// - `Some(Filter)` with a region in user space units.
-    /// - `None` if the region is not sized to the element.
+    /// Returns `None` if the region is not sized to the element.
     pub(crate) fn sized(&self, width: f32, height: f32) -> Option<Filter> {
         if !self.has_sized_region() {
             return None;
@@ -147,26 +149,25 @@ impl Filter {
 
         let [top, right, bottom, left] = self.extent?.map(|reach| reach as f32);
 
-        Some(Filter {
+        Some(self.with_user_region(FilterRegion::user_space(
+            -left,
+            -top,
+            width + left + right,
+            height + top + bottom,
+        )))
+    }
+
+    /// Returns a copy of the filter with the given region in user space units.
+    pub(crate) fn with_user_region(&self, region: FilterRegion) -> Filter {
+        Filter {
             filter_units: FilterUnits::UserSpaceOnUse,
-            region: FilterRegion::user_space(
-                -left,
-                -top,
-                width + left + right,
-                height + top + bottom,
-            ),
+            region,
             extent: None,
             ..self.clone()
-        })
+        }
     }
 
     /// Sets the coordinate system used for interpreting the filter region.
-    ///
-    /// # Arguments
-    /// - `value`: The [`FilterUnits`] value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn filter_units<I>(mut self, value: I) -> Self
     where
         I: Into<Option<FilterUnits>>,
@@ -177,12 +178,6 @@ impl Filter {
 
     /// Sets the coordinate system used for interpreting filter primitive
     /// subregions.
-    ///
-    /// # Arguments
-    /// - `value`: The [`PrimitiveUnits`] value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn primitive_units<I>(mut self, value: I) -> Self
     where
         I: Into<Option<PrimitiveUnits>>,
@@ -192,12 +187,6 @@ impl Filter {
     }
 
     /// Sets the color interpolation space used during filter evaluation.
-    ///
-    /// # Arguments
-    /// - `value`: The [`ColorInterpolation`] space to apply.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
         self.color_interpolation = value;
         self
@@ -210,9 +199,12 @@ impl Filter {
         self.extent = if self.primitives.is_empty() {
             next.extent
         } else {
-            self.extent
-                .zip(next.extent)
-                .map(|([t1, r1, b1, l1], [t2, r2, b2, l2])| [t1 + t2, r1 + r2, b1 + b2, l1 + l2])
+            match (self.extent, next.extent) {
+                (Some([t1, r1, b1, l1]), Some([t2, r2, b2, l2])) => {
+                    Some([t1 + t2, r1 + r2, b1 + b2, l1 + l2])
+                }
+                _ => None,
+            }
         };
         self.filter_units = next.filter_units;
         self.primitive_units = next.primitive_units;
@@ -281,18 +273,26 @@ impl Display for Filter {
 impl From<Vec<Filter>> for Filter {
     #[inline]
     fn from(value: Vec<Filter>) -> Self {
-        value
-            .into_iter()
-            .fold(Filter::default(), |acc, next| acc.append(next))
+        let mut filter = Filter::default();
+
+        for next in value {
+            filter = filter.append(next);
+        }
+
+        filter
     }
 }
 
 impl<const N: usize> From<[Filter; N]> for Filter {
     #[inline]
     fn from(value: [Filter; N]) -> Self {
-        value
-            .into_iter()
-            .fold(Filter::default(), |acc, next| acc.append(next))
+        let mut filter = Filter::default();
+
+        for next in value {
+            filter = filter.append(next);
+        }
+
+        filter
     }
 }
 

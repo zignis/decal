@@ -24,20 +24,20 @@
 //! fn main() {
 //!     let mut engine = Engine::new(EngineOptions::default());
 //!
-//!     let mut scene = decal! {
+//!     let scene = decal! {
 //!         Block {}
 //!             .size(256)
 //!             .background(rgb(0xffffff))
 //!     };
 //!
 //!     let (svg, _size) = engine
-//!         .vectorize(&mut scene, &VectorizeOptions::default())
+//!         .vectorize(&scene, &VectorizeOptions::default())
 //!         .unwrap();
 //!
 //!     fs::write("./markup.svg", svg).unwrap();
 //!
 //!     let (pixmap, _size) = engine
-//!         .rasterize(&mut scene, &RasterizeOptions::default())
+//!         .rasterize(&scene, &RasterizeOptions::default())
 //!         .unwrap();
 //!
 //!     pixmap.save_png("./render.png").unwrap();
@@ -70,7 +70,7 @@
 //
 // Private
 mod macros;
-mod paint;
+mod svg;
 #[cfg(test)]
 mod test_utils;
 mod utils;
@@ -79,6 +79,7 @@ mod utils;
 pub mod attributes;
 pub mod builders;
 pub mod capabilities;
+pub mod error;
 pub mod filters;
 #[cfg(feature = "grid")]
 pub mod grid;

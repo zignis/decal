@@ -11,7 +11,7 @@ fn main() {
         (0.9, rgb(0xf69d3c)),
     ]);
 
-    let mut stencil = decal! {
+    let stencil = decal! {
         Column {
             Text("type = alpha 🐠")
                 .stencil(gradient.clone())
@@ -35,13 +35,13 @@ fn main() {
     };
 
     let (svg, _size) = engine
-        .vectorize(&mut stencil, &VectorizeOptions::default())
+        .vectorize(&stencil, &VectorizeOptions::default())
         .unwrap();
 
     fs::write("./output.svg", svg).unwrap();
 
     let (pixmap, _size) = engine
-        .rasterize(&mut stencil, &RasterizeOptions::default().scale(2.0))
+        .rasterize(&stencil, &RasterizeOptions::default().scale(2.0))
         .unwrap();
 
     pixmap.save_png("./output.png").unwrap();

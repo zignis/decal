@@ -8,7 +8,6 @@ use crate::{
         ff32,
         pf32,
     },
-    paint::ResourceIri,
     primitives::{
         Color,
         ColorInterpolation,
@@ -16,6 +15,7 @@ use crate::{
         LightSource,
         PositiveF32Pair,
     },
+    svg::ResourceIri,
     utils::ElementWriter,
 };
 use std::fmt::{
@@ -44,12 +44,6 @@ pub struct SpecularLighting {
 impl SpecularLighting {
     /// Creates a new [`SpecularLighting`] primitive with the given light
     /// source.
-    ///
-    /// # Arguments
-    /// - `light_source`: The [`LightSource`] used for lighting.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn new(light_source: LightSource) -> Self {
         SpecularLighting {
             input: None,
@@ -59,7 +53,7 @@ impl SpecularLighting {
             specular_constant: pf32!(1.0),
             specular_exponent: pf32!(1.0),
             kernel_unit_length: None,
-            region: Default::default(),
+            region: FilterRegion::default(),
             color_interpolation: ColorInterpolation::LinearRgb,
         }
     }
@@ -106,14 +100,8 @@ impl Display for SpecularLighting {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, SpecularLighting> {
+impl PrimitiveBuilder<'_, SpecularLighting> {
     /// Sets the input for the lighting computation.
-    ///
-    /// # Arguments
-    /// - `input`: The [`FilterInput`] used as the source graphic.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn input<T>(mut self, input: T) -> Self
     where
         T: Into<FilterInput>,
@@ -123,12 +111,6 @@ impl<'a> PrimitiveBuilder<'a, SpecularLighting> {
     }
 
     /// Sets the lighting color applied to the specular lighting result.
-    ///
-    /// # Arguments
-    /// - `color`: The [`Color`] used for lighting.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn lighting_color<T>(mut self, color: T) -> Self
     where
         T: Into<Option<Color>>,
@@ -138,36 +120,18 @@ impl<'a> PrimitiveBuilder<'a, SpecularLighting> {
     }
 
     /// Sets the surface scale factor.
-    ///
-    /// # Arguments
-    /// - `scale`: The scale applied to the surface geometry.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn surface_scale(mut self, scale: f32) -> Self {
         self.inner.surface_scale = ff32!(scale);
         self
     }
 
     /// Sets the specular reflection constant.
-    ///
-    /// # Arguments
-    /// - `constant`: The specular constant value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn specular_constant(mut self, constant: f32) -> Self {
         self.inner.specular_constant = pf32!(constant);
         self
     }
 
     /// Sets the specular exponent controlling highlight sharpness.
-    ///
-    /// # Arguments
-    /// - `exponent`: The specular exponent value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn specular_exponent(mut self, exponent: f32) -> Self {
         self.inner.specular_exponent = pf32!(exponent);
         self
@@ -175,11 +139,9 @@ impl<'a> PrimitiveBuilder<'a, SpecularLighting> {
 
     /// Sets the kernel unit length used for normal calculation.
     ///
-    /// # Arguments
-    /// - `value`: The kernel unit length value.
+    /// # Reference
     ///
-    /// # Returns
-    /// - [`Self`]
+    /// <https://www.w3.org/TR/filter-effects-1/#element-attrdef-fespecularlighting-kernelunitlength>
     pub fn kernel_unit_length<T, P>(mut self, value: T) -> Self
     where
         T: Into<Option<P>>,
@@ -190,12 +152,6 @@ impl<'a> PrimitiveBuilder<'a, SpecularLighting> {
     }
 
     /// Sets the color interpolation space used during lighting.
-    ///
-    /// # Arguments
-    /// - `value`: The [`ColorInterpolation`] space to apply.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
         self.inner.color_interpolation = value;
         self

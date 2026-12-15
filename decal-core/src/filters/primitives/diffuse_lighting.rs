@@ -8,13 +8,14 @@ use crate::{
         ff32,
         pf32,
     },
-    paint::ResourceIri,
     primitives::{
         Color,
         ColorInterpolation,
         FilterInput,
         LightSource,
+        PositiveF32Pair,
     },
+    svg::ResourceIri,
     utils::ElementWriter,
 };
 use std::fmt::{
@@ -34,18 +35,13 @@ pub struct DiffuseLighting {
     lighting_color: Option<Color>,
     surface_scale: FiniteF32,
     diffuse_constant: PositiveF32,
+    kernel_unit_length: Option<PositiveF32Pair>,
     region: FilterRegion,
     color_interpolation: ColorInterpolation,
 }
 
 impl DiffuseLighting {
     /// Creates a new [`DiffuseLighting`] primitive with the given light source.
-    ///
-    /// # Arguments
-    /// - `light_source`: The [`LightSource`] used for the lighting.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn new(light_source: LightSource) -> Self {
         DiffuseLighting {
             input: None,
@@ -53,7 +49,8 @@ impl DiffuseLighting {
             lighting_color: None,
             surface_scale: ff32!(1.0),
             diffuse_constant: pf32!(1.0),
-            region: Default::default(),
+            kernel_unit_length: None,
+            region: FilterRegion::default(),
             color_interpolation: ColorInterpolation::LinearRgb,
         }
     }
@@ -82,6 +79,7 @@ impl Display for DiffuseLighting {
                 self.diffuse_constant,
                 self.diffuse_constant.get() != 1.0,
             )?
+            .attr("kernelUnitLength", self.kernel_unit_length.map(|x| (x,)))?
             .attr("lighting-color", self.lighting_color.map(|x| (x,)))?
             .attr_if(
                 "color-interpolation-filters",
@@ -94,14 +92,8 @@ impl Display for DiffuseLighting {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, DiffuseLighting> {
+impl PrimitiveBuilder<'_, DiffuseLighting> {
     /// Sets the input for the lighting computation.
-    ///
-    /// # Arguments
-    /// - `input`: The [`FilterInput`] used as the source graphic.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn input<T>(mut self, input: T) -> Self
     where
         T: Into<FilterInput>,
@@ -111,12 +103,6 @@ impl<'a> PrimitiveBuilder<'a, DiffuseLighting> {
     }
 
     /// Sets the lighting color applied to the diffuse lighting result.
-    ///
-    /// # Arguments
-    /// - `color`: The [`Color`] used for lighting.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn lighting_color<T>(mut self, color: T) -> Self
     where
         T: Into<Option<Color>>,
@@ -126,36 +112,32 @@ impl<'a> PrimitiveBuilder<'a, DiffuseLighting> {
     }
 
     /// Sets the surface scale factor.
-    ///
-    /// # Arguments
-    /// - `scale`: The scale applied to the surface geometry.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn surface_scale(mut self, scale: f32) -> Self {
         self.inner.surface_scale = ff32!(scale);
         self
     }
 
     /// Sets the diffuse reflection constant.
-    ///
-    /// # Arguments
-    /// - `constant`: The diffuse constant controlling light intensity.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn diffuse_constant(mut self, constant: f32) -> Self {
         self.inner.diffuse_constant = pf32!(constant);
         self
     }
 
+    /// Sets the kernel unit length used for normal calculation.
+    ///
+    /// # Reference
+    ///
+    /// <https://www.w3.org/TR/filter-effects-1/#element-attrdef-fediffuselighting-kernelunitlength>
+    pub fn kernel_unit_length<T, P>(mut self, value: T) -> Self
+    where
+        T: Into<Option<P>>,
+        P: Into<PositiveF32Pair>,
+    {
+        self.inner.kernel_unit_length = value.into().map(Into::into);
+        self
+    }
+
     /// Sets the color interpolation space used during lighting.
-    ///
-    /// # Arguments
-    /// - `value`: The [`ColorInterpolation`] space to apply.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
         self.inner.color_interpolation = value;
         self
@@ -226,6 +208,7 @@ mod tests {
             .lighting_color(color)
             .surface_scale(5.0)
             .diffuse_constant(2.5)
+            .kernel_unit_length((0.2, 0.3))
             .color_interpolation(color_interpolation)
             .finish();
 
@@ -240,6 +223,7 @@ mod tests {
     lighting-color="{color}"
     surfaceScale="5"
     diffuseConstant="2.5"
+    kernelUnitLength="0.2 0.3"
     color-interpolation-filters="{color_interpolation}"
     result="{}"
 >

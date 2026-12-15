@@ -1,15 +1,15 @@
-use crate::primitives::{
-    MaskType,
-    PaintStack,
+use crate::{
+    primitives::PaintStack,
+    svg::MaskType,
 };
 
 /// Specifies which glyphs participate in stencil mask generation.
 #[derive(Debug, Copy, Clone, Default)]
 #[non_exhaustive]
 pub enum StencilScope {
-    /// Includes only vector glyphs when generating the stencil mask.
+    /// Includes only plain glyphs when generating the stencil mask.
     ///
-    /// Bitmap glyphs such as emojis are rendered normally outside the mask.
+    /// Color glyphs such are rendered normally outside the mask.
     VectorGlyphs,
     /// Includes all glyphs when generating the stencil mask.
     #[default]

@@ -1,19 +1,10 @@
-/// Creates a [`PositiveF32`] value with fallback handling for non-positive
-/// inputs.
+/// Creates a [`PositiveF32`] from a value convertible into `f32`.
 ///
-/// # Usage
-/// - `ff32!(expr)`: Converts `expr` into a positive value, falling back to the
-///   default positive value on failure.
-/// - `ff32!(expr, default)`: Converts `expr` into a positive value, falling
-///   back to `default` if `expr` is non-positive.
+/// Negative, NaN and infinite values are replaced with `default` or with zero
+/// when no default is given.
 ///
-/// # Arguments
-/// - `expr`: A numeric expression convertible into `f32`.
-/// - `default`: A fallback numeric expression convertible into `f32` when
-///   provided.
-///
-/// # Returns
-/// - A [`PositiveF32`] value.
+/// - `pf32!(expr)`
+/// - `pf32!(expr, default)`
 ///
 /// [`PositiveF32`]: strict_num::PositiveF32
 macro_rules! pf32 {

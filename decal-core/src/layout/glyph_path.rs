@@ -1,6 +1,9 @@
-use crate::utils::{
-    FloatWriter,
-    to_units,
+use crate::{
+    layout::Bounds,
+    utils::{
+        FloatWriter,
+        to_units,
+    },
 };
 use cosmic_text::Command;
 use std::fmt::Write;
@@ -19,17 +22,16 @@ pub(crate) struct GlyphPath {
     start: (i64, i64),
     /// The path SVG data.
     data: Box<str>,
+    /// The area covered by the outline (relative to the glyph origin).
+    ink: Bounds,
 }
 
 impl GlyphPath {
     /// Builds the path of a glyph outline.
     ///
-    /// # Arguments
-    /// - `commands`: The outline commands (y pointing up).
+    /// The commands have the y axis pointing up.
     ///
-    /// # Returns
-    /// - `Some(GlyphPath)` with the outline.
-    /// - `None` if the outline draws nothing.
+    /// Returns `None` if the outline draws nothing.
     pub(crate) fn new(commands: &[Command]) -> Option<Self> {
         let draws = commands.iter().any(|command| {
             matches!(
@@ -60,15 +62,16 @@ impl GlyphPath {
         Some(Self {
             start,
             data: data.out.into_boxed_str(),
+            ink: ink_bounds(commands),
         })
     }
 
+    /// Returns the area covered by the outline with its origin at `(x, y)`.
+    pub(crate) fn ink(&self, x: f32, y: f32) -> Bounds {
+        self.ink.transform(usvg::Transform::from_translate(x, y))
+    }
+
     /// Writes the outline with its origin at `(x, y)`.
-    ///
-    /// # Arguments
-    /// - `out`: The output writer.
-    /// - `x`: The x coordinate of the origin.
-    /// - `y`: The y coordinate of the origin.
     pub(crate) fn write<W>(&self, out: &mut W, x: i64, y: i64) -> std::fmt::Result
     where
         W: Write,
@@ -82,14 +85,34 @@ impl GlyphPath {
 }
 
 /// Converts an outline point to units with flipped y axis.
-///
-/// # Arguments
-/// - `point`: The outline point.
-///
-/// # Returns
-/// - The point in units.
 fn units(point: Point) -> (i64, i64) {
     (to_units(point.x), to_units(-point.y))
+}
+
+/// Returns the area covered by outline commands (y axis pointing down).
+fn ink_bounds(commands: &[Command]) -> Bounds {
+    let mut bounds = Bounds::Empty;
+    let mut add = |point: Point| {
+        bounds = bounds.union(Bounds::from_ltrb(point.x, -point.y, point.x, -point.y));
+    };
+
+    for command in commands {
+        match *command {
+            Command::MoveTo(point) | Command::LineTo(point) => add(point),
+            Command::QuadTo(control, point) => {
+                add(control);
+                add(point);
+            }
+            Command::CurveTo(c1, c2, point) => {
+                add(c1);
+                add(c2);
+                add(point);
+            }
+            Command::Close => {}
+        }
+    }
+
+    bounds
 }
 
 /// Writer of relative path commands.
@@ -104,9 +127,6 @@ struct RelativePath {
 
 impl RelativePath {
     /// Writes an outline command.
-    ///
-    /// # Arguments
-    /// - `command`: The outline command.
     fn command(&mut self, command: &Command) {
         match *command {
             Command::MoveTo(point) => {
@@ -160,9 +180,6 @@ impl RelativePath {
     }
 
     /// Writes a point relative to the current point.
-    ///
-    /// # Arguments
-    /// - `point`: The point to write.
     fn point(&mut self, point: (i64, i64)) {
         let first = self.out.ends_with(['m', 'l', 'q', 'c']);
         self.number(point.0 - self.current.0, first);
@@ -172,9 +189,7 @@ impl RelativePath {
     /// Writes a number of units separated from the previous number by a space
     /// (unless negative).
     ///
-    /// # Arguments
-    /// - `units`: The number of units.
-    /// - `first`: Whether the number directly follows a command.
+    /// `first` is whether the number directly follows a command.
     fn number(&mut self, units: i64, first: bool) {
         if !first && units >= 0 {
             self.out.push(' ');
@@ -223,6 +238,22 @@ mod tests {
         assert_eq!(
             write(&path, 100_000, 200_000),
             "M11 18h2v-3.5l-2 5.5q-0.5-0.25 0-2c1-1-2-2 0 0z"
+        );
+    }
+
+    #[test]
+    fn measures_ink_with_control_points() {
+        let path = GlyphPath::new(&[
+            Command::MoveTo(point(1.0, 2.0)),
+            Command::QuadTo(point(4.0, 6.0), point(3.0, -1.0)),
+            Command::Close,
+        ])
+        .unwrap();
+
+        // y points down
+        assert_eq!(
+            path.ink(10.0, 20.0),
+            Bounds::from_ltrb(11.0, 14.0, 14.0, 21.0)
         );
     }
 

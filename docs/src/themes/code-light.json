@@ -1,0 +1,140 @@
+{
+  "name": "code-light",
+  "type": "light",
+  "colors": {
+    "editor.background": "#f6f7f6",
+    "editor.foreground": "#000000"
+  },
+  "tokenColors": [
+    {
+      "settings": {
+        "foreground": "#000000",
+        "background": "#f6f7f6"
+      }
+    },
+    {
+      "scope": ["comment", "punctuation.definition.comment"],
+      "settings": {
+        "foreground": "#575757"
+      }
+    },
+    {
+      "scope": ["string", "punctuation.definition.string"],
+      "settings": {
+        "foreground": "#008200"
+      }
+    },
+    {
+      "scope": ["constant.numeric", "punctuation.separator.dot.decimal"],
+      "settings": {
+        "foreground": "#b21e00"
+      }
+    },
+    {
+      "scope": ["constant.language", "entity.name.type.option", "entity.name.type.result"],
+      "settings": {
+        "foreground": "#b21e00"
+      }
+    },
+    {
+      "scope": [
+        "keyword",
+        "storage",
+        "variable.language.self",
+        "variable.language.super",
+        "entity.name.type.rust.self"
+      ],
+      "settings": {
+        "foreground": "#9d00ec"
+      }
+    },
+    {
+      "scope": [
+        "entity.name.type.numeric",
+        "entity.name.type.primitive",
+        "support.function.builtin"
+      ],
+      "settings": {
+        "foreground": "#b21e00"
+      }
+    },
+    {
+      "scope": [
+        "meta.function.definition.rust entity.name.function.rust",
+        "entity.name.type.struct",
+        "entity.name.type.enum",
+        "entity.name.type.trait",
+        "entity.name.type.declaration"
+      ],
+      "settings": {
+        "foreground": "#0030f2"
+      }
+    },
+    {
+      "scope": ["entity.name.section", "punctuation.definition.section"],
+      "settings": {
+        "foreground": "#0030f2"
+      }
+    },
+    {
+      "scope": ["variable.other.key"],
+      "settings": {
+        "foreground": "#d70025"
+      }
+    },
+    {
+      "scope": [
+        "variable.other.normal.shell",
+        "variable.other.special.shell",
+        "variable.other.positional.shell",
+        "punctuation.definition.variable.shell"
+      ],
+      "settings": {
+        "foreground": "#d70025"
+      }
+    },
+    {
+      "scope": ["entity.name.type.lifetime", "punctuation.definition.lifetime"],
+      "settings": {
+        "foreground": "#008200"
+      }
+    },
+    {
+      "scope": ["meta.attribute"],
+      "settings": {
+        "foreground": "#b21e00"
+      }
+    },
+    {
+      "scope": [
+        "entity.name.function.rust",
+        "meta.function.definition.rust meta.function.call.rust entity.name.function.rust"
+      ],
+      "settings": {
+        "foreground": "#0030f2"
+      }
+    },
+    {
+      "scope": ["entity.name.type.rust"],
+      "settings": {
+        "foreground": "#b21e00"
+      }
+    },
+    {
+      "scope": ["entity.name.function.macro.rust"],
+      "settings": {
+        "foreground": "#b21e00"
+      }
+    },
+    {
+      "scope": [
+        "meta.inline-table variable.other.key",
+        "string.unquoted.argument",
+        "constant.other.option"
+      ],
+      "settings": {
+        "foreground": "#000000"
+      }
+    }
+  ]
+}

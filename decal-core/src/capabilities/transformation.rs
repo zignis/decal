@@ -4,12 +4,6 @@ use crate::primitives::Transform;
 /// Capability for configuring geometric transformations on a node.
 pub trait Transformation: Drawable {
     /// Sets the transformation applied to the node.
-    ///
-    /// # Arguments
-    /// - `value`: The [`Transform`] to apply.
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn transform<T>(mut self, value: T) -> Self
     where
         T: Into<Option<Transform>>,

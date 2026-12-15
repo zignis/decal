@@ -2,6 +2,10 @@
 
 ## Scope of AI Assistance
 
-LLMs were used exclusively to generate documentation (including doc comments in source files) for `decal`.
+LLM agents were used as coding assistants for helping with implementation, tests, and documentation (including doc comments in source files).
 
-LLMs were **not** used to generate or modify the project's implementation, algorithms, tests, or architectural design.
+All generated output is carefully reviewed and refined by hand before it is accepted.
+
+## Humans in the loop
+
+Architecture and design decisions are made strictly by humans. LLMs were **not** used to decide the project's architecture, public API, or overall design.

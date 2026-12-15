@@ -443,16 +443,6 @@
   dependencies:
     "@expressive-code/core" "^0.44.4"
 
-"@fontsource-variable/rethink-sans@^5.3.1":
-  version "5.3.1"
-  resolved "https://registry.yarnpkg.com/@fontsource-variable/rethink-sans/-/rethink-sans-5.3.1.tgz#96c6bae5dbcef7c481163c9888e4b7394b599cd6"
-  integrity sha512-LpDiLUYVVZwPa7mz0YJBKTbMPngYUwIAzjSGLZKlWJcyGq6CRff1tBAGmOAgqt3hsk3zR3E7Lg3oW6y3U9PA7g==
-
-"@fontsource/ibm-plex-mono@^5.3.2":
-  version "5.3.2"
-  resolved "https://registry.yarnpkg.com/@fontsource/ibm-plex-mono/-/ibm-plex-mono-5.3.2.tgz#8558644f03f9a37bde990c45bf61f73097e22747"
-  integrity sha512-FTiS2Eikv25AeMo5qslJhEAV4VWzREQE37VzgXCd3ekccNCGaegEhJdj+rPTvAIxNbshImF1GzOcLFQR9d6T/w==
-
 "@img/colour@^1.1.0":
   version "1.1.0"
   resolved "https://registry.yarnpkg.com/@img/colour/-/colour-1.1.0.tgz#b0c2c2fa661adf75effd6b4964497cd80010bb9d"

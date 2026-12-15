@@ -9,7 +9,12 @@ repository.workspace = true
 homepage.workspace = true
 keywords = ["svg", "graphics", "rendering", "image", "vector"]
 categories = ["graphics", "rendering", "multimedia::images", "wasm"]
-exclude = ["/examples"]
+exclude = [
+    "/tests/fixtures/NotoColorEmoji.ttf",
+    "/tests/fixtures/NotoColorEmoji-OFL.txt",
+    "/tests/fixtures/Twemoji.ttf",
+    "/tests/fixtures/Twemoji-LICENSE.md",
+]
 readme = "../README.md"
 autobenches = false
 
@@ -37,18 +42,18 @@ lru = "0.16.2"
 parking_lot = "0.12.5"
 png = "0.18.0"
 quick-xml = "0.39.0"
-resvg = "0.47.0"
+resvg = "0.51.0"
 ryu = "1.0.20"
 smallvec = "1.15.1"
 smart-default = "0.7.1"
 strict-num = "0.2.0"
 swash = { version = "0.2.6", features = ["scale"] }
 sys-locale = "0.3.2"
-taffy = { version = "0.9.2", default-features = false, features = ["std", "taffy_tree", "flexbox", "block_layout", "calc", "content_size", "detailed_layout_info"] }
+taffy = { version = "0.9.2", default-features = false, features = ["std", "taffy_tree", "flexbox", "block_layout", "content_size", "detailed_layout_info"] }
 thiserror = "2.0.17"
 tiny-skia = "0.12.0"
 twox-hash = { version = "2.1.2", default-features = false, features = ["std", "xxhash3_64"] }
-usvg = "0.47.0"
+usvg = "0.51.0"
 zeno = "0.3.3"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

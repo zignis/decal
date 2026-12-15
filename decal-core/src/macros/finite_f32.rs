@@ -1,18 +1,10 @@
-/// Creates a [`FiniteF32`] value with fallback handling for non-finite inputs.
+/// Creates a [`FiniteF32`] from a value convertible into `f32`.
 ///
-/// # Usage
-/// - `ff32!(expr)`: Converts `expr` into a finite value, falling back to the
-///   default finite value on failure.
-/// - `ff32!(expr, default)`: Converts `expr` into a finite value, falling back
-///   to `default` if `expr` is non-finite.
+/// NaN and infinite values are replaced with `default`, or with zero when no
+/// default is given.
 ///
-/// # Arguments
-/// - `expr`: A numeric expression convertible into `f32`.
-/// - `default`: A fallback numeric expression convertible into `f32` when
-///   provided.
-///
-/// # Returns
-/// - A [`FiniteF32`] value.
+/// - `ff32!(expr)`
+/// - `ff32!(expr, default)`
 ///
 /// [`FiniteF32`]: strict_num::FiniteF32
 macro_rules! ff32 {

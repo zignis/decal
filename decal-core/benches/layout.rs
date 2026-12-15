@@ -6,7 +6,7 @@ use std::hint::black_box;
 pub(crate) fn bench(c: &mut Criterion) {
     let mut engine = setup_engine();
 
-    let mut scene = decal! {
+    let scene = decal! {
         Row {
             Column {
                 Row {
@@ -30,9 +30,9 @@ pub(crate) fn bench(c: &mut Criterion) {
         b.iter(|| {
             black_box(
                 engine
-                    .rasterize(&mut scene, &RasterizeOptions::default())
+                    .rasterize(&scene, &RasterizeOptions::default())
                     .unwrap(),
             );
-        })
+        });
     });
 }

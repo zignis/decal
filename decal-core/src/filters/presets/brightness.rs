@@ -6,11 +6,7 @@ use crate::filters::{
 impl Filter {
     /// Creates a brightness filter effect with the specified multiplier.
     ///
-    /// # Arguments
-    /// - `amount`: The brightness multiplier applied to each color channel.
-    ///
-    /// # Returns
-    /// - [`Filter`] applying a brightness adjustment effect.
+    /// The multiplier is applied to each color channel.
     ///
     /// # Reference
     ///

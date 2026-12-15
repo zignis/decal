@@ -1,5 +1,5 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig, fontProviders } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightChangelogs, { makeChangelogsSidebarLinks } from 'starlight-changelogs';
 
@@ -25,6 +25,26 @@ const noDevImageCache = {
 export default defineConfig({
 	site: 'https://decal.mem.red',
 	prefetch: false,
+	fonts: [
+		{
+			provider: fontProviders.fontsource(),
+			name: 'Open Sans',
+			cssVariable: '--font-open-sans',
+			weights: [400, 600, 700],
+			styles: ['normal'],
+			subsets: ['latin', 'latin-ext'],
+			fallbacks: ['sans-serif'],
+		},
+		{
+			provider: fontProviders.fontsource(),
+			name: 'Source Code Pro',
+			cssVariable: '--font-source-code-pro',
+			weights: [500, 600],
+			styles: ['normal'],
+			subsets: ['latin', 'latin-ext'],
+			fallbacks: ['Consolas', 'Ubuntu Mono', 'Menlo', 'DejaVu Sans Mono', 'monospace'],
+		},
+	],
 	redirects: { '/start/introduction': '/' },
 	integrations: [
 		noDevImageCache,
@@ -36,20 +56,13 @@ export default defineConfig({
 			description: 'Declarative DSL for describing scenes and rendering them to SVG or PNG',
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/zignis/decal' }],
 			editLink: { baseUrl: 'https://github.com/zignis/decal/edit/main/docs/' },
-			customCss: [
-				'./src/styles/theme.css',
-				'@fontsource-variable/rethink-sans',
-				'@fontsource/ibm-plex-mono/400.css',
-				'@fontsource/ibm-plex-mono/500.css',
-				'@fontsource/ibm-plex-mono/600.css',
-				'./src/styles/layout.css',
-			],
+			customCss: ['./src/styles/theme.css', './src/styles/layout.css'],
 			plugins: [starlightChangelogs()],
 			routeMiddleware: './src/routeData.ts',
 			components: {
 				Header: './src/components/Header.astro',
 				Footer: './src/components/Footer.astro',
-				LanguageSelect: './src/components/LanguageSelect.astro',
+				Head: './src/components/Head.astro',
 			},
 			sidebar: [
 				{
@@ -69,12 +82,14 @@ export default defineConfig({
 						'guides/fonts',
 						'guides/images',
 						'guides/filters',
+						'guides/backdrop-filters',
 						'guides/rendering',
 						'guides/webassembly',
 					],
 				},
 				{
 					label: 'Examples',
+					collapsed: true,
 					items: [{ autogenerate: { directory: 'examples' } }],
 				},
 				...makeChangelogsSidebarLinks([{ type: 'all', base: 'changelog', label: 'Changelog' }]),

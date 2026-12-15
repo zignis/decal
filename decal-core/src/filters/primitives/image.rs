@@ -4,8 +4,8 @@ use crate::{
         HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
-    paint::ResourceIri,
     primitives::CrossOrigin,
+    svg::ResourceIri,
     utils::{
         ElementWriter,
         Escaped,
@@ -26,24 +26,15 @@ pub struct Image {
 
 impl Image {
     /// Creates a new [`Image`] primitive.
-    ///
-    /// # Arguments
-    /// - `href`: The image source.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn new(href: &str) -> Self {
         Image {
             href: href.to_string(),
             cross_origin: None,
-            region: Default::default(),
+            region: FilterRegion::default(),
         }
     }
 
     /// Returns the href of the image.
-    ///
-    /// # Returns
-    /// - href of inner image
     pub(crate) fn href(&self) -> &str {
         &self.href
     }
@@ -68,14 +59,8 @@ impl Display for Image {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, Image> {
+impl PrimitiveBuilder<'_, Image> {
     /// Sets the cross-origin policy used when loading the image.
-    ///
-    /// # Arguments
-    /// - `cross_origin`: The [`CrossOrigin`] value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn cross_origin<T>(mut self, cross_origin: T) -> Self
     where
         T: Into<Option<CrossOrigin>>,

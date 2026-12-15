@@ -5,6 +5,7 @@ mod escaped;
 mod float_writer;
 mod is_default;
 mod path_writer;
+mod render_cache;
 mod write_spaced;
 mod writer;
 
@@ -15,4 +16,5 @@ pub(crate) use escaped::*;
 pub(crate) use float_writer::*;
 pub(crate) use is_default::*;
 pub(crate) use path_writer::*;
+pub(crate) use render_cache::*;
 pub(crate) use write_spaced::*;

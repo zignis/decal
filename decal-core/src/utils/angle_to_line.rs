@@ -6,12 +6,7 @@ const CY: f32 = 0.5;
 /// Converts an angle in degrees into a normalized line segment (centered)
 /// within a unit square.
 ///
-/// # Arguments
-/// - `angle`: The angle in degrees.
-///
-/// # Returns
-/// - `(x1, y1, x2, y2)` representing the start and end points of the line in
-///   normalized coordinates.
+/// Returns the start and end points as `(x1, y1, x2, y2)`.
 ///
 /// # Reference
 ///

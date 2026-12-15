@@ -11,8 +11,8 @@ let stripes = Pattern::new(r##"<rect width="6" height="12" fill="#5c7c2f" />"##.
 
 decal! {
     Row {
-        Block {}.size(120).corner_radius(8).background(dots)
-        Block {}.size(120).corner_radius(8).background(stripes)
+        Block {}.size(120).background(dots)
+        Block {}.size(120).background(stripes)
     }
         .padding(16)
         .gap(16)

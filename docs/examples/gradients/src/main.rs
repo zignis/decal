@@ -16,20 +16,20 @@ fn main() {
             .stops([(0.0, rgb(0xff0000)), (FRAC_1_SQRT_2, rgba(0xff000000))]),
     ];
 
-    let mut gradients = decal! {
+    let gradients = decal! {
         Block {}
             .size((640, 480))
             .background(gradient_list)
     };
 
     let (svg, _size) = engine
-        .vectorize(&mut gradients, &VectorizeOptions::default())
+        .vectorize(&gradients, &VectorizeOptions::default())
         .unwrap();
 
     fs::write("./output.svg", svg).unwrap();
 
     let (pixmap, _size) = engine
-        .rasterize(&mut gradients, &RasterizeOptions::default())
+        .rasterize(&gradients, &RasterizeOptions::default().scale(2.0))
         .unwrap();
 
     pixmap.save_png("./output.png").unwrap();

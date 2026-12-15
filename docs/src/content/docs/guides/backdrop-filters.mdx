@@ -1,0 +1,83 @@
+---
+title: Backdrop filters
+description: Apply filter effects to what is behind a node.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Scene from '../../../components/Scene.astro';
+
+`backdrop_fx(filter)` applies a filter to what is behind a node instead of the
+node itself. It takes the same filters as [`fx`](/guides/filters/), presets or
+custom.
+
+<Scene
+	name="filter-backdrop"
+	alt="Freedo on a blue background with two panels over its feet; the left panel blurs what is behind it and the right one turns inverts it."
+/>
+
+## Drawing backdrop
+
+The filtered backdrop is drawn below the node's background and is clipped to the
+node's box. The background and children are drawn over it as usual so a
+translucent background tints the glass.
+
+Edges are mirrored in order to ensure that the filter effects that spread (like
+blur) stay solid up to the edges of the node instead of fading out.
+
+<Aside>
+	SVG provides no widely supported way to read what is behind an element. Decal
+	has to redraw everything behind a node having a backdrop filter inside the
+	SVG, so the output works in SVG renderers. Having a backdrop filter on a node
+	does not always result in a redraw, for example, a node having an opaque
+	background.
+</Aside>
+
+## What a node sees
+
+A node sees everything painted before it, up to its backdrop root. The backdrop
+root is the nearest ancestor with an opacity, a filter, a blend mode, or a
+backdrop filter of its own. Without such an ancestor, it is the scene root. The
+effects of the backdrop root are not part of the backdrop.
+
+<Scene
+	name="backdrop-root"
+	alt="Two frosted panels on blue stripes; the one blurs the stripes and the right one sits in a block with an opacity, so it has nothing to blur and the stripes show through sharp."
+/>
+
+## Overlapping backdrops
+
+A backdrop includes earlier nodes with backdrop filters as they look after
+filtering. For example, a frosted panel over another one blurs it again, as in
+the [frosted layers](/examples/frosted-layers/) example.
+
+<Aside>
+	Each backdrop redraws the content behind it, so many overlapping backdrops
+	make the output bigger and slower to render.
+</Aside>
+
+## Translucent content
+
+The filtered backdrop is drawn over the content it copies from the background.
+Where that content is translucent, the two layers add up and the area under the
+node looks more opaque than its surroundings. This behaviour is similar to CSS
+`backdrop-filter`.
+
+## Custom filters
+
+In a custom filter, `FilterInput::source_graphic()` is the backdrop and
+`FilterInput::source_alpha()` is its alpha channel.
+
+<Scene
+	name="backdrop-custom"
+	alt="Freedo on black background with a wide panel over its feet that blurs them and makes the colors more vivid."
+/>
+
+A custom filter reads the backdrop as far outside the node as its filter region
+(default is the node's box plus 10% on each side). Filters that move content
+(such as `offset` or `displacement_map`) need a region large enough to cover the
+content they operate on. See
+[filter region and units](/guides/filters/#filter-region-and-units).
+
+<Aside>
+	`primitive_units = ObjectBoundingBox` is not supported in backdrop filters.
+</Aside>

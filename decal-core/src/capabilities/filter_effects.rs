@@ -5,9 +5,6 @@ use crate::filters::Filter;
 pub trait FilterEffects: Drawable {
     /// Sets a filter effect applied to the node.
     ///
-    /// # Arguments
-    /// - `value`: The filter configuration convertible into a [`Filter`].
-    ///
     /// # Examples
     ///
     /// Applying a single filter to node.
@@ -44,9 +41,6 @@ pub trait FilterEffects: Drawable {
     ///         }))
     /// };
     /// ```
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn fx<T>(mut self, value: T) -> Self
     where
         T: Into<Filter>,
@@ -54,6 +48,35 @@ pub trait FilterEffects: Drawable {
         let filter = value.into();
         self.visual_mut().filter = filter.clone();
         self.add_resources(filter);
+        self
+    }
+
+    /// Sets a filter effect applied to the content behind the node.
+    ///
+    /// # Note
+    /// Primitive units relative to the bounding box are not supported.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// # use decal::prelude::*;
+    ///
+    /// let scene = decal! {
+    ///     Block {
+    ///         Block {}
+    ///             .size(64)
+    ///             .background(Color::rgba(255, 255, 255, 0.5))
+    ///             .backdrop_fx(Filter::blur(8.0))
+    ///     }
+    ///         .padding(16)
+    ///         .background(Color::rgb(65, 100, 220))
+    /// };
+    /// ```
+    fn backdrop_fx<T>(mut self, value: T) -> Self
+    where
+        T: Into<Filter>,
+    {
+        self.visual_mut().backdrop_filter = value.into();
         self
     }
 }

@@ -7,15 +7,8 @@ impl Filter {
     /// Creates a drop shadow filter effect with the specified offset, blur, and
     /// color.
     ///
-    /// # Arguments
-    /// - `dx`: The horizontal offset of the shadow.
-    /// - `dy`: The vertical offset of the shadow.
-    /// - `blur_amount`: The gaussian standard deviation used to blur the
-    ///   shadow.
-    /// - `color`: The optional [`Color`] of the shadow.
-    ///
-    /// # Returns
-    /// - [`Filter`] applying a drop shadow effect.
+    /// `dx` and `dy` offset the shadow and `blur_amount` is the standard
+    /// deviation of its blur.
     ///
     /// # Reference
     ///

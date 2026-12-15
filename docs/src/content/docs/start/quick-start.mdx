@@ -31,7 +31,7 @@ import Scene from '../../../components/Scene.astro';
            .default_family("IBM Plex Sans");
        let mut engine = Engine::new(EngineOptions::default().fonts(fonts));
 
-       let mut scene = decal! {
+       let scene = decal! {
            Column {
                Text("Less, but better")
                    .font_size(32.0)
@@ -47,12 +47,12 @@ import Scene from '../../../components/Scene.astro';
        };
 
        let (svg, _size) = engine
-           .vectorize(&mut scene, &VectorizeOptions::default())
+           .vectorize(&scene, &VectorizeOptions::default())
            .unwrap();
        fs::write("output.svg", svg).unwrap();
 
        let (pixmap, _size) = engine
-           .rasterize(&mut scene, &RasterizeOptions::default())
+           .rasterize(&scene, &RasterizeOptions::default())
            .unwrap();
        pixmap.save_png("output.png").unwrap();
    }

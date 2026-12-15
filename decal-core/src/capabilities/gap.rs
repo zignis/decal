@@ -1,20 +1,22 @@
 use super::Drawable;
-use crate::attributes::IntoGap;
+use crate::{
+    attributes::IntoPair,
+    primitives::{
+        LengthPercentage,
+        Size,
+    },
+};
 
 /// Capability for configuring gaps between child elements of a container.
 pub trait Gap: Drawable {
-    /// Sets the gap between child elements along both axes.
-    ///
-    /// # Arguments
-    /// - `value`: The gap definition convertible using [`IntoGap`].
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// Sets the gap between child elements as a single value for both axes, or
+    /// a `(horizontal, vertical)` pair.
     fn gap<T>(mut self, value: T) -> Self
     where
-        T: IntoGap,
+        T: IntoPair<LengthPercentage>,
     {
-        self.layout_mut().gap = value.into_gap().unwrap_or_default().into();
+        let (width, height) = value.into_pair().unwrap_or_default();
+        self.style_mut().gap = Size { width, height };
         self
     }
 }

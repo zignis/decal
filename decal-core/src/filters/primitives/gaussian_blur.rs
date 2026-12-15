@@ -4,13 +4,13 @@ use crate::{
         HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
-    paint::ResourceIri,
     primitives::{
         ColorInterpolation,
         EdgeMode,
         FilterInput,
         PositiveF32Pair,
     },
+    svg::ResourceIri,
     utils::{
         ElementWriter,
         IsDefault,
@@ -35,9 +35,6 @@ pub struct GaussianBlur {
 
 impl GaussianBlur {
     /// Creates a new [`GaussianBlur`] primitive.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn new() -> Self {
         GaussianBlur::default()
     }
@@ -72,14 +69,8 @@ impl Display for GaussianBlur {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, GaussianBlur> {
+impl PrimitiveBuilder<'_, GaussianBlur> {
     /// Sets the input for the gaussian blur.
-    ///
-    /// # Arguments
-    /// - `input`: The [`FilterInput`] used as the source graphic.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn input<T>(mut self, input: T) -> Self
     where
         T: Into<FilterInput>,
@@ -89,12 +80,6 @@ impl<'a> PrimitiveBuilder<'a, GaussianBlur> {
     }
 
     /// Sets the standard deviation of the gaussian blur.
-    ///
-    /// # Arguments
-    /// - `std_deviation`: The standard deviation for the shadow blur.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn std_deviation<T>(mut self, std_deviation: T) -> Self
     where
         T: Into<PositiveF32Pair>,
@@ -104,24 +89,12 @@ impl<'a> PrimitiveBuilder<'a, GaussianBlur> {
     }
 
     /// Sets the edge handling mode.
-    ///
-    /// # Arguments
-    /// - `edge_mode`: The [`EdgeMode`] to apply.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn edge_mode(mut self, edge_mode: EdgeMode) -> Self {
         self.inner.edge_mode = edge_mode;
         self
     }
 
     /// Sets the color interpolation space used during the blur computation.
-    ///
-    /// # Arguments
-    /// - `value`: The [`ColorInterpolation`] space to apply.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
         self.inner.color_interpolation = value;
         self

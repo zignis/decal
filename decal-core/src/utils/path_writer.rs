@@ -24,60 +24,26 @@ where
     T: Write,
 {
     /// Creates a new [`PathWriter`] instance.
-    ///
-    /// # Arguments
-    /// - `out`: The output sink receiving path commands.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn new(out: &'a mut T) -> Self {
         Self(out)
     }
 
     /// Writes an absolute move-to command.
-    ///
-    /// # Arguments
-    /// - `x`: X coordinate of the target point.
-    /// - `y`: Y coordinate of the target point.
-    ///
-    /// # Returns
-    /// - `Ok(&mut Self)` for chaining.
     pub(crate) fn move_to(&mut self, x: f32, y: f32) -> Result<&mut Self, std::fmt::Error> {
         self.char('M')?.float(x)?.space()?.float(y)?.space()
     }
 
     /// Writes an absolute horizontal line command.
-    ///
-    /// # Arguments
-    /// - `x`: Target X coordinate.
-    ///
-    /// # Returns
-    /// - `Ok(&mut Self)` for chaining.
     pub(crate) fn horizontal_to(&mut self, x: f32) -> Result<&mut Self, std::fmt::Error> {
         self.char('H')?.float(x)?.space()
     }
 
     /// Writes an absolute vertical line command.
-    ///
-    /// # Arguments
-    /// - `y`: Target Y coordinate.
-    ///
-    /// # Returns
-    /// - `Ok(&mut Self)` for chaining.
     pub(crate) fn vertical_to(&mut self, y: f32) -> Result<&mut Self, std::fmt::Error> {
         self.char('V')?.float(y)?.space()
     }
 
     /// Writes an absolute arc command with fixed flags.
-    ///
-    /// # Arguments
-    /// - `rx`: X axis radius.
-    /// - `ry`: Y axis radius.
-    /// - `x`: X coordinate of the end point.
-    /// - `y`: Y coordinate of the end point.
-    ///
-    /// # Returns
-    /// - `Ok(&mut Self)` for chaining.
     pub(crate) fn arc_to(
         &mut self,
         rx: f32,

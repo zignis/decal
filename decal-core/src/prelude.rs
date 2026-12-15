@@ -4,6 +4,7 @@ pub use crate::{
     attributes::*,
     builders::*,
     capabilities::*,
+    error::*,
     filters::*,
     layout::*,
     primitives::*,

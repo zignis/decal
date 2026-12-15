@@ -1,7 +1,15 @@
-use crate::layout::GlyphPath;
+use crate::{
+    layout::{
+        BitmapGlyph,
+        ColorGlyph,
+        GlyphPath,
+    },
+    utils::RenderCache,
+};
 use cosmic_text::{
     CacheKey,
     FontSystem,
+    ShapeRunCache,
     SwashCache,
     fontdb::{
         Database,
@@ -20,15 +28,24 @@ use parking_lot::Mutex;
 use smart_default::SmartDefault;
 #[cfg(not(target_arch = "wasm32"))]
 use std::mem::replace;
-use std::sync::Arc;
+use std::{
+    fmt::{
+        Debug,
+        Formatter,
+    },
+    sync::Arc,
+};
 use swash::{
     FontRef,
+    scale::ScaleContext,
     tag_from_bytes,
 };
 
 const DEFAULT_FONT_FAMILY: &str = "sans-serif";
 pub(crate) const BASE_FONT_SIZE: f32 = 16.0;
 pub(crate) const BASE_LINE_HEIGHT: f32 = 22.0;
+
+const RENDER_CACHE_LIMIT: u64 = 8;
 
 /// Creates a [`FontSystem`] around `db`. This does not load the system fonts.
 fn font_system(locale: String, mut db: Database) -> FontSystem {
@@ -69,7 +86,13 @@ pub struct FontRegistry {
     #[default(SwashCache::new())]
     pub(crate) swash_cache: SwashCache,
     /// The SVG paths of the glyph outlines.
-    pub(crate) glyph_paths: HashMap<CacheKey, Option<GlyphPath>>,
+    pub(crate) glyph_paths: RenderCache<CacheKey, Option<GlyphPath>>,
+    /// The images of the color bitmap glyphs.
+    pub(crate) bitmap_glyphs: RenderCache<CacheKey, Option<BitmapGlyph>>,
+    /// The layers of the color glyphs made of outlines.
+    pub(crate) color_glyphs: RenderCache<CacheKey, Option<ColorGlyph>>,
+    /// The context used to scale color glyphs.
+    pub(crate) color_scaler: ColorScaler,
     /// The font weights matched to requested weights by family.
     weight_matches: HashMap<(String, u16), u16>,
     /// The default font family.
@@ -89,7 +112,10 @@ impl Clone for FontRegistry {
             aliases: self.aliases.clone(),
             alias_cache: self.alias_cache.clone(),
             swash_cache: SwashCache::new(),
-            glyph_paths: HashMap::new(),
+            glyph_paths: RenderCache::default(),
+            bitmap_glyphs: RenderCache::default(),
+            color_glyphs: RenderCache::default(),
+            color_scaler: ColorScaler::default(),
             weight_matches: self.weight_matches.clone(),
             default_family: self.default_family,
             #[cfg(not(target_arch = "wasm32"))]
@@ -99,23 +125,26 @@ impl Clone for FontRegistry {
     }
 }
 
+/// The [`ScaleContext`] used to scale color glyphs,
+///
+/// # Note
+/// This is wrapped since it does not implement [`Debug`].
+#[derive(Default)]
+pub(crate) struct ColorScaler(pub(crate) ScaleContext);
+
+impl Debug for ColorScaler {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ColorScaler").finish_non_exhaustive()
+    }
+}
+
 impl FontRegistry {
     /// Creates a new font registry.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn new() -> Self {
         Self::default()
     }
 
     /// Loads a font from raw data and associates it with the provided `alias`.
-    ///
-    /// # Arguments
-    /// - `alias`: The alias used to reference the font family.
-    /// - `data`: The raw font data.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn load_font<T>(mut self, alias: &str, data: T) -> Self
     where
         T: Into<Vec<u8>>,
@@ -126,9 +155,6 @@ impl FontRegistry {
 
     /// Loads all available system fonts into the registry. Calling this more
     /// than once has no effect.
-    ///
-    /// # Returns
-    /// - [`Self`]
     #[cfg(not(target_arch = "wasm32"))]
     pub fn load_system_fonts(mut self) -> Self {
         if self.system_fonts_loaded {
@@ -150,22 +176,12 @@ impl FontRegistry {
     }
 
     /// Sets the default font family.
-    ///
-    /// # Arguments
-    /// - `alias`: The default font family alias.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn default_family(mut self, alias: &'static str) -> Self {
         self.default_family = alias;
         self
     }
 
     /// Registers a font in the underlying font database.
-    ///
-    /// # Arguments
-    /// - `alias`: The alias used to reference the font family.
-    /// - `data`: The raw font data.
     pub(crate) fn append_font<T>(&mut self, alias: &str, data: T)
     where
         T: Into<Vec<u8>>,
@@ -186,12 +202,7 @@ impl FontRegistry {
 
     /// Matches the requested weight to a weight available in a font family.
     ///
-    /// # Arguments
-    /// - `family`: The font family name.
-    /// - `weight`: The requested weight.
-    ///
-    /// # Returns
-    /// - The closest available weight, or `weight` if the family is unknown.
+    /// Returns `weight` if the family is unknown.
     pub(crate) fn match_weight(&mut self, family: &str, weight: u16) -> u16 {
         let key = (family.to_string(), weight);
 
@@ -214,12 +225,6 @@ impl FontRegistry {
 
     /// Resolves the font family used for text, with fallback to
     /// [`DEFAULT_FONT_FAMILY`].
-    ///
-    /// # Arguments
-    /// - `alias`: The optional font family alias of the text.
-    ///
-    /// # Returns
-    /// - The resolved font family name.
     pub(crate) fn resolve_text_family(&mut self, alias: Option<&str>) -> String {
         let alias = alias.unwrap_or(self.default_family);
         self.resolve_family_name(alias).unwrap_or_else(|| {
@@ -229,6 +234,22 @@ impl FontRegistry {
             ));
             DEFAULT_FONT_FAMILY.to_string()
         })
+    }
+
+    /// Drops the shaped words and glyphs that no recent render has used.
+    pub(crate) fn end_render(&mut self) {
+        self.system.shape_run_cache.trim(RENDER_CACHE_LIMIT);
+        self.glyph_paths.end_render(RENDER_CACHE_LIMIT);
+        self.bitmap_glyphs.end_render(RENDER_CACHE_LIMIT);
+        self.color_glyphs.end_render(RENDER_CACHE_LIMIT);
+    }
+
+    /// Drops the cached shaped words and glyphs.
+    pub(crate) fn clear_caches(&mut self) {
+        self.system.shape_run_cache = ShapeRunCache::default();
+        self.glyph_paths.clear();
+        self.bitmap_glyphs.clear();
+        self.color_glyphs.clear();
     }
 
     /// Returns `true` if a font is loaded.
@@ -242,9 +263,6 @@ impl FontRegistry {
     }
 
     /// Logs a warning once.
-    ///
-    /// # Arguments
-    /// - `msg`: The warning message.
     pub(crate) fn warn_once(&self, msg: String) {
         let mut warnings = self.warnings.lock();
 
@@ -256,12 +274,7 @@ impl FontRegistry {
 
     /// Resolves a font family alias into a concrete family name.
     ///
-    /// # Arguments
-    /// - `alias`: The font family alias to resolve.
-    ///
-    /// # Returns
-    /// - `Some(String)` containing the resolved family name.
-    /// - `None` if the alias cannot be resolved.
+    /// Returns `None` if the alias cannot be resolved.
     fn resolve_family_name(&mut self, alias: &str) -> Option<String> {
         let alias = alias.trim();
         let lower = alias.to_ascii_lowercase();
@@ -294,12 +307,7 @@ const INSTANCE_WEIGHTS: [u16; 9] = [100, 200, 300, 400, 500, 600, 700, 800, 900]
 /// # Note
 /// `cosmic_text` registers a variable font face at its default weight only.
 ///
-/// # Arguments
-/// - `db`: The font database.
-/// - `id`: The ID of the face.
-///
-/// # Returns
-/// - The IDs of the added faces.
+/// Returns the IDs of the added faces.
 fn add_weight_instances(db: &mut Database, id: ID) -> Vec<ID> {
     let Some(face) = db.face(id).cloned() else {
         return Vec::new();
@@ -334,12 +342,7 @@ fn add_weight_instances(db: &mut Database, id: ID) -> Vec<ID> {
 /// # See
 /// Follows the [CSS font matching algorithm](https://www.w3.org/TR/css-fonts-4/#font-style-matching).
 ///
-/// # Arguments
-/// - `available`: The available weights.
-/// - `desired`: The requested weight.
-///
-/// # Returns
-/// - The selected weight, or `None` if no weight is available.
+/// Returns `None` if no weight is available.
 fn closest_weight(available: &[u16], desired: u16) -> Option<u16> {
     let below = || available.iter().copied().filter(|&w| w < desired).max();
     let above = || available.iter().copied().filter(|&w| w > desired).min();
@@ -469,7 +472,7 @@ mod tests {
             .faces()
             .map(|face| face.weight.0)
             .collect::<Vec<_>>();
-        weights.sort();
+        weights.sort_unstable(); // we dont need to maintain original order
 
         assert_eq!(weights, [200, 300, 400, 500, 600, 700, 800, 900]);
         assert_eq!(registry.aliases["code"].len(), 8);

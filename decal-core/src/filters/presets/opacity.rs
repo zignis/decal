@@ -6,12 +6,7 @@ use crate::filters::{
 impl Filter {
     /// Creates an opacity filter effect with the specified transparency level.
     ///
-    /// # Arguments
-    /// - `amount`: The opacity value where `0.0` is fully transparent and `1.0`
-    ///   is fully opaque.
-    ///
-    /// # Returns
-    /// - [`Filter`] applying an opacity adjustment effect.
+    /// `0.0` is fully transparent and `1.0` is fully opaque.
     ///
     /// # Reference
     ///
