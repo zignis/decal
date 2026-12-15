@@ -1,6 +1,9 @@
-use crate::utils::{
-    FloatWriter,
-    to_units,
+use crate::{
+    layout::Bounds,
+    utils::{
+        FloatWriter,
+        to_units,
+    },
 };
 use cosmic_text::Command;
 use std::fmt::Write;
@@ -19,6 +22,8 @@ pub(crate) struct GlyphPath {
     start: (i64, i64),
     /// The path SVG data.
     data: Box<str>,
+    /// The area covered by the outline (relative to the glyph origin).
+    ink: Bounds,
 }
 
 impl GlyphPath {
@@ -57,7 +62,13 @@ impl GlyphPath {
         Some(Self {
             start,
             data: data.out.into_boxed_str(),
+            ink: ink_bounds(commands),
         })
+    }
+
+    /// Returns the area covered by the outline with its origin at `(x, y)`.
+    pub(crate) fn ink(&self, x: f32, y: f32) -> Bounds {
+        self.ink.transform(usvg::Transform::from_translate(x, y))
     }
 
     /// Writes the outline with its origin at `(x, y)`.
@@ -76,6 +87,32 @@ impl GlyphPath {
 /// Converts an outline point to units with flipped y axis.
 fn units(point: Point) -> (i64, i64) {
     (to_units(point.x), to_units(-point.y))
+}
+
+/// Returns the area covered by outline commands (y axis pointing down).
+fn ink_bounds(commands: &[Command]) -> Bounds {
+    let mut bounds = Bounds::Empty;
+    let mut add = |point: Point| {
+        bounds = bounds.union(Bounds::from_ltrb(point.x, -point.y, point.x, -point.y));
+    };
+
+    for command in commands {
+        match *command {
+            Command::MoveTo(point) | Command::LineTo(point) => add(point),
+            Command::QuadTo(control, point) => {
+                add(control);
+                add(point);
+            }
+            Command::CurveTo(c1, c2, point) => {
+                add(c1);
+                add(c2);
+                add(point);
+            }
+            Command::Close => {}
+        }
+    }
+
+    bounds
 }
 
 /// Writer of relative path commands.
@@ -201,6 +238,22 @@ mod tests {
         assert_eq!(
             write(&path, 100_000, 200_000),
             "M11 18h2v-3.5l-2 5.5q-0.5-0.25 0-2c1-1-2-2 0 0z"
+        );
+    }
+
+    #[test]
+    fn measures_ink_with_control_points() {
+        let path = GlyphPath::new(&[
+            Command::MoveTo(point(1.0, 2.0)),
+            Command::QuadTo(point(4.0, 6.0), point(3.0, -1.0)),
+            Command::Close,
+        ])
+        .unwrap();
+
+        // y points down
+        assert_eq!(
+            path.ink(10.0, 20.0),
+            Bounds::from_ltrb(11.0, 14.0, 14.0, 21.0)
         );
     }
 
