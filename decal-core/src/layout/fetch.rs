@@ -4,22 +4,16 @@ use js_sys::{
     ArrayBuffer,
     Uint8Array,
 };
-#[cfg(any(target_arch = "wasm32", feature = "fetch", feature = "fetch-async"))]
+#[cfg(fetch_any)]
 use log::warn;
-#[cfg(all(not(target_arch = "wasm32"), feature = "fetch-async"))]
+#[cfg(native_fetch_async)]
 use reqwest::Client;
 use std::sync::Arc;
-#[cfg(any(
-    all(not(target_arch = "wasm32"), feature = "fetch"),
-    all(not(target_arch = "wasm32"), feature = "fetch-async")
-))]
+#[cfg(native_fetch)]
 use std::sync::LazyLock;
-#[cfg(all(
-    not(target_arch = "wasm32"),
-    any(feature = "fetch", feature = "fetch-async")
-))]
+#[cfg(native_fetch)]
 use std::time::Duration;
-#[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
+#[cfg(fetch_sync)]
 use std::{
     sync::atomic::{
         AtomicUsize,
@@ -27,7 +21,7 @@ use std::{
     },
     thread,
 };
-#[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
+#[cfg(fetch_sync)]
 use ureq::Agent;
 use usvg::ImageKind;
 #[cfg(target_arch = "wasm32")]
@@ -42,21 +36,18 @@ use web_sys::{
 };
 
 /// Reqwest client
-#[cfg(all(not(target_arch = "wasm32"), feature = "fetch-async"))]
+#[cfg(native_fetch_async)]
 static CLIENT: LazyLock<Client> = LazyLock::new(Client::new);
 
-#[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
+#[cfg(fetch_sync)]
 static AGENT: LazyLock<Agent> = LazyLock::new(Agent::new_with_defaults);
 
 /// The maximum number of images fetched concurrently.
-#[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
-const MAX_FETCH_THREADS: usize = 4; // TODO: should this be set to the number of cores on the machine?
+#[cfg(fetch_sync)]
+const MAX_FETCH_THREADS: usize = 4;
 
 /// Returns `true` if the image referenced by `href` is on a remote server.
-///
-/// # Arguments
-/// - `href`: The image reference.
-#[cfg(any(target_arch = "wasm32", feature = "fetch", feature = "fetch-async"))]
+#[cfg(fetch_any)]
 pub(crate) fn is_remote_image(href: &str) -> bool {
     !href
         .trim_start()
@@ -96,7 +87,7 @@ async fn try_fetch_image_async(href: &str) -> Option<CachedImage> {
 }
 
 /// Fetches an image from a URL asynchronously (for bare-metal).
-#[cfg(all(not(target_arch = "wasm32"), feature = "fetch-async"))]
+#[cfg(native_fetch_async)]
 pub(crate) async fn fetch_image_async(
     href: &str,
     timeout: Option<Duration>,
@@ -105,7 +96,7 @@ pub(crate) async fn fetch_image_async(
 }
 
 /// Fetches an image from the given URL asynchronously.
-#[cfg(all(not(target_arch = "wasm32"), feature = "fetch-async"))]
+#[cfg(native_fetch_async)]
 async fn try_fetch_image_async(href: &str, timeout: Option<Duration>) -> Option<CachedImage> {
     let mut req = CLIENT.get(href);
 
@@ -126,13 +117,10 @@ async fn try_fetch_image_async(href: &str, timeout: Option<Duration>) -> Option<
 /// Fetches images from URLs concurrently on up to [`MAX_FETCH_THREADS`]
 /// threads.
 ///
-/// # Arguments
-/// - `hrefs`: The image URLs.
-/// - `timeout`: The maximum duration of each request.
+/// `timeout` applies to each request.
 ///
-/// # Returns
-/// - The fetched images.
-#[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
+/// Returns the images that were fetched.
+#[cfg(fetch_sync)]
 pub(crate) fn fetch_images_sync(
     hrefs: &[&String],
     timeout: Option<Duration>,
@@ -168,17 +156,13 @@ pub(crate) fn fetch_images_sync(
 }
 
 /// Fetches an image from a URL synchronously.
-///
-/// # Arguments
-/// - `href`: The image URL.
-/// - `timeout`: The maximum duration of the request.
-#[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
+#[cfg(fetch_sync)]
 pub(crate) fn fetch_image_sync(href: &str, timeout: Option<Duration>) -> Option<CachedImage> {
     warn_on_failure(href, try_fetch_image_sync(href, timeout))
 }
 
 /// Fetches an image from the given URL.
-#[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
+#[cfg(fetch_sync)]
 fn try_fetch_image_sync(href: &str, timeout: Option<Duration>) -> Option<CachedImage> {
     let mut res = AGENT
         .get(href)
@@ -197,11 +181,7 @@ fn try_fetch_image_sync(href: &str, timeout: Option<Duration>) -> Option<CachedI
 }
 
 /// Logs a warning if an image could not be loaded.
-///
-/// # Arguments
-/// - `href`: The image URL.
-/// - `image`: The loaded image.
-#[cfg(any(target_arch = "wasm32", feature = "fetch", feature = "fetch-async"))]
+#[cfg(fetch_any)]
 fn warn_on_failure(href: &str, image: Option<CachedImage>) -> Option<CachedImage> {
     if image.is_none() {
         warn!("failed to load image `{href}`");

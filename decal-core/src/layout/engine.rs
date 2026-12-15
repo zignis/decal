@@ -1,8 +1,8 @@
-#[cfg(any(target_arch = "wasm32", feature = "fetch-async"))]
+#[cfg(fetch_async)]
 use crate::layout::fetch_image_async;
-#[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
+#[cfg(fetch_sync)]
 use crate::layout::fetch_images_sync;
-#[cfg(any(target_arch = "wasm32", feature = "fetch", feature = "fetch-async"))]
+#[cfg(fetch_any)]
 use crate::layout::is_remote_image;
 use crate::{
     layout::{
@@ -16,7 +16,7 @@ use crate::{
     },
     primitives::Size,
 };
-#[cfg(any(target_arch = "wasm32", feature = "fetch-async"))]
+#[cfg(fetch_async)]
 use futures::future::join_all;
 use hashbrown::HashSet;
 use lru::LruCache;
@@ -37,10 +37,7 @@ use usvg::{
 #[derive(Clone)]
 pub(crate) enum CachedImage {
     Resolved(Box<ImageKind>),
-    #[cfg_attr(
-        not(any(target_arch = "wasm32", feature = "fetch", feature = "fetch-async")),
-        allow(dead_code)
-    )]
+    #[cfg_attr(not(fetch_any), allow(dead_code))]
     DeferredSvg(Arc<Vec<u8>>),
 }
 
@@ -159,11 +156,11 @@ impl Engine {
     /// On WASM targets, this synchronous method cannot perform network
     /// requests. If your scene references external images, they will fail to
     #[cfg_attr(
-        any(target_arch = "wasm32", feature = "fetch-async"),
+        fetch_async,
         doc = " load. You must use [`rasterize_async`](Engine::rasterize_async) instead, or"
     )]
     #[cfg_attr(
-        not(any(target_arch = "wasm32", feature = "fetch-async")),
+        not(fetch_async),
         doc = " load. You must use `rasterize_async` instead, or"
     )]
     /// provide a custom `href_string_resolver` in [`ImageOptions`].
@@ -182,9 +179,9 @@ impl Engine {
         scene: &mut Scene,
         options: &RasterizeOptions,
     ) -> Result<(Pixmap, Size<f32>), RasterizeError> {
-        #[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
+        #[cfg(fetch_sync)]
         let failed = self.preload_images(scene, &options.image);
-        #[cfg(not(all(not(target_arch = "wasm32"), feature = "fetch")))]
+        #[cfg(not(fetch_sync))]
         let failed = HashSet::new();
         let output = self
             .prepare(scene)
@@ -210,7 +207,7 @@ impl Engine {
     /// - [`RasterizeError`] on failure.
     ///
     /// [`rasterize`]: Engine::rasterize
-    #[cfg(any(target_arch = "wasm32", feature = "fetch-async"))]
+    #[cfg(fetch_async)]
     pub async fn rasterize_async(
         &mut self,
         scene: &mut Scene,
@@ -254,11 +251,9 @@ impl Engine {
     /// Preloads all external images refs in the scene into the cache
     /// synchronously.
     ///
-    /// Used on bare-metal with `fetch` feature.
-    ///
-    /// # Returns
-    /// - The `href`s of images that failed to load.
-    #[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
+    /// Used on bare-metal with `fetch` feature. Returns the `href`s of images
+    /// that failed to load.
+    #[cfg(fetch_sync)]
     fn preload_images(&self, scene: &Scene, opts: &ImageOptions) -> HashSet<String> {
         // the resolver loads images itself
         if opts.href_string_resolver.is_some() {
@@ -378,7 +373,7 @@ impl Engine {
 
     /// Returns `true` if the image referenced by `href` must be freshly
     /// fetched.
-    #[cfg(any(target_arch = "wasm32", feature = "fetch", feature = "fetch-async"))]
+    #[cfg(fetch_any)]
     fn must_refetch_image(href: &str, opts: &ImageOptions<'_>) -> bool {
         opts.disable_caching
             || opts.cache_ignore_list.iter().any(|item| item == href)

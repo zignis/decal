@@ -202,7 +202,7 @@ impl Scene {
     }
 
     /// Returns the list of external image URLs present in this scene.
-    #[cfg(any(target_arch = "wasm32", feature = "fetch", feature = "fetch-async"))]
+    #[cfg(fetch_any)]
     pub(crate) fn image_refs(&self) -> &HashSet<String> {
         &self.image_refs
     }

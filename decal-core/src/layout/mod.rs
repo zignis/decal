@@ -2,7 +2,7 @@
 
 mod context;
 mod engine;
-#[cfg(any(target_arch = "wasm32", feature = "fetch", feature = "fetch-async"))]
+#[cfg(fetch_any)]
 mod fetch;
 mod font;
 mod glyph_path;
@@ -33,7 +33,7 @@ pub use usvg::{
 };
 
 pub(crate) use context::*;
-#[cfg(any(target_arch = "wasm32", feature = "fetch", feature = "fetch-async"))]
+#[cfg(fetch_any)]
 pub(crate) use fetch::*;
 pub(crate) use glyph_path::*;
 pub(crate) use typography::*;
