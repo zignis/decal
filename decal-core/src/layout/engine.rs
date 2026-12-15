@@ -98,10 +98,14 @@ impl EngineOptions {
 /// # Caching
 /// The engine retains the shaped text and images used by recent renders.
 ///
+/// # Parallel rendering
 /// This engine renders one scene at a time. To render on multiple threads,
 /// clone this engine on each thread. Each clone has its own copy of the fonts
-/// (and font cache) and share the image cache with the engine it was cloned
+/// (and font cache) and shares the image cache with the engine it was cloned
 /// from. Fonts appended to a clone are not added to the other engines.
+///
+/// Scenes are stateless and can be shared between threads to be rendered by
+/// multiple engines.
 ///
 /// ```rust,no_run
 /// use decal::prelude::*;
@@ -109,16 +113,15 @@ impl EngineOptions {
 ///
 /// let fonts = FontRegistry::new().load_system_fonts();
 /// let engine = Engine::new(EngineOptions::default().fonts(fonts));
+/// let scene = decal! {
+///     Text("hello")
+/// };
 ///
 /// thread::scope(|scope| {
-///     for title in ["alice", "bob", "tom"] {
+///     for scale in [1.0, 2.0, 3.0] {
 ///         let mut engine = engine.clone();
-///         scope.spawn(move || {
-///             let mut scene = decal! {
-///                 Text(title)
-///             };
-///             engine.vectorize(&mut scene, &VectorizeOptions::default())
-///         });
+///         let scene = &scene;
+///         scope.spawn(move || engine.rasterize(scene, &RasterizeOptions::default().scale(scale)));
 ///     }
 /// });
 /// ```
