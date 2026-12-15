@@ -4,11 +4,11 @@ use crate::{
         HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
-    paint::ResourceIri,
     primitives::{
         ColorInterpolation,
         FilterInput,
     },
+    svg::ResourceIri,
     utils::ElementWriter,
 };
 use smart_default::SmartDefault;

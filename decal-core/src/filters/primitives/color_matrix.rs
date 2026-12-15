@@ -8,11 +8,11 @@ use crate::{
         ff32,
         pf32,
     },
-    paint::ResourceIri,
     primitives::{
         ColorInterpolation,
         FilterInput,
     },
+    svg::ResourceIri,
     utils::{
         ElementWriter,
         IsDefault,

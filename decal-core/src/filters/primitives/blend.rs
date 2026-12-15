@@ -4,12 +4,12 @@ use crate::{
         HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
-    paint::ResourceIri,
     primitives::{
         BlendMode,
         ColorInterpolation,
         FilterInput,
     },
+    svg::ResourceIri,
     utils::{
         ElementWriter,
         IsDefault,

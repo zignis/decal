@@ -8,13 +8,13 @@ use crate::{
         ff32,
         nf32,
     },
-    paint::ResourceIri,
     primitives::{
         Color,
         ColorInterpolation,
         FilterInput,
         PositiveF32Pair,
     },
+    svg::ResourceIri,
     utils::ElementWriter,
 };
 use smart_default::SmartDefault;

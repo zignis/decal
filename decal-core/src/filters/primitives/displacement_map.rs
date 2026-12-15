@@ -5,11 +5,11 @@ use crate::{
         primitives::PrimitiveBuilder,
     },
     macros::ff32,
-    paint::ResourceIri,
     primitives::{
         ColorInterpolation,
         FilterInput,
     },
+    svg::ResourceIri,
     utils::{
         ElementWriter,
         IsDefault,

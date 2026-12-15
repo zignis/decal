@@ -4,8 +4,8 @@ use crate::{
         HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
-    paint::ResourceIri,
     primitives::FilterInput,
+    svg::ResourceIri,
     utils::ElementWriter,
 };
 use std::fmt::{

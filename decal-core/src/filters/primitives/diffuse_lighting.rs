@@ -8,13 +8,14 @@ use crate::{
         ff32,
         pf32,
     },
-    paint::ResourceIri,
     primitives::{
         Color,
         ColorInterpolation,
         FilterInput,
         LightSource,
+        PositiveF32Pair,
     },
+    svg::ResourceIri,
     utils::ElementWriter,
 };
 use std::fmt::{
@@ -76,6 +77,7 @@ impl Display for DiffuseLighting {
                 self.diffuse_constant,
                 self.diffuse_constant.get() != 1.0,
             )?
+            .attr("kernelUnitLength", self.kernel_unit_length.map(|x| (x,)))?
             .attr("lighting-color", self.lighting_color.map(|x| (x,)))?
             .attr_if(
                 "color-interpolation-filters",

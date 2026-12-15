@@ -4,8 +4,8 @@ use crate::{
         HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
-    paint::ResourceIri,
     primitives::CrossOrigin,
+    svg::ResourceIri,
     utils::{
         ElementWriter,
         Escaped,
@@ -30,7 +30,7 @@ impl Image {
         Image {
             href: href.to_string(),
             cross_origin: None,
-            region: Default::default(),
+            region: FilterRegion::default(),
         }
     }
 

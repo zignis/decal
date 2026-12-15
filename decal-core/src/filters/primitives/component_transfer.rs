@@ -8,11 +8,11 @@ use crate::{
         ff32,
         nf32,
     },
-    paint::ResourceIri,
     primitives::{
         ColorInterpolation,
         FilterInput,
     },
+    svg::ResourceIri,
     utils::{
         ElementWriter,
         IsDefault,
@@ -59,7 +59,6 @@ impl TransferFunctionInner {
         }
 
         let func_el = ElementWriter::new(out, element_name)?;
-
         match self {
             Self::Identity => unreachable!("identity functions not written"),
             Self::Table(values) | Self::Discrete(values) => {

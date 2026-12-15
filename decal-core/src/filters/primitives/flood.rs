@@ -5,8 +5,8 @@ use crate::{
         primitives::PrimitiveBuilder,
     },
     macros::nf32,
-    paint::ResourceIri,
     primitives::Color,
+    svg::ResourceIri,
     utils::ElementWriter,
 };
 use smart_default::SmartDefault;

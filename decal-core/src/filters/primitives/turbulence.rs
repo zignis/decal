@@ -4,11 +4,11 @@ use crate::{
         HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
-    paint::ResourceIri,
     primitives::{
         ColorInterpolation,
         PositiveF32Pair,
     },
+    svg::ResourceIri,
     utils::{
         ElementWriter,
         IsDefault,

@@ -8,7 +8,6 @@ use crate::{
         ff32,
         pf32,
     },
-    paint::ResourceIri,
     primitives::{
         Color,
         ColorInterpolation,
@@ -16,6 +15,7 @@ use crate::{
         LightSource,
         PositiveF32Pair,
     },
+    svg::ResourceIri,
     utils::ElementWriter,
 };
 use std::fmt::{
@@ -53,7 +53,7 @@ impl SpecularLighting {
             specular_constant: pf32!(1.0),
             specular_exponent: pf32!(1.0),
             kernel_unit_length: None,
-            region: Default::default(),
+            region: FilterRegion::default(),
             color_interpolation: ColorInterpolation::LinearRgb,
         }
     }

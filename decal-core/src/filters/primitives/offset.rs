@@ -5,8 +5,8 @@ use crate::{
         primitives::PrimitiveBuilder,
     },
     macros::ff32,
-    paint::ResourceIri,
     primitives::FilterInput,
+    svg::ResourceIri,
     utils::ElementWriter,
 };
 use std::fmt::{
