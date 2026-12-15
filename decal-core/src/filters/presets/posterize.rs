@@ -14,7 +14,7 @@ impl Filter {
         let mut values = Vec::with_capacity(levels as usize);
 
         for i in 0..levels {
-            let value = (i as f32) / (levels - 1) as f32;
+            let value = f32::from(i) / f32::from(levels - 1);
             values.push(value.clamp(0.0, 1.0));
         }
 
@@ -22,7 +22,7 @@ impl Filter {
             ctx.component_transfer()
                 .func_r(TransferFunction::discrete(values.clone()))
                 .func_g(TransferFunction::discrete(values.clone()))
-                .func_b(TransferFunction::discrete(values.clone()))
+                .func_b(TransferFunction::discrete(values))
                 .finish();
         })
     }
