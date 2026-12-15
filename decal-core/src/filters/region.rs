@@ -1,7 +1,11 @@
 use crate::{
     primitives::{
+        FilterUnits,
         IntoOptionalLength,
         Length,
+        LengthPercentage,
+        Rect,
+        Size,
     },
     utils::IsDefault,
 };
@@ -12,7 +16,10 @@ use std::fmt::{
 
 mod private {
     use crate::{
-        primitives::Length,
+        primitives::{
+            Length,
+            LengthPercentage,
+        },
         utils::IsDefault,
     };
     use smart_default::SmartDefault;
@@ -21,13 +28,13 @@ mod private {
     #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, SmartDefault)]
     pub struct FilterRegion {
         #[default(Length::percent(-10.0))]
-        pub(super) x: Length<false, true>,
+        pub(super) x: LengthPercentage,
         #[default(Length::percent(-10.0))]
-        pub(super) y: Length<false, true>,
+        pub(super) y: LengthPercentage,
         #[default(Length::percent(120.0))]
-        pub(super) width: Length<false, true>,
+        pub(super) width: LengthPercentage,
         #[default(Length::percent(120.0))]
-        pub(super) height: Length<false, true>,
+        pub(super) height: LengthPercentage,
     }
 
     impl IsDefault for FilterRegion {}
@@ -57,7 +64,7 @@ pub trait FilterRegionConfig: HasFilterRegion {
     /// Sets the x-offset of the filter region.
     fn x<T>(mut self, x: T) -> Self
     where
-        T: IntoOptionalLength<false, true>,
+        T: IntoOptionalLength<LengthPercentage>,
     {
         self.region_mut().x = x.into_optional_length().unwrap_or(Length::percent(-10.0));
         self
@@ -66,7 +73,7 @@ pub trait FilterRegionConfig: HasFilterRegion {
     /// Sets the y-offset of the filter region.
     fn y<T>(mut self, y: T) -> Self
     where
-        T: IntoOptionalLength<false, true>,
+        T: IntoOptionalLength<LengthPercentage>,
     {
         self.region_mut().y = y.into_optional_length().unwrap_or(Length::percent(-10.0));
         self
@@ -75,7 +82,7 @@ pub trait FilterRegionConfig: HasFilterRegion {
     /// Sets the width of the filter region.
     fn width<T>(mut self, width: T) -> Self
     where
-        T: IntoOptionalLength<false, true>,
+        T: IntoOptionalLength<LengthPercentage>,
     {
         self.region_mut().width = width
             .into_optional_length()
@@ -86,7 +93,7 @@ pub trait FilterRegionConfig: HasFilterRegion {
     /// Sets the height of the filter region.
     fn height<T>(mut self, height: T) -> Self
     where
-        T: IntoOptionalLength<false, true>,
+        T: IntoOptionalLength<LengthPercentage>,
     {
         self.region_mut().height = height
             .into_optional_length()
