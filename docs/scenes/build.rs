@@ -19,22 +19,20 @@ fn main() {
         .collect();
     names.sort();
 
-    let mut out = String::new();
+    let mut fns = String::new();
+    let mut list = String::from("pub const SCENES: &[(&str, fn() -> Scene)] = &[\n");
 
     for name in &names {
         let path = dir.join(format!("{name}.rs"));
         println!("cargo:rerun-if-changed={}", path.display());
         let body = fs::read_to_string(&path).unwrap();
-        let ident = name.replace('-', "_");
-        out += &format!("fn scene_{ident}() -> Scene {{\n{body}\n}}\n\n");
+        let ident = format!("scene_{}", name.replace('-', "_"));
+        writeln!(fns, "fn {ident}() -> Scene {{\n{body}\n}}\n").unwrap();
+        writeln!(list, r#"("{name}", {ident}),"#).unwrap();
     }
 
-    out += "pub const SCENES: &[(&str, fn() -> Scene)] = &[\n";
-    for name in &names {
-        writeln!(out, r#"("{name}", scene_{}),"#, name.replace('-', "_")).unwrap();
-    }
-    out += "];\n";
+    list += "];\n";
 
     let dest = Path::new(&env::var("OUT_DIR").unwrap()).join("scenes.rs");
-    fs::write(dest, out).unwrap();
+    fs::write(dest, fns + &list).unwrap();
 }
