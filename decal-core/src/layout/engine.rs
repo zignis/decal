@@ -46,12 +46,16 @@ pub(crate) enum CachedImage {
 }
 
 impl CachedImage {
-    pub(crate) fn into_image_kind(self, usvg_opts: &usvg::Options) -> Option<ImageKind> {
+    pub(crate) fn into_image_kind(
+        self,
+        usvg_opts: &usvg::Options,
+        resolvers: &usvg::Resolvers,
+    ) -> Option<ImageKind> {
         match self {
             CachedImage::Resolved(kind) => Some(*kind),
-            CachedImage::DeferredSvg(data) => {
-                Tree::from_data(&data, usvg_opts).ok().map(ImageKind::SVG)
-            }
+            CachedImage::DeferredSvg(data) => Tree::from_data(&data, usvg_opts, resolvers)
+                .ok()
+                .map(ImageKind::SVG),
         }
     }
 }
