@@ -1,7 +1,10 @@
 // @ts-check
-import { defineEcConfig } from '@astrojs/starlight/expressive-code';
+import { defineEcConfig, ExpressiveCodeTheme } from '@astrojs/starlight/expressive-code';
+import dark from './src/themes/code-dark.json' with { type: 'json' };
+import light from './src/themes/code-light.json' with { type: 'json' };
 
-// expressive code settings for code blocks
+const codeBackground = shade('#1d1f21', '#f6f7f6');
+const barBackground = shade('#161923', '#eeefee');
 
 export default defineEcConfig({
 	themes: ['catppuccin-mocha', 'catppuccin-latte'],
@@ -38,10 +41,9 @@ export default defineEcConfig({
 
 /**
  * picks dark or light color for a theme
- * @param {{ type: string }} theme
  * @param {string} dark
  * @param {string} light
  */
-function shade(theme, dark, light) {
-	return theme.type === 'dark' ? dark : light;
+function shade(dark, light) {
+	return ({ theme }) => (theme.type === 'dark' ? dark : light);
 }
