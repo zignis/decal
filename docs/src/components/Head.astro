@@ -1,0 +1,8 @@
+---
+import Default from '@astrojs/starlight/components/Head.astro';
+import { Font } from 'astro:assets';
+---
+
+<Default />
+<Font cssVariable="--font-open-sans" preload={[{ weight: 400, subset: 'latin' }]} />
+<Font cssVariable="--font-source-code-pro" preload={[{ weight: 500, subset: 'latin' }]} />
