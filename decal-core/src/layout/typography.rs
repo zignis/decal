@@ -23,10 +23,6 @@ pub(crate) struct Typography {
     pub(crate) align: Option<TextAlign>,
     pub(crate) wrap: Option<TextWrap>,
     pub(crate) ellipsize: Option<Ellipsize>,
-    // TODO pub word_spacing: Option<f32>,
-    // TODO pub decoration: Option<TextDecoration>,
-    // computed during layout
-    pub(crate) resolved_family: String,
 }
 
 impl Typography {

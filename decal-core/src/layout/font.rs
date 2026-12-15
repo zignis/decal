@@ -1,7 +1,15 @@
-use crate::layout::GlyphPath;
+use crate::{
+    layout::{
+        BitmapGlyph,
+        ColorGlyph,
+        GlyphPath,
+    },
+    utils::RenderCache,
+};
 use cosmic_text::{
     CacheKey,
     FontSystem,
+    ShapeRunCache,
     SwashCache,
     fontdb::{
         Database,
@@ -20,15 +28,24 @@ use parking_lot::Mutex;
 use smart_default::SmartDefault;
 #[cfg(not(target_arch = "wasm32"))]
 use std::mem::replace;
-use std::sync::Arc;
+use std::{
+    fmt::{
+        Debug,
+        Formatter,
+    },
+    sync::Arc,
+};
 use swash::{
     FontRef,
+    scale::ScaleContext,
     tag_from_bytes,
 };
 
 const DEFAULT_FONT_FAMILY: &str = "sans-serif";
 pub(crate) const BASE_FONT_SIZE: f32 = 16.0;
 pub(crate) const BASE_LINE_HEIGHT: f32 = 22.0;
+
+const RENDER_CACHE_LIMIT: u64 = 8;
 
 /// Creates a [`FontSystem`] around `db`. This does not load the system fonts.
 fn font_system(locale: String, mut db: Database) -> FontSystem {
@@ -69,7 +86,13 @@ pub struct FontRegistry {
     #[default(SwashCache::new())]
     pub(crate) swash_cache: SwashCache,
     /// The SVG paths of the glyph outlines.
-    pub(crate) glyph_paths: HashMap<CacheKey, Option<GlyphPath>>,
+    pub(crate) glyph_paths: RenderCache<CacheKey, Option<GlyphPath>>,
+    /// The images of the color bitmap glyphs.
+    pub(crate) bitmap_glyphs: RenderCache<CacheKey, Option<BitmapGlyph>>,
+    /// The layers of the color glyphs made of outlines.
+    pub(crate) color_glyphs: RenderCache<CacheKey, Option<ColorGlyph>>,
+    /// The context used to scale color glyphs.
+    pub(crate) color_scaler: ColorScaler,
     /// The font weights matched to requested weights by family.
     weight_matches: HashMap<(String, u16), u16>,
     /// The default font family.
@@ -89,13 +112,29 @@ impl Clone for FontRegistry {
             aliases: self.aliases.clone(),
             alias_cache: self.alias_cache.clone(),
             swash_cache: SwashCache::new(),
-            glyph_paths: HashMap::new(),
+            glyph_paths: RenderCache::default(),
+            bitmap_glyphs: RenderCache::default(),
+            color_glyphs: RenderCache::default(),
+            color_scaler: ColorScaler::default(),
             weight_matches: self.weight_matches.clone(),
             default_family: self.default_family,
             #[cfg(not(target_arch = "wasm32"))]
             system_fonts_loaded: self.system_fonts_loaded,
             warnings: self.warnings.clone(),
         }
+    }
+}
+
+/// The [`ScaleContext`] used to scale color glyphs,
+///
+/// # Note
+/// This is wrapped since it does not implement [`Debug`].
+#[derive(Default)]
+pub(crate) struct ColorScaler(pub(crate) ScaleContext);
+
+impl Debug for ColorScaler {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ColorScaler").finish_non_exhaustive()
     }
 }
 
@@ -195,6 +234,22 @@ impl FontRegistry {
             ));
             DEFAULT_FONT_FAMILY.to_string()
         })
+    }
+
+    /// Drops the shaped words and glyphs that no recent render has used.
+    pub(crate) fn end_render(&mut self) {
+        self.system.shape_run_cache.trim(RENDER_CACHE_LIMIT);
+        self.glyph_paths.end_render(RENDER_CACHE_LIMIT);
+        self.bitmap_glyphs.end_render(RENDER_CACHE_LIMIT);
+        self.color_glyphs.end_render(RENDER_CACHE_LIMIT);
+    }
+
+    /// Drops the cached shaped words and glyphs.
+    pub(crate) fn clear_caches(&mut self) {
+        self.system.shape_run_cache = ShapeRunCache::default();
+        self.glyph_paths.clear();
+        self.bitmap_glyphs.clear();
+        self.color_glyphs.clear();
     }
 
     /// Returns `true` if a font is loaded.
@@ -417,7 +472,7 @@ mod tests {
             .faces()
             .map(|face| face.weight.0)
             .collect::<Vec<_>>();
-        weights.sort();
+        weights.sort_unstable(); // we dont need to maintain original order
 
         assert_eq!(weights, [200, 300, 400, 500, 600, 700, 800, 900]);
         assert_eq!(registry.aliases["code"].len(), 8);

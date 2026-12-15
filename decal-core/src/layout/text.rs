@@ -1,8 +1,12 @@
 use crate::{
     builders::TextSpan,
+    error::TextVectorizeError,
     layout::{
         BASE_FONT_SIZE,
         BASE_LINE_HEIGHT,
+        BitmapGlyph,
+        Bounds,
+        ColorGlyph,
         FontRegistry,
         GlyphPath,
         RenderContext,
@@ -11,30 +15,26 @@ use crate::{
         StencilType,
         Typography,
     },
-    paint::{
-        Iri,
-        ResourceIri,
-        ScaledRadii,
-        write_fill_path,
-    },
     primitives::{
         Color,
         FontStyle,
         FontWeight,
-        Mask,
         Paint,
         PaintInner,
         PaintStack,
     },
+    svg::{
+        GlyphImage,
+        Iri,
+        Mask,
+        ResourceIri,
+        ScaledRadii,
+        write_fill_path,
+    },
     utils::{
         ElementWriter,
-        encode_image,
         to_units,
     },
-};
-use base64::{
-    Engine,
-    engine::general_purpose::STANDARD as BASE64,
 };
 use cosmic_text::{
     Attrs,
@@ -45,18 +45,8 @@ use cosmic_text::{
     Weight,
     fontdb::ID,
 };
-use parking_lot::Mutex;
-use png::EncodingError;
-use std::{
-    fmt::{
-        Formatter,
-        Write,
-    },
-    sync::Arc,
-};
-use swash::scale::image::Content;
+use std::fmt::Write;
 use taffy::prelude::*;
-use thiserror::Error;
 
 const DEFAULT_COLOR: Color = Color::rgb(0, 0, 0);
 /// The ID of the glyphs missing from font.
@@ -70,17 +60,15 @@ enum GlyphRenderMode {
     /// Render all glyphs.
     #[default]
     All,
-    /// Render only vector glyphs.
-    Vector,
-    /// Render only bitmap glyphs.
-    Bitmap,
+    /// Render only plain glyphs in the color of the text.
+    Plain,
+    /// Render only color glyphs.
+    Color,
 }
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct TextMeta {
     spans: Vec<TextSpan>,
-    buffer: Option<Buffer>,
-    typography: Typography,
     stencil: Stencil,
 }
 
@@ -98,12 +86,11 @@ impl TextMeta {
         self.spans.iter().map(|span| span.content.len()).sum()
     }
 
-    /// Mutates the typography of the current text.
-    ///
-    /// # Arguments
-    /// - `typography`: The next [`Typography`] value.
-    pub(crate) fn typography(&mut self, typography: Typography) {
-        self.typography = typography;
+    /// Fills the unset typography of the spans from the typography of the node.
+    pub(crate) fn inherit(&mut self, typography: &Typography) {
+        for span in &mut self.spans {
+            span.typography.cascade_from(typography);
+        }
     }
 
     /// Sets the paint used for stencil masking.
@@ -124,250 +111,181 @@ impl TextMeta {
         self.stencil.r#type = value;
     }
 
-    /// Measures the intrinsic size of the text based on layout constraints.
-    ///
-    /// # Arguments
-    /// - `known_dimensions`: Known size constraints from `taffy`.
-    /// - `available_space`: Available layout space from the parent.
-    /// - `fonts`: Shared [`FontRegistry`].
-    ///
-    /// # Returns
-    /// - The resolved size of the text node.
-    pub(crate) fn measure(
-        &mut self,
-        known_dimensions: Size<Option<f32>>,
-        available_space: Size<AvailableSpace>,
-        fonts: Arc<Mutex<FontRegistry>>,
-    ) -> Size<f32> {
-        if let Size {
-            width: Some(width),
-            height: Some(height),
-        } = known_dimensions
-        {
-            return Size { width, height };
-        }
-
-        let mut fonts = fonts.lock();
-        self.init_buffer(&mut fonts);
-
-        let Some(ref mut buffer) = self.buffer else {
-            return Size::zero();
-        };
-
-        let width_constraint = known_dimensions.width.or(match available_space.width {
-            AvailableSpace::MinContent => Some(0.0),
-            AvailableSpace::MaxContent => None,
-            AvailableSpace::Definite(width) => Some(width),
-        });
-
-        buffer.set_size(width_constraint, None);
-        buffer.shape_until_scroll(&mut fonts.system, false);
-
-        let (width, total_lines) = buffer
-            .layout_runs()
-            .fold((0.0, 0usize), |(width, total_lines), run| {
-                (run.line_w.max(width), total_lines + 1)
-            });
-        let height = total_lines as f32 * buffer.metrics().line_height;
-
-        Size {
-            width: width.ceil(), // round up so text fits in width it was measured at
-            height,
-        }
-    }
-
     /// Renders the text node.
     ///
-    /// # Arguments
-    /// - `ctx`: The current [`RenderContext`].
-    /// - `layout`: The computed layout for the node.
+    /// `text` is the shaped text if any.
+    /// `size` is the size of the node.
     ///
-    /// # Returns
-    /// - Empty tuple on success.
-    /// - [`TextVectorizeError`] if rendering or bitmap encoding fails.
+    /// Returns the bounds of the drawn glyphs.
     pub(crate) fn render<W>(
         &self,
         ctx: &mut RenderContext<W>,
-        layout: Layout,
-    ) -> Result<(), TextVectorizeError>
+        text: Option<&TextLayout>,
+        size: Size<f32>,
+    ) -> Result<Bounds, TextVectorizeError>
     where
         W: Write,
     {
-        if self.stencil.is_none() {
-            self.render_text(ctx.out, ctx.scene.fonts(), GlyphRenderMode::All)
+        let buffer = text.map(|text| &text.buffer);
+        // the images of the bitmap glyphs are defined once in the doc
+        let mut images = Vec::new();
+
+        let bounds = if self.stencil.is_none() {
+            self.render_text(
+                ctx.out,
+                ctx.fonts,
+                buffer,
+                GlyphRenderMode::All,
+                &mut images,
+            )?
         } else {
-            let Size { width, height } = layout.size;
-            let mask = {
-                Mask::build(|out| {
-                    self.render_text(
-                        out,
-                        ctx.scene.fonts(),
-                        if matches!(self.stencil.scope, StencilScope::VectorGlyphs) {
-                            GlyphRenderMode::Vector
-                        } else {
-                            GlyphRenderMode::All
-                        },
-                    )
-                    .map_err(|_| std::fmt::Error)
-                })?
-                .r#type(self.stencil.r#type.into())
+            let Size { width, height } = size;
+            // color glyphs are drawn on top of the stencil instead of masking it
+            let keeps_color_glyphs = matches!(self.stencil.scope, StencilScope::VectorGlyphs);
+            let mask_mode = if keeps_color_glyphs {
+                GlyphRenderMode::Plain
+            } else {
+                GlyphRenderMode::All
             };
 
+            let mask = Mask::build(|out| {
+                self.render_text(out, ctx.fonts, buffer, mask_mode, &mut images)
+                    .map(|_| ())
+                    .map_err(|_| std::fmt::Error)
+            })?
+            .r#type(self.stencil.r#type.into());
+
             self.render_stencil(ctx, mask.iri(), width, height)?;
-            ctx.scene.resources.lock().get_or_add_resource(mask.into());
+            ctx.add_resource(mask.into());
 
-            // render bitmaps on top
-            if matches!(self.stencil.scope, StencilScope::VectorGlyphs) {
-                self.render_text(ctx.out, ctx.scene.fonts(), GlyphRenderMode::Bitmap)?;
+            // the stencil fills the box of the node
+            let mut bounds = Bounds::from_ltrb(0.0, 0.0, width, height);
+
+            if keeps_color_glyphs {
+                let color_glyphs = self.render_text(
+                    ctx.out,
+                    ctx.fonts,
+                    buffer,
+                    GlyphRenderMode::Color,
+                    &mut images,
+                )?;
+                bounds = bounds.union(color_glyphs);
             }
 
-            Ok(())
+            bounds
+        };
+
+        for image in images {
+            ctx.add_resource(image.into());
         }
+
+        Ok(bounds)
     }
 
-    /// Initializes the internal text shaping buffer.
-    ///
-    /// The buffer is cached after initialization and reused for measurement and
-    /// rendering.
-    ///
-    /// # Arguments
-    /// - `fonts`: The mutable [`FontRegistry`] reference.
-    fn init_buffer(&mut self, fonts: &mut FontRegistry) {
-        if self.buffer.is_some() {
-            return;
-        }
-
-        // shaping requires a font
-        if !fonts.check_fonts_loaded() {
-            return;
-        }
-
-        let mut spans = Vec::with_capacity(self.spans.len());
-
-        for (idx, span) in self.spans.iter_mut().enumerate() {
-            if span.hidden {
-                continue;
-            }
-
-            span.typography.cascade_from(&self.typography);
-            let (attrs, _) = typography_to_attrs(&mut span.typography, fonts);
-            spans.push((span.content.as_str(), attrs.metadata(idx)));
-        }
-
-        let mut root_tp = self.typography.clone();
-        let (root_attrs, root_metrics) = typography_to_attrs(&mut root_tp, fonts);
-        let mut buf = Buffer::new_empty(root_metrics);
-        let mut brw = buf.borrow_with(&mut fonts.system);
-
-        if let Some(wrap) = self.typography.wrap {
-            brw.set_wrap(wrap.into());
-        }
-
-        if let Some(ellipsize) = self.typography.ellipsize {
-            brw.set_ellipsize(ellipsize.into());
-        }
-
-        brw.set_rich_text(
-            spans,
-            &root_attrs,
-            Shaping::Advanced,
-            self.typography.align.map(Into::into),
-        );
-
-        self.buffer = Some(brw.to_owned());
-    }
-
-    /// Renders glyphs according to the specified render `mode`.
-    ///
-    /// # Arguments
-    /// - `out`: The output writer.
-    /// - `font_registry`: Shared [`FontRegistry`].
-    /// - `mode`: The [`GlyphRenderMode`] value.
+    /// Renders glyphs according to the specified render `mode`. The images of
+    /// the drawn bitmap glyphs are added to `images` as they are shared.
     ///
     /// Returns the bounds of the drawn glyphs.
     fn render_text<W>(
         &self,
         out: &mut W,
-        font_registry: &Arc<Mutex<FontRegistry>>,
+        fonts: &mut FontRegistry,
+        buffer: Option<&Buffer>,
         mode: GlyphRenderMode,
-    ) -> Result<(), TextVectorizeError>
+        images: &mut Vec<GlyphImage>,
+    ) -> Result<Bounds, TextVectorizeError>
     where
         W: Write,
     {
-        let Some(ref buffer) = self.buffer else {
-            return Ok(());
+        let Some(buffer) = buffer else {
+            return Ok(Bounds::Empty);
         };
 
-        let mut font_registry = font_registry.lock();
         let FontRegistry {
             swash_cache: cache,
             system: font_system,
             glyph_paths,
+            bitmap_glyphs,
+            color_glyphs,
+            color_scaler,
             ..
-        } = &mut *font_registry;
+        } = &mut *fonts;
 
-        let skip_vector = matches!(mode, GlyphRenderMode::Bitmap);
-        let skip_bitmap = matches!(mode, GlyphRenderMode::Vector);
+        let skip_plain = matches!(mode, GlyphRenderMode::Color);
+        let skip_color = matches!(mode, GlyphRenderMode::Plain);
         // chars drawn with the `.notdef` glyph of a font
         let mut missing = Vec::new();
         // consecutive glyphs with the same fill are written as one path
         let mut path = GlyphRun::default();
+        let mut bounds = Bounds::Empty;
 
         for run in buffer.layout_runs() {
-            let line_y = run.line_y;
-
-            for glyph in run.glyphs.iter() {
+            for glyph in run.glyphs {
                 if glyph.glyph_id == NOTDEF_GLYPH_ID {
-                    for c in run.text[glyph.start..glyph.end].chars() {
-                        if !c.is_whitespace() && !missing.contains(&c) {
+                    let chars = run.text[glyph.start..glyph.end].chars();
+                    for c in chars.filter(|c| !c.is_whitespace()) {
+                        if !missing.contains(&c) {
                             missing.push(c);
                         }
                     }
                 }
 
                 let physical = glyph.physical((0.0, 0.0), 1.0);
-                let glyph_x = physical.x as f32;
-                let glyph_y = physical.y as f32;
                 let cache_key = physical.cache_key;
-                let outline = glyph_paths.entry(cache_key).or_insert_with(|| {
+                let x = physical.x as f32;
+                let y = run.line_y + physical.y as f32;
+                let fill = self
+                    .spans
+                    .get(glyph.metadata)
+                    .and_then(|span| span.typography.color.as_ref());
+
+                // color layers take precedence over the plain outline
+                let color = color_glyphs.get_or_insert_with(cache_key, || {
+                    ColorGlyph::scale(font_system, &mut color_scaler.0, cache_key)
+                });
+
+                if let Some(color) = color {
+                    if skip_color {
+                        continue;
+                    }
+
+                    for layer in color.layers() {
+                        let layer_fill = layer.color.map(Paint::color);
+                        path.append(out, layer_fill.as_ref().or(fill), cache_key.font_id)?;
+                        layer.path.write(out, to_units(x), to_units(y))?;
+                    }
+
+                    bounds = bounds.union(color.ink(x, y));
+                    continue;
+                }
+
+                let outline = glyph_paths.get_or_insert_with(cache_key, || {
                     cache
                         .get_outline_commands_uncached(font_system, cache_key)
                         .and_then(|commands| GlyphPath::new(&commands))
                 });
 
                 if let Some(outline) = outline {
-                    if skip_vector {
+                    if skip_plain {
                         continue;
                     }
 
-                    let fill = self
-                        .spans
-                        .get(glyph.metadata)
-                        .and_then(|span| span.typography.color.as_ref());
-
                     path.append(out, fill, cache_key.font_id)?;
-                    outline.write(out, to_units(glyph_x), to_units(line_y + glyph_y))?;
-                } else if let Some(image) = cache.get_image(font_system, cache_key) {
-                    // handle emoji/color glyphs
-                    if !skip_bitmap && image.content == Content::Color {
+                    outline.write(out, to_units(x), to_units(y))?;
+                    bounds = bounds.union(outline.ink(x, y));
+                } else if !skip_color {
+                    // bitmap glyphs
+                    let bitmap = bitmap_glyphs.get_or_try_insert_with(cache_key, || {
+                        BitmapGlyph::scale(font_system, &mut color_scaler.0, cache_key)
+                    })?;
+
+                    if let Some(bitmap) = bitmap {
                         // keep the drawing order
                         path.end(out)?;
 
-                        ElementWriter::new(out, "image")?
-                            .attr(
-                                "href",
-                                (format_args!(
-                                    "data:image/png;base64,{}",
-                                    BASE64.encode(encode_image(image)?)
-                                ),),
-                            )?
-                            .attrs([
-                                ("x", glyph_x + image.placement.left as f32),
-                                ("y", line_y + glyph_y - image.placement.top as f32),
-                                ("width", image.placement.width as f32),
-                                ("height", image.placement.height as f32),
-                            ])?
-                            .close()?;
+                        bitmap.write(out, x, y)?;
+                        bounds = bounds.union(bitmap.ink(x, y));
+                        images.push(bitmap.image().clone());
                     }
                 }
             }
@@ -376,13 +294,13 @@ impl TextMeta {
         path.end(out)?;
 
         if !missing.is_empty() {
-            font_registry.warn_once(format!(
+            fonts.warn_once(format!(
                 "no loaded font has glyphs for `{}`",
                 missing.iter().take(MAX_MISSING_CHARS).collect::<String>()
             ));
         }
 
-        Ok(())
+        Ok(bounds)
     }
 
     /// Renders the stencil source using the generated text mask.
@@ -414,16 +332,123 @@ impl TextMeta {
     }
 }
 
-impl std::fmt::Display for TextMeta {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        f.write_str(
-            &self
-                .spans
-                .iter()
-                .map(|x| x.content.clone())
-                .collect::<Vec<_>>()
-                .join(""),
-        )
+/// The shaped text of a text node.
+#[derive(Debug)]
+pub(crate) struct TextLayout {
+    buffer: Buffer,
+    /// The size of the text when it wraps at everywhere.
+    min_content: Option<Size<f32>>,
+    /// The size of the text when it only wraps at line breaks.
+    max_content: Option<Size<f32>>,
+}
+
+impl TextLayout {
+    /// Shapes the text of a node.
+    ///
+    /// `typography` is the typography of the node.
+    pub(crate) fn new(meta: &TextMeta, typography: &Typography, fonts: &mut FontRegistry) -> Self {
+        let families = meta
+            .spans
+            .iter()
+            .map(|span| {
+                (!span.hidden).then(|| fonts.resolve_text_family(span.typography.family.as_deref()))
+            })
+            .collect::<Vec<_>>();
+
+        let root_family = fonts.resolve_text_family(typography.family.as_deref());
+
+        let spans = meta
+            .spans
+            .iter()
+            .zip(&families)
+            .enumerate()
+            .filter_map(|(idx, (span, family))| {
+                let attrs = text_attrs(&span.typography, family.as_deref()?, fonts);
+                Some((span.content.as_str(), attrs.metadata(idx)))
+            })
+            .collect::<Vec<_>>();
+
+        let root_attrs = text_attrs(typography, &root_family, fonts);
+
+        let mut buffer = Buffer::new_empty(text_metrics(typography));
+        let mut borrowed = buffer.borrow_with(&mut fonts.system);
+
+        if let Some(wrap) = typography.wrap {
+            borrowed.set_wrap(wrap.into());
+        }
+
+        if let Some(ellipsize) = typography.ellipsize {
+            borrowed.set_ellipsize(ellipsize.into());
+        }
+
+        borrowed.set_rich_text(
+            spans,
+            &root_attrs,
+            Shaping::Advanced,
+            typography.align.map(Into::into),
+        );
+
+        Self {
+            buffer,
+            min_content: None,
+            max_content: None,
+        }
+    }
+
+    /// Measures the size of the text based on layout constraints.
+    pub(crate) fn measure(
+        &mut self,
+        known_dimensions: Size<Option<f32>>,
+        available_space: Size<AvailableSpace>,
+        fonts: &mut FontRegistry,
+    ) -> Size<f32> {
+        if let Size {
+            width: Some(width),
+            height: Some(height),
+        } = known_dimensions
+        {
+            return Size { width, height };
+        }
+
+        let buffer = &mut self.buffer;
+
+        match (known_dimensions.width, available_space.width) {
+            (Some(width), _) | (None, AvailableSpace::Definite(width)) => {
+                wrap(buffer, Some(width), fonts)
+            }
+            (None, AvailableSpace::MinContent) => *self
+                .min_content
+                .get_or_insert_with(|| wrap(buffer, Some(0.0), fonts)),
+            (None, AvailableSpace::MaxContent) => *self
+                .max_content
+                .get_or_insert_with(|| wrap(buffer, None, fonts)),
+        }
+    }
+
+    /// Wraps the text at the final width of the node.
+    pub(crate) fn fit(&mut self, width: f32, fonts: &mut FontRegistry) {
+        wrap(&mut self.buffer, Some(width), fonts);
+    }
+}
+
+/// Wraps the text of `buffer` at `width` or only at line breaks if `None`.
+///
+/// Returns the size of the text.
+fn wrap(buffer: &mut Buffer, width: Option<f32>, fonts: &mut FontRegistry) -> Size<f32> {
+    buffer.set_size(width, None);
+    buffer.shape_until_scroll(&mut fonts.system, false);
+
+    let mut width = 0.0_f32;
+    let mut lines = 0;
+
+    for run in buffer.layout_runs() {
+        width = width.max(run.line_w);
+        lines += 1;
+    }
+
+    Size {
+        width: width.ceil(), // round up so text fits in width it was measured at
+        height: lines as f32 * buffer.metrics().line_height,
     }
 }
 
@@ -486,32 +511,21 @@ impl GlyphRun {
     }
 }
 
-/// Converts a [`Typography`] value into [`cosmic-text`] shaping attributes.
-///
-/// The resolved font family name is cached into the provided [`Typography`]
-/// instance for later reuse.
-///
-/// # Arguments
-/// - `tp`: The mutable reference to [`Typography`] instance.
-/// - `fonts`: The [`FontRegistry`] used for resolving font families.
-///
-/// # Returns
-/// - A tuple containing:
-///     - [`Attrs`]: Shaping attributes for [`cosmic-text`].
-///     - [`Metrics`]: Computed text metrics.
-fn typography_to_attrs<'a>(
-    tp: &'a mut Typography,
-    fonts: &mut FontRegistry,
-) -> (Attrs<'a>, Metrics) {
-    let metrics = Metrics {
+/// Returns the metrics of text with the given typography.
+fn text_metrics(tp: &Typography) -> Metrics {
+    Metrics {
         font_size: tp.size.unwrap_or(BASE_FONT_SIZE),
         line_height: tp.line_height.unwrap_or(BASE_LINE_HEIGHT),
-    };
+    }
+}
 
-    tp.resolved_family = fonts.resolve_text_family(tp.family.as_deref());
+/// Converts a [`Typography`] value into [`cosmic-text`] shaping attributes.
+///
+/// `family` is the resolved font family of the text.
+fn text_attrs<'a>(tp: &Typography, family: &'a str, fonts: &mut FontRegistry) -> Attrs<'a> {
     let mut weight: Weight = tp.weight.unwrap_or(FontWeight::Normal).into();
 
-    let family = match tp.resolved_family.as_str() {
+    let family = match family {
         "sans-serif" => Family::SansSerif,
         "serif" => Family::Serif,
         "mono" | "monospace" => Family::Monospace,
@@ -524,7 +538,7 @@ fn typography_to_attrs<'a>(
 
     let mut attrs = Attrs::new()
         .family(family)
-        .metrics(metrics)
+        .metrics(text_metrics(tp))
         .style(tp.style.unwrap_or(FontStyle::Normal).into())
         .weight(weight);
 
@@ -532,5 +546,5 @@ fn typography_to_attrs<'a>(
         attrs = attrs.letter_spacing(letter_spacing);
     }
 
-    (attrs, metrics)
+    attrs
 }

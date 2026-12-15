@@ -191,7 +191,7 @@ fn cascade_typography_subtree(nodes: &mut [Node], parent_typography: &Typography
         node.typography.cascade_from(&parent);
 
         if let NodeKind::Text(ref mut meta) = node.kind {
-            meta.typography(node.typography.clone());
+            meta.inherit(&node.typography);
         }
 
         if !node.children.is_empty() {
