@@ -35,6 +35,7 @@ pub struct DiffuseLighting {
     lighting_color: Option<Color>,
     surface_scale: FiniteF32,
     diffuse_constant: PositiveF32,
+    kernel_unit_length: Option<PositiveF32Pair>,
     region: FilterRegion,
     color_interpolation: ColorInterpolation,
 }
@@ -48,7 +49,8 @@ impl DiffuseLighting {
             lighting_color: None,
             surface_scale: ff32!(1.0),
             diffuse_constant: pf32!(1.0),
-            region: Default::default(),
+            kernel_unit_length: None,
+            region: FilterRegion::default(),
             color_interpolation: ColorInterpolation::LinearRgb,
         }
     }
@@ -118,6 +120,20 @@ impl PrimitiveBuilder<'_, DiffuseLighting> {
     /// Sets the diffuse reflection constant.
     pub fn diffuse_constant(mut self, constant: f32) -> Self {
         self.inner.diffuse_constant = pf32!(constant);
+        self
+    }
+
+    /// Sets the kernel unit length used for normal calculation.
+    ///
+    /// # Reference
+    ///
+    /// <https://www.w3.org/TR/filter-effects-1/#element-attrdef-fediffuselighting-kernelunitlength>
+    pub fn kernel_unit_length<T, P>(mut self, value: T) -> Self
+    where
+        T: Into<Option<P>>,
+        P: Into<PositiveF32Pair>,
+    {
+        self.inner.kernel_unit_length = value.into().map(Into::into);
         self
     }
 
@@ -192,6 +208,7 @@ mod tests {
             .lighting_color(color)
             .surface_scale(5.0)
             .diffuse_constant(2.5)
+            .kernel_unit_length((0.2, 0.3))
             .color_interpolation(color_interpolation)
             .finish();
 
@@ -206,6 +223,7 @@ mod tests {
     lighting-color="{color}"
     surfaceScale="5"
     diffuseConstant="2.5"
+    kernelUnitLength="0.2 0.3"
     color-interpolation-filters="{color_interpolation}"
     result="{}"
 >
