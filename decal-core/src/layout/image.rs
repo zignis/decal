@@ -64,14 +64,7 @@ impl ImageMeta {
     ///
     /// # Note
     /// Aspect ratio is preserved when only a single dimension is constrained.
-    ///
-    /// # Arguments
-    /// - `known_dimensions`: The known layout dimensions provided by the
-    ///   `taffy`.
-    ///
-    /// # Returns
-    /// - The resolved image size.
-    pub(crate) fn measure(&mut self, known_dimensions: Size<Option<f32>>) -> Size<f32> {
+    pub(crate) fn measure(&self, known_dimensions: Size<Option<f32>>) -> Size<f32> {
         match (known_dimensions.width, known_dimensions.height) {
             (Some(width), Some(height)) => Size { width, height },
             (Some(width), None) => Size {
