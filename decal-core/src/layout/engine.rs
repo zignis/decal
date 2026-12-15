@@ -403,10 +403,62 @@ mod tests {
         },
         capabilities::{
             Drawable,
-            Textual,
+            TextStyle,
         },
+        layout::StencilScope,
         primitives::FontWeight,
     };
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn vectorize_texts(fonts: FontRegistry, texts: Vec<Text>) -> String {
+        let mut scene = Scene::new(Column::new().finish());
+
+        for text in texts {
+            scene.append_child(scene.root_id(), text.finish());
+        }
+
+        Engine::new(EngineOptions::default().fonts(fonts))
+            .vectorize(&scene, &VectorizeOptions::default())
+            .unwrap()
+            .0
+    }
+
+    /// Returns a font registry with color bitmap glyphs.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn bitmap_fonts() -> FontRegistry {
+        FontRegistry::new()
+            .load_font(
+                "Noto Color Emoji",
+                include_bytes!("../../tests/fixtures/NotoColorEmoji.ttf"),
+            )
+            .default_family("Noto Color Emoji")
+    }
+
+    /// Returns the portion of the SVG drawn before the `<defs>` section.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn drawn(svg: &str) -> &str {
+        &svg[..svg.find("<defs>").unwrap()]
+    }
+
+    /// Returns a font registry with color glyphs having layered outlines
+    /// (`COLRv0`).
+    #[cfg(not(target_arch = "wasm32"))]
+    fn layered_fonts() -> FontRegistry {
+        FontRegistry::new()
+            .load_font(
+                "Twemoji",
+                include_bytes!("../../tests/fixtures/Twemoji.ttf"),
+            )
+            .default_family("Twemoji")
+    }
+
+    /// Palette colors of layers of `🫐` from Twemoji
+    #[cfg(not(target_arch = "wasm32"))]
+    const BLUEBERRIES_LAYERS: [&str; 3] = [
+        r#"fill="rgb(92,145,59)""#,
+        r#"fill="rgb(88,100,183)""#,
+        r#"fill="rgb(170,141,216)""#,
+    ];
 
     #[test]
     fn can_be_sent_between_threads() {
@@ -451,7 +503,7 @@ mod tests {
     #[test]
     fn sizes_shadow_filter_region_to_node() {
         let mut engine = Engine::new(EngineOptions::default());
-        let mut scene = Scene::new(
+        let scene = Scene::new(
             Block::new()
                 .size((100, 50))
                 .background(Color::rgb(255, 255, 255))
@@ -506,20 +558,6 @@ mod tests {
         );
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
-    fn vectorize_texts(fonts: FontRegistry, texts: Vec<Text>) -> String {
-        let mut scene = Scene::new(Column::new().finish());
-
-        for text in texts {
-            scene.append_child(scene.root_id(), text.finish());
-        }
-
-        Engine::new(EngineOptions::default().fonts(fonts))
-            .vectorize(&scene, &VectorizeOptions::default())
-            .unwrap()
-            .0
-    }
-
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn renders_loaded_fonts_with_system_fonts() {
@@ -551,7 +589,158 @@ mod tests {
         );
     }
 
-    #[cfg(all(not(target_arch = "wasm32"), feature = "fetch"))]
+    #[test]
+    #[cfg(not(target_arch = "wasm32"))]
+    fn defines_repeated_bitmap_glyphs_once() {
+        let svg = vectorize_texts(
+            bitmap_fonts(),
+            vec![
+                Text::new("🫐🫐🥦").font_size(16.0),
+                Text::new("🫐").font_size(16.0),
+            ],
+        );
+
+        assert_eq!(svg.matches("<image").count(), 2);
+        assert_eq!(svg.matches("<use").count(), 4);
+    }
+
+    #[test]
+    #[cfg(not(target_arch = "wasm32"))]
+    fn shares_bitmap_glyphs_among_sizes() {
+        let svg = vectorize_texts(
+            bitmap_fonts(),
+            vec![
+                Text::new("🫐").font_size(16.0),
+                Text::new("🫐").font_size(40.0),
+            ],
+        );
+
+        assert_eq!(svg.matches("<image").count(), 1);
+        assert!(svg.contains(r#"width="136" height="128""#));
+        assert_eq!(svg.matches("<use").count(), 2);
+    }
+
+    #[test]
+    #[cfg(not(target_arch = "wasm32"))]
+    fn draws_bitmap_glyphs_above_vector_stencil() {
+        let svg = vectorize_texts(
+            bitmap_fonts(),
+            vec![
+                Text::new("🫐🫐")
+                    .font_size(16.0)
+                    .stencil(Color::rgb(255, 0, 0))
+                    .stencil_scope(StencilScope::VectorGlyphs),
+            ],
+        );
+
+        assert_eq!(svg.matches("<image").count(), 1);
+        assert_eq!(drawn(&svg).matches("<use").count(), 2);
+    }
+
+    #[test]
+    #[cfg(not(target_arch = "wasm32"))]
+    fn masks_bitmap_glyphs_with_all_glyphs_stencil() {
+        let svg = vectorize_texts(
+            bitmap_fonts(),
+            vec![
+                Text::new("🫐🫐")
+                    .font_size(16.0)
+                    .stencil(Color::rgb(255, 0, 0))
+                    .stencil_scope(StencilScope::AllGlyphs),
+            ],
+        );
+
+        // drawn only through the mask
+        assert_eq!(svg.matches("<image").count(), 1);
+        assert_eq!(svg.matches("<use").count(), 2);
+        assert!(!drawn(&svg).contains("<use"));
+    }
+
+    #[test]
+    #[cfg(not(target_arch = "wasm32"))]
+    fn rasterizes_bitmap_glyphs() {
+        let scene = Scene::new(Text::new("🫐").font_size(16.0).finish());
+        let (pixmap, _) = Engine::new(EngineOptions::default().fonts(bitmap_fonts()))
+            .rasterize(&scene, &RasterizeOptions::default())
+            .unwrap();
+
+        // blueberry color
+        let pixel = pixmap.pixel(8, 8).unwrap();
+        assert_eq!(
+            (pixel.red(), pixel.green(), pixel.blue(), pixel.alpha()),
+            (48, 63, 159, 255)
+        );
+    }
+
+    #[test]
+    #[cfg(not(target_arch = "wasm32"))]
+    fn draws_layered_color_glyphs_as_paths() {
+        let svg = vectorize_texts(layered_fonts(), vec![Text::new("🫐").font_size(16.0)]);
+
+        assert!(!svg.contains("<image"));
+
+        // from bottom layer to top
+        let positions: Vec<usize> = BLUEBERRIES_LAYERS
+            .iter()
+            .map(|fill| svg.find(fill).unwrap())
+            .collect();
+        assert!(positions.is_sorted());
+    }
+
+    #[test]
+    #[cfg(not(target_arch = "wasm32"))]
+    fn draws_layered_color_glyphs_above_vector_stencil() {
+        let svg = vectorize_texts(
+            layered_fonts(),
+            vec![
+                Text::new("🫐")
+                    .font_size(16.0)
+                    .stencil(Color::rgb(255, 0, 0))
+                    .stencil_scope(StencilScope::VectorGlyphs),
+            ],
+        );
+
+        let leaf = BLUEBERRIES_LAYERS[0];
+        assert!(drawn(&svg).contains(leaf));
+        assert_eq!(svg.matches(leaf).count(), 1);
+    }
+
+    #[test]
+    #[cfg(not(target_arch = "wasm32"))]
+    fn masks_layers_color_glyphs_with_all_glyphs_stencil() {
+        let svg = vectorize_texts(
+            layered_fonts(),
+            vec![
+                Text::new("🫐")
+                    .font_size(16.0)
+                    .stencil(Color::rgb(255, 0, 0))
+                    .stencil_scope(StencilScope::AllGlyphs),
+            ],
+        );
+
+        // drawn only through the mask
+        let leaf = BLUEBERRIES_LAYERS[0];
+        assert!(svg.contains(leaf));
+        assert!(!drawn(&svg).contains(leaf));
+    }
+
+    #[test]
+    #[cfg(not(target_arch = "wasm32"))]
+    fn rasterizes_layered_color_glyphs() {
+        let scene = Scene::new(Text::new("🥦").font_size(16.0).finish());
+        let (pixmap, _) = Engine::new(EngineOptions::default().fonts(layered_fonts()))
+            .rasterize(&scene, &RasterizeOptions::default())
+            .unwrap();
+
+        // emoji pixel color
+        let pixel = pixmap.pixel(6, 10).unwrap();
+        assert_eq!(
+            (pixel.red(), pixel.green(), pixel.blue(), pixel.alpha()),
+            (62, 114, 29, 255)
+        );
+    }
+
+    #[cfg(fetch_sync)]
     mod fetch {
         use super::*;
         use crate::{
