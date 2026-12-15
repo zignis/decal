@@ -47,6 +47,8 @@ mod private {
 
 pub(crate) use private::*;
 
+const EPSILON: f32 = 1e-3;
+
 impl FilterRegion {
     /// Creates a region in user space units.
     pub(crate) fn user_space(x: f32, y: f32, width: f32, height: f32) -> Self {
@@ -56,6 +58,46 @@ impl FilterRegion {
             width: Length::units(width),
             height: Length::units(height),
         }
+    }
+
+    /// Returns how far the region extends past each edge of an element of the
+    /// given size. Percentages are resolved against `viewport` in user space
+    /// units.
+    pub(crate) fn outset(
+        &self,
+        units: FilterUnits,
+        width: f32,
+        height: f32,
+        viewport: Size<f32>,
+    ) -> Rect<f32> {
+        let resolve = |length: LengthPercentage, full: f32| length.resolve_abs(full).unwrap_or(0.0);
+
+        let (x, y, w, h) = match units {
+            // fractions of the element size
+            FilterUnits::ObjectBoundingBox => (
+                resolve(self.x, 1.0) * width,
+                resolve(self.y, 1.0) * height,
+                resolve(self.width, 1.0) * width,
+                resolve(self.height, 1.0) * height,
+            ),
+            // pct are relative to the viewport
+            FilterUnits::UserSpaceOnUse => (
+                resolve(self.x, viewport.width()),
+                resolve(self.y, viewport.height()),
+                resolve(self.width, viewport.width()),
+                resolve(self.height, viewport.height()),
+            ),
+        };
+
+        // float error should not add a whole unit
+        let units = |distance: f32| (distance - EPSILON).max(0.0).ceil();
+
+        Rect::from_values(
+            units(-y),
+            units(x + w - width),
+            units(y + h - height),
+            units(-x),
+        )
     }
 }
 
@@ -125,5 +167,36 @@ impl Display for FilterRegion {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const VIEWPORT: Size<f32> = Size::from_values(400.0, 300.0);
+
+    #[test]
+    fn outsets_bounding_box_regions() {
+        let outset =
+            FilterRegion::default().outset(FilterUnits::ObjectBoundingBox, 100.0, 50.0, VIEWPORT);
+        assert_eq!(outset.tuple(), (5.0, 10.0, 5.0, 10.0));
+    }
+
+    #[test]
+    fn outsets_user_space_regions() {
+        let region = FilterRegion::user_space(-4.0, 2.0, 120.0, 40.0);
+        let outset = region.outset(FilterUnits::UserSpaceOnUse, 100.0, 50.0, VIEWPORT);
+        assert_eq!(outset.tuple(), (0.0, 16.0, 0.0, 4.0));
+    }
+
+    #[test]
+    fn resolves_user_space_pct_against_viewport() {
+        let region = FilterRegion {
+            x: Length::percent(-5.0),
+            ..FilterRegion::user_space(0.0, 0.0, 100.0, 50.0)
+        };
+        let outset = region.outset(FilterUnits::UserSpaceOnUse, 100.0, 50.0, VIEWPORT);
+        assert_eq!(outset.tuple(), (0.0, 0.0, 0.0, 20.0));
     }
 }
