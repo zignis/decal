@@ -85,6 +85,16 @@ impl Node {
         self.visual.visible && self.style.display != taffy::Display::None
     }
 
+    /// Returns `true` if the node and its subtree can be seen.
+    pub(crate) fn is_drawn(&self) -> bool {
+        self.is_painted() && self.visual.opacity > 0.0
+    }
+
+    /// Returns the position of a child among the children of the node.
+    pub(crate) fn child_index(&self, id: usize) -> Option<usize> {
+        self.children.iter().position(|&child| child == id)
+    }
+
     /// Returns `true` if any corner radius is non-zero.
     fn has_radius(&self) -> bool {
         let radius = self.visual.corner_radius;
