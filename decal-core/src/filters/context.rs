@@ -20,21 +20,20 @@ use crate::{
         Tile,
         Turbulence,
     },
-    paint::{
+    primitives::LightSource,
+    svg::{
         Iri,
         ResourceIri,
     },
     primitives::LightSource,
 };
-use hashbrown::HashMap;
+use hashbrown::HashSet;
 use parking_lot::Mutex;
 
 /// The handle to a finalized filter primitive stored in a [`FilterContext`].
 /// Can be used as a filter input for other filter primitive nodes.
 #[derive(Debug, Copy, Clone)]
 pub struct PrimitiveNode {
-    #[allow(dead_code)]
-    idx: usize,
     iri: Iri,
 }
 
@@ -46,7 +45,7 @@ impl PrimitiveNode {
 
 #[derive(Debug, Default)]
 struct ContextInner {
-    index_map: HashMap<FilterPrimitive, usize>,
+    seen: HashSet<FilterPrimitive>,
     primitives: Vec<FilterPrimitive>,
 }
 
@@ -157,15 +156,11 @@ impl FilterContext {
         let mut inner = self.0.lock();
         let iri = primitive.iri();
 
-        if let Some(idx) = inner.index_map.get(&primitive) {
-            return PrimitiveNode { idx: *idx, iri };
+        if inner.seen.insert(primitive.clone()) {
+            inner.primitives.push(primitive);
         }
 
-        let idx = inner.primitives.len();
-        inner.index_map.insert(primitive.clone(), idx);
-        inner.primitives.push(primitive);
-
-        PrimitiveNode { idx, iri }
+        PrimitiveNode { iri }
     }
 }
 
