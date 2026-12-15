@@ -52,7 +52,7 @@ where
 
 impl<T, S> Writer<T> for ElementWriter<'_, T, S> where T: Write {}
 
-impl<'a, T, S> ElementWriter<'a, T, S>
+impl<T, S> ElementWriter<'_, T, S>
 where
     T: Write,
     S: private::WriterState,
@@ -63,7 +63,7 @@ where
     where
         F: FnOnce(&mut T) -> std::fmt::Result,
     {
-        write_fn(self.out).map(|_| self)
+        write_fn(self.out).map(|()| self)
     }
 }
 
@@ -76,7 +76,7 @@ where
         out: &'a mut T,
         element_name: &'a str,
     ) -> Result<ElementWriter<'a, T, Initialized>, std::fmt::Error> {
-        write!(out, "<{element_name}").map(|_| ElementWriter {
+        write!(out, "<{element_name}").map(|()| ElementWriter {
             out,
             element_name,
             state: PhantomData,
@@ -101,7 +101,7 @@ where
         attrs
             .into_iter()
             .try_for_each(|(key, value)| value.write(key, self.out))
-            .map(|_| self)
+            .map(|()| self)
     }
 
     /// Conditionally writes an attribute based on a boolean flag.
@@ -128,12 +128,12 @@ where
     {
         write!(self.out, r#" {key}=""#)?;
         write_fn(self.out)?;
-        self.out.write_char('"').map(|_| self)
+        self.out.write_char('"').map(|()| self)
     }
 
     /// Opens the element, transitioning it to the [`Opened`] state.
     pub(crate) fn open(self) -> Result<ElementWriter<'a, T, Opened>, std::fmt::Error> {
-        self.out.write_char('>').map(|_| ElementWriter {
+        self.out.write_char('>').map(|()| ElementWriter {
             out: self.out,
             element_name: self.element_name,
             state: PhantomData,
@@ -307,7 +307,7 @@ mod tests {
     fn writes_empty_element() {
         assert_xml(
             str_sink(|out| ElementWriter::new(out, "path")?.close()),
-            r#"<path />"#,
+            r"<path />",
         );
     }
 
@@ -353,7 +353,7 @@ mod tests {
                     .content(|out| out.write_str("hello"))?
                     .close()
             }),
-            r#"<text>hello</text>"#,
+            r"<text>hello</text>",
         );
     }
 
@@ -365,7 +365,7 @@ mod tests {
                     .content(|out| out.write_str("hello"))?
                     .close()
             }),
-            r#"<text>hello</text>"#,
+            r"<text>hello</text>",
         );
     }
 
