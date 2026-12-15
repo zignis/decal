@@ -13,14 +13,12 @@ or PNG.
 	alt="A white card with the text Less, but better and a gray subtitle."
 />
 
-## Brief
+## How it works
 
-1. **Describe** a scene using the `decal!` macro. A scene is a tree of nodes,
-   each styled with chained methods.
-2. **Lay out** the scene. Decal computes the position and size of every node
-   using flexbox, block, or grid layout, and shapes text.
-3. **Render** the scene with an `Engine`, either to an SVG string (`vectorize`)
-   or to a bitmap (`rasterize`).
+A scene is a tree of nodes written with the `decal!` macro, each node styled
+with chained methods. An `Engine` lays the scene out with flexbox, block, or
+grid layout, shapes the text, and writes the result as SVG with `vectorize` or
+PNG using `rasterize`.
 
 ```rust
 use decal::prelude::*;
@@ -35,4 +33,40 @@ let scene = decal! {
 let (svg, size) = engine.vectorize(&scene, &VectorizeOptions::default())?;
 ```
 
-The vector output is self-contained as the text is rendered as paths.
+Text is drawn as SVG paths so the font files are not required to be embedded in
+the SVG output.
+
+## Motivation
+
+In order to generate image from code, you'd usually
+
+- take a screenshot of web page with the content in a headless browser,
+- or use something like [Satori](https://github.com/vercel/satori) to render a
+  subset of HTML and CSS to vector and then rasterize it.
+
+Decal does a similar job but without a browser or a JavaScript runtime.
+
+|               | Webpage screenshot       | Satori                            | Decal                                              |
+| ------------- | ------------------------ | --------------------------------- | -------------------------------------------------- |
+| runs in       | headless browser         | JavaScript runtime                | natively in Rust or WebAssembly                    |
+| input         | HTML and CSS             | JSX with a subset of HTML and CSS | DSL inside `decal!` macro or builder API           |
+| layout        | all of CSS               | flexbox, block, grid              | flexbox, block, and grid (with the `grid` feature) |
+| output        | raster                   | SVG                               | SVG                                                |
+| rasterization | built in                 | through a separate renderer       | built in; rendered from the SVG                    |
+| setup cost    | browser install and boot | JavaScript runtime                | standalone library                                 |
+
+A browser can render anything the web can at the cost of shipping and running
+one; GitHub uses headless Chrome instances to render its open-graph preview
+images. On the other hand, Satori is lighter but tied to JavaScript and covers
+only part of CSS. Decal sits closer to Satori but is written for Rust and speaks
+SVG directly; meaning the SVG features (such as filters) are available as they
+are.
+
+Decal is a graphics library and its output will always strictly be SVG.
+Rasterization is an optional step provided by Decal that renders that SVG.
+
+Decal is not a browser and will not grow into an HTML / CSS / SVG engine. It
+writes a subset of SVG and does not support every SVG feature available at the
+moment, or in future. If you need one that is missing,
+[open an issue](https://github.com/zignis/decal/issues) to discuss whether it
+fits within the scope of Decal.
