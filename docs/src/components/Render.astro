@@ -1,0 +1,63 @@
+---
+import { Code } from '@astrojs/starlight/components';
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+
+/**
+ * a scene render on a dotted backdrop with its optional source
+ */
+
+interface Props {
+	src: ImageMetadata;
+	alt: string;
+	/** rust source for the scene */
+	code?: string | undefined;
+	/** show the render above the source */
+	renderFirst?: boolean;
+}
+
+const { src, alt, code, renderFirst = false } = Astro.props;
+---
+
+<figure class:list={['render', 'not-content', { 'render-first': renderFirst }]}>
+	{code && <Code code={code} lang="rust" />}
+	<div class="backdrop">
+		<Image src={src} alt={alt} width={Math.round(src.width / 2)} densities={[1, 2]} />
+	</div>
+</figure>
+
+<style>
+	.render {
+		display: flex;
+		flex-direction: column;
+		gap: 1px;
+		margin-top: 1.5rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: var(--dcl-radius);
+		background-color: var(--sl-color-gray-5);
+		overflow: hidden;
+	}
+
+	.render-first {
+		flex-direction: column-reverse;
+	}
+
+	.render :global(:is(.frame, pre)) {
+		border: none;
+		border-radius: 0;
+	}
+
+	.backdrop {
+		display: flex;
+		justify-content: center;
+		padding: 1.5rem;
+		background-color: var(--sl-color-gray-7);
+		background-image: radial-gradient(var(--sl-color-gray-5) 1px, transparent 1px);
+		background-size: 16px 16px;
+	}
+
+	.backdrop img {
+		max-width: 100%;
+		height: auto;
+	}
+</style>
