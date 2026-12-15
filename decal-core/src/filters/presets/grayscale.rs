@@ -3,12 +3,7 @@ use crate::filters::Filter;
 impl Filter {
     /// Creates a grayscale filter effect with the specified intensity.
     ///
-    /// # Arguments
-    /// - `amount`: The grayscale intensity where `0.0` leaves the image
-    ///   unchanged and `1.0` produces full grayscale.
-    ///
-    /// # Returns
-    /// - [`Filter`] applying a grayscale conversion effect.
+    /// `0.0` leaves the image unchanged and `1.0` makes it fully gray.
     ///
     /// # Reference
     ///

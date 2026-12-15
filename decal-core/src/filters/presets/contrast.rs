@@ -6,12 +6,6 @@ use crate::filters::{
 impl Filter {
     /// Creates a contrast filter effect with the specified multiplier.
     ///
-    /// # Arguments
-    /// - `amount`: The contrast multiplier applied to each color channel.
-    ///
-    /// # Returns
-    /// - [`Filter`] applying a contrast adjustment effect.
-    ///
     /// # Reference
     ///
     /// <https://www.w3.org/TR/filter-effects-1/#contrastEquivalent>

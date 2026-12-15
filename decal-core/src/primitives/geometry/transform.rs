@@ -215,8 +215,8 @@ pub(crate) fn skew_transform(x: f32, y: f32) -> usvg::Transform {
     usvg::Transform::from_skew(x.to_radians().tan(), y.to_radians().tan())
 }
 
-/// Writes a transform as an SVG `transform` attribute. 
-/// 
+/// Writes a transform as an SVG `transform` attribute.
+///
 /// # Note
 /// Identity and invalid transforms are omitted.
 pub(crate) fn write_matrix<T>(out: &mut T, tf: usvg::Transform) -> std::fmt::Result
@@ -227,7 +227,7 @@ where
 }
 
 /// Writes a transform as an SVG matrix attribute with the given name.
-/// 
+///
 /// # Note
 /// Identity and invalid transforms are omitted.
 pub(crate) fn write_matrix_attr<T>(out: &mut T, name: &str, tf: usvg::Transform) -> std::fmt::Result

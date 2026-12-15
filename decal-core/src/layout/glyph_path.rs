@@ -24,12 +24,9 @@ pub(crate) struct GlyphPath {
 impl GlyphPath {
     /// Builds the path of a glyph outline.
     ///
-    /// # Arguments
-    /// - `commands`: The outline commands (y pointing up).
+    /// The commands have the y axis pointing up.
     ///
-    /// # Returns
-    /// - `Some(GlyphPath)` with the outline.
-    /// - `None` if the outline draws nothing.
+    /// Returns `None` if the outline draws nothing.
     pub(crate) fn new(commands: &[Command]) -> Option<Self> {
         let draws = commands.iter().any(|command| {
             matches!(
@@ -64,11 +61,6 @@ impl GlyphPath {
     }
 
     /// Writes the outline with its origin at `(x, y)`.
-    ///
-    /// # Arguments
-    /// - `out`: The output writer.
-    /// - `x`: The x coordinate of the origin.
-    /// - `y`: The y coordinate of the origin.
     pub(crate) fn write<W>(&self, out: &mut W, x: i64, y: i64) -> std::fmt::Result
     where
         W: Write,
@@ -82,12 +74,6 @@ impl GlyphPath {
 }
 
 /// Converts an outline point to units with flipped y axis.
-///
-/// # Arguments
-/// - `point`: The outline point.
-///
-/// # Returns
-/// - The point in units.
 fn units(point: Point) -> (i64, i64) {
     (to_units(point.x), to_units(-point.y))
 }
@@ -104,9 +90,6 @@ struct RelativePath {
 
 impl RelativePath {
     /// Writes an outline command.
-    ///
-    /// # Arguments
-    /// - `command`: The outline command.
     fn command(&mut self, command: &Command) {
         match *command {
             Command::MoveTo(point) => {
@@ -160,9 +143,6 @@ impl RelativePath {
     }
 
     /// Writes a point relative to the current point.
-    ///
-    /// # Arguments
-    /// - `point`: The point to write.
     fn point(&mut self, point: (i64, i64)) {
         let first = self.out.ends_with(['m', 'l', 'q', 'c']);
         self.number(point.0 - self.current.0, first);
@@ -172,9 +152,7 @@ impl RelativePath {
     /// Writes a number of units separated from the previous number by a space
     /// (unless negative).
     ///
-    /// # Arguments
-    /// - `units`: The number of units.
-    /// - `first`: Whether the number directly follows a command.
+    /// `first` is whether the number directly follows a command.
     fn number(&mut self, units: i64, first: bool) {
         if !first && units >= 0 {
             self.out.push(' ');

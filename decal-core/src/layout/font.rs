@@ -101,21 +101,11 @@ impl Clone for FontRegistry {
 
 impl FontRegistry {
     /// Creates a new font registry.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn new() -> Self {
         Self::default()
     }
 
     /// Loads a font from raw data and associates it with the provided `alias`.
-    ///
-    /// # Arguments
-    /// - `alias`: The alias used to reference the font family.
-    /// - `data`: The raw font data.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn load_font<T>(mut self, alias: &str, data: T) -> Self
     where
         T: Into<Vec<u8>>,
@@ -126,9 +116,6 @@ impl FontRegistry {
 
     /// Loads all available system fonts into the registry. Calling this more
     /// than once has no effect.
-    ///
-    /// # Returns
-    /// - [`Self`]
     #[cfg(not(target_arch = "wasm32"))]
     pub fn load_system_fonts(mut self) -> Self {
         if self.system_fonts_loaded {
@@ -150,22 +137,12 @@ impl FontRegistry {
     }
 
     /// Sets the default font family.
-    ///
-    /// # Arguments
-    /// - `alias`: The default font family alias.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn default_family(mut self, alias: &'static str) -> Self {
         self.default_family = alias;
         self
     }
 
     /// Registers a font in the underlying font database.
-    ///
-    /// # Arguments
-    /// - `alias`: The alias used to reference the font family.
-    /// - `data`: The raw font data.
     pub(crate) fn append_font<T>(&mut self, alias: &str, data: T)
     where
         T: Into<Vec<u8>>,
@@ -186,12 +163,7 @@ impl FontRegistry {
 
     /// Matches the requested weight to a weight available in a font family.
     ///
-    /// # Arguments
-    /// - `family`: The font family name.
-    /// - `weight`: The requested weight.
-    ///
-    /// # Returns
-    /// - The closest available weight, or `weight` if the family is unknown.
+    /// Returns `weight` if the family is unknown.
     pub(crate) fn match_weight(&mut self, family: &str, weight: u16) -> u16 {
         let key = (family.to_string(), weight);
 
@@ -214,12 +186,6 @@ impl FontRegistry {
 
     /// Resolves the font family used for text, with fallback to
     /// [`DEFAULT_FONT_FAMILY`].
-    ///
-    /// # Arguments
-    /// - `alias`: The optional font family alias of the text.
-    ///
-    /// # Returns
-    /// - The resolved font family name.
     pub(crate) fn resolve_text_family(&mut self, alias: Option<&str>) -> String {
         let alias = alias.unwrap_or(self.default_family);
         self.resolve_family_name(alias).unwrap_or_else(|| {
@@ -242,9 +208,6 @@ impl FontRegistry {
     }
 
     /// Logs a warning once.
-    ///
-    /// # Arguments
-    /// - `msg`: The warning message.
     pub(crate) fn warn_once(&self, msg: String) {
         let mut warnings = self.warnings.lock();
 
@@ -256,12 +219,7 @@ impl FontRegistry {
 
     /// Resolves a font family alias into a concrete family name.
     ///
-    /// # Arguments
-    /// - `alias`: The font family alias to resolve.
-    ///
-    /// # Returns
-    /// - `Some(String)` containing the resolved family name.
-    /// - `None` if the alias cannot be resolved.
+    /// Returns `None` if the alias cannot be resolved.
     fn resolve_family_name(&mut self, alias: &str) -> Option<String> {
         let alias = alias.trim();
         let lower = alias.to_ascii_lowercase();
@@ -294,12 +252,7 @@ const INSTANCE_WEIGHTS: [u16; 9] = [100, 200, 300, 400, 500, 600, 700, 800, 900]
 /// # Note
 /// `cosmic_text` registers a variable font face at its default weight only.
 ///
-/// # Arguments
-/// - `db`: The font database.
-/// - `id`: The ID of the face.
-///
-/// # Returns
-/// - The IDs of the added faces.
+/// Returns the IDs of the added faces.
 fn add_weight_instances(db: &mut Database, id: ID) -> Vec<ID> {
     let Some(face) = db.face(id).cloned() else {
         return Vec::new();
@@ -334,12 +287,7 @@ fn add_weight_instances(db: &mut Database, id: ID) -> Vec<ID> {
 /// # See
 /// Follows the [CSS font matching algorithm](https://www.w3.org/TR/css-fonts-4/#font-style-matching).
 ///
-/// # Arguments
-/// - `available`: The available weights.
-/// - `desired`: The requested weight.
-///
-/// # Returns
-/// - The selected weight, or `None` if no weight is available.
+/// Returns `None` if no weight is available.
 fn closest_weight(available: &[u16], desired: u16) -> Option<u16> {
     let below = || available.iter().copied().filter(|&w| w < desired).max();
     let above = || available.iter().copied().filter(|&w| w > desired).min();

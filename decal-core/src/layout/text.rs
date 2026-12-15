@@ -67,7 +67,7 @@ const MAX_MISSING_CHARS: usize = 32;
 /// Controls which kind of glyphs are rendered during text vectorization.
 #[derive(Debug, Default)]
 enum GlyphRenderMode {
-    /// Render both vector and bitmap glyphs.
+    /// Render all glyphs.
     #[default]
     All,
     /// Render only vector glyphs.
@@ -86,9 +86,6 @@ pub(crate) struct TextMeta {
 
 impl TextMeta {
     /// Creates a new [`TextMeta`] instance.
-    ///
-    /// # Arguments
-    /// - `spans`: The list of [`TextSpan`] values.
     pub(crate) fn new(spans: Vec<TextSpan>) -> Self {
         Self {
             spans,
@@ -113,25 +110,16 @@ impl TextMeta {
     ///
     /// The text will be rendered into a stencil mask and the paint will be
     /// applied through that mask.
-    ///
-    /// # Arguments
-    /// - `value`: The [`PaintStack`] source.
     pub(crate) fn stencil_paint(&mut self, value: PaintStack) {
         self.stencil.paint = value;
     }
 
     /// Sets the scope of the stencil.
-    ///
-    /// # Arguments
-    /// - `value`: The [`StencilScope`] value.
     pub(crate) fn stencil_scope(&mut self, value: StencilScope) {
         self.stencil.scope = value;
     }
 
     /// Sets the type of the stencil.
-    ///
-    /// # Arguments
-    /// - `value`: The [`StencilType`] value.
     pub(crate) fn stencil_type(&mut self, value: StencilType) {
         self.stencil.r#type = value;
     }
@@ -296,9 +284,7 @@ impl TextMeta {
     /// - `font_registry`: Shared [`FontRegistry`].
     /// - `mode`: The [`GlyphRenderMode`] value.
     ///
-    /// # Returns
-    /// - Empty tuple on success.
-    /// - [`TextVectorizeError`] if rendering or bitmap encoding fails.
+    /// Returns the bounds of the drawn glyphs.
     fn render_text<W>(
         &self,
         out: &mut W,
@@ -401,11 +387,7 @@ impl TextMeta {
 
     /// Renders the stencil source using the generated text mask.
     ///
-    /// # Arguments
-    /// - `ctx`: The current [`RenderContext`].
-    /// - `mask_iri`: The IRI of the generated stencil mask.
-    /// - `width`: The width of the text bounding box.
-    /// - `height`: The height of the text bounding box.
+    /// `width` and `height` are the size of the text box.
     fn render_stencil<W>(
         &self,
         ctx: &mut RenderContext<W>,
@@ -461,11 +443,6 @@ impl GlyphRun {
     /// # Note
     /// Glyphs of different fonts or glyphs with a gradient or a pattern fill
     /// are not merged.
-    ///
-    /// # Arguments
-    /// - `out`: The output writer.
-    /// - `fill`: The fill of the glyph.
-    /// - `font`: The font of the glyph.
     fn append<W>(&mut self, out: &mut W, fill: Option<&Paint>, font: ID) -> std::fmt::Result
     where
         W: Write,
@@ -496,9 +473,6 @@ impl GlyphRun {
     }
 
     /// Closes the open path.
-    ///
-    /// # Arguments
-    /// - `out`: The output writer.
     fn end<W>(&mut self, out: &mut W) -> std::fmt::Result
     where
         W: Write,

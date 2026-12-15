@@ -6,12 +6,7 @@ use crate::filters::{
 impl Filter {
     /// Creates an invert color filter effect with the specified intensity.
     ///
-    /// # Arguments
-    /// - `amount`: The inversion amount where `0.0` leaves the image unchanged
-    ///   and `1.0` fully inverts all colors.
-    ///
-    /// # Returns
-    /// - [`Filter`] applying a color inversion effect.
+    /// `0.0` leaves the image unchanged and `1.0` fully inverts the colors.
     ///
     /// # Reference
     ///

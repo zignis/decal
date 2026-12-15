@@ -59,9 +59,6 @@ pub struct DisplacementMap {
 
 impl DisplacementMap {
     /// Creates a new [`DisplacementMap`] primitive.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn new() -> Self {
         DisplacementMap::default()
     }
@@ -106,12 +103,6 @@ impl Display for DisplacementMap {
 
 impl<'a> PrimitiveBuilder<'a, DisplacementMap> {
     /// Sets the primary input to be displaced.
-    ///
-    /// # Arguments
-    /// - `input`: The [`FilterInput`] used as the source graphic.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn input<T>(mut self, input: T) -> Self
     where
         T: Into<FilterInput>,
@@ -121,12 +112,6 @@ impl<'a> PrimitiveBuilder<'a, DisplacementMap> {
     }
 
     /// Sets the displacement map input.
-    ///
-    /// # Arguments
-    /// - `input`: The [`FilterInput`] used as the displacement map.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn map<T>(mut self, input: T) -> Self
     where
         T: Into<FilterInput>,
@@ -136,48 +121,24 @@ impl<'a> PrimitiveBuilder<'a, DisplacementMap> {
     }
 
     /// Sets the displacement scale factor.
-    ///
-    /// # Arguments
-    /// - `scale`: The amount of displacement applied to pixels.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn scale(mut self, scale: f32) -> Self {
         self.inner.scale = ff32!(scale);
         self
     }
 
     /// Sets the channel used for horizontal displacement.
-    ///
-    /// # Arguments
-    /// - `channel_selector`: The [`ChannelSelector`] for the X axis.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn x_channel(mut self, channel_selector: ChannelSelector) -> Self {
         self.inner.x_channel_selector = channel_selector;
         self
     }
 
     /// Sets the channel used for vertical displacement.
-    ///
-    /// # Arguments
-    /// - `channel_selector`: The [`ChannelSelector`] for the Y axis.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn y_channel(mut self, channel_selector: ChannelSelector) -> Self {
         self.inner.y_channel_selector = channel_selector;
         self
     }
 
     /// Sets the color interpolation space used during displacement.
-    ///
-    /// # Arguments
-    /// - `value`: The [`ColorInterpolation`] space to apply.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
         self.inner.color_interpolation = value;
         self

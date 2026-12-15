@@ -56,95 +56,56 @@ pub struct FilterContext(Mutex<ContextInner>);
 
 impl FilterContext {
     /// Creates a new [`Flood`] filter primitive.
-    ///
-    /// # Returns
-    /// - [`PrimitiveBuilder`]
     pub fn flood(&self) -> PrimitiveBuilder<'_, Flood> {
         PrimitiveBuilder::new(self, Flood::new())
     }
 
     /// Creates a new [`Image`] filter primitive.
-    ///
-    /// # Arguments
-    /// - `href`: The image source.
-    ///
-    /// # Returns
-    /// - [`PrimitiveBuilder`]
     pub fn image(&self, href: &str) -> PrimitiveBuilder<'_, Image> {
         PrimitiveBuilder::new(self, Image::new(href))
     }
 
     /// Creates a new [`GaussianBlur`] filter primitive.
-    ///
-    /// # Returns
-    /// - [`PrimitiveBuilder`]
     pub fn gaussian_blur(&self) -> PrimitiveBuilder<'_, GaussianBlur> {
         PrimitiveBuilder::new(self, GaussianBlur::new())
     }
 
     /// Creates a new [`Turbulence`] filter primitive.
-    ///
-    /// # Returns
-    /// - [`PrimitiveBuilder`]
     pub fn turbulence(&self) -> PrimitiveBuilder<'_, Turbulence> {
         PrimitiveBuilder::new(self, Turbulence::new())
     }
 
     /// Creates a new [`ColorMatrix`] filter primitive.
-    ///
-    /// # Returns
-    /// - [`PrimitiveBuilder`]
     pub fn color_matrix(&self) -> PrimitiveBuilder<'_, ColorMatrix> {
         PrimitiveBuilder::new(self, ColorMatrix::new())
     }
 
     /// Creates a new [`ComponentTransfer`] filter primitive.
-    ///
-    /// # Returns
-    /// - [`PrimitiveBuilder`]
     pub fn component_transfer(&self) -> PrimitiveBuilder<'_, ComponentTransfer> {
         PrimitiveBuilder::new(self, ComponentTransfer::new())
     }
 
     /// Creates a new [`DisplacementMap`] filter primitive.
-    ///
-    /// # Returns
-    /// - [`PrimitiveBuilder`]
     pub fn displacement_map(&self) -> PrimitiveBuilder<'_, DisplacementMap> {
         PrimitiveBuilder::new(self, DisplacementMap::new())
     }
 
     /// Creates a new [`Composite`] filter primitive.
-    ///
-    /// # Returns
-    /// - [`PrimitiveBuilder`]
     pub fn composite(&self) -> PrimitiveBuilder<'_, Composite> {
         PrimitiveBuilder::new(self, Composite::new())
     }
 
     /// Creates a new [`Blend`] filter primitive.
-    ///
-    /// # Returns
-    /// - [`PrimitiveBuilder`]
     pub fn blend(&self) -> PrimitiveBuilder<'_, Blend> {
         PrimitiveBuilder::new(self, Blend::new())
     }
 
     /// Creates a new [`Merge`] filter primitive.
-    ///
-    /// # Returns
-    /// - [`PrimitiveBuilder`]
     pub fn merge(&self) -> PrimitiveBuilder<'_, Merge> {
         PrimitiveBuilder::new(self, Merge::new())
     }
 
     /// Creates a new [`SpecularLighting`] filter primitive.
-    ///
-    /// # Arguments
-    /// - `light_source`: The [`LightSource`] used for lighting.
-    ///
-    /// # Returns
-    /// - [`PrimitiveBuilder`]
     pub fn specular_lighting(
         &self,
         light_source: LightSource,
@@ -153,12 +114,6 @@ impl FilterContext {
     }
 
     /// Creates a new [`DiffuseLighting`] filter primitive.
-    ///
-    /// # Arguments
-    /// - `light_source`: The [`LightSource`] used for lighting.
-    ///
-    /// # Returns
-    /// - [`PrimitiveBuilder`]
     pub fn diffuse_lighting(
         &self,
         light_source: LightSource,
@@ -167,44 +122,26 @@ impl FilterContext {
     }
 
     /// Creates a new [`ConvolveMatrix`] filter primitive.
-    ///
-    /// # Arguments
-    /// - `kernel_matrix`: The convolution kernel values.
-    ///
-    /// # Returns
-    /// - [`PrimitiveBuilder`]
     pub fn convolve_matrix(&self, kernel_matrix: Vec<f32>) -> PrimitiveBuilder<'_, ConvolveMatrix> {
         PrimitiveBuilder::new(self, ConvolveMatrix::new(kernel_matrix))
     }
 
     /// Creates a new [`DropShadow`] filter primitive.
-    ///
-    /// # Returns
-    /// - [`PrimitiveBuilder`]
     pub fn drop_shadow(&self) -> PrimitiveBuilder<'_, DropShadow> {
         PrimitiveBuilder::new(self, DropShadow::new())
     }
 
     /// Creates a new [`Morphology`] filter primitive.
-    ///
-    /// # Returns
-    /// - [`PrimitiveBuilder`]
     pub fn morphology(&self) -> PrimitiveBuilder<'_, Morphology> {
         PrimitiveBuilder::new(self, Morphology::new())
     }
 
     /// Creates a new [`Offset`] filter primitive.
-    ///
-    /// # Returns
-    /// - [`PrimitiveBuilder`]
     pub fn offset(&self) -> PrimitiveBuilder<'_, Offset> {
         PrimitiveBuilder::new(self, Offset::new())
     }
 
     /// Creates a new [`Tile`] filter primitive.
-    ///
-    /// # Returns
-    /// - [`PrimitiveBuilder`]
     pub fn tile(&self) -> PrimitiveBuilder<'_, Tile> {
         PrimitiveBuilder::new(self, Tile::new())
     }

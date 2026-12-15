@@ -13,9 +13,6 @@ where
     fn out_mut(&mut self) -> &mut T;
 
     /// Writes a float value using the default precision.
-    ///
-    /// # Arguments
-    /// - `value`: The float value to write.
     fn write_float(&mut self, value: f32) -> std::fmt::Result
     where
         T: Write,
@@ -27,10 +24,6 @@ where
     ///
     /// Values are rounded to the nearest multiple of `1 / scale` before being
     /// written.
-    ///
-    /// # Arguments
-    /// - `value`: The float value to write.
-    /// - `scale`: Rounding scale.
     fn write_float_precise(&mut self, mut value: f32, scale: f32) -> std::fmt::Result
     where
         T: Write,
@@ -48,9 +41,6 @@ where
     }
 
     /// Writes a whole number of `1 / FLOAT_SCALE` units (see [`to_units`]).
-    ///
-    /// # Arguments
-    /// - `units`: The number of units.
     fn write_units(&mut self, units: i64) -> std::fmt::Result
     where
         T: Write,
@@ -61,12 +51,6 @@ where
 
 /// Converts `value` to the nearest whole number of units of the default float
 /// precision (`1 / 1e4`).
-///
-/// # Arguments
-/// - `value`: The value to convert.
-///
-/// # Returns
-/// - The number of units.
 pub(crate) fn to_units(value: f32) -> i64 {
     (f64::from(value) * 10_000.0).round() as i64
 }

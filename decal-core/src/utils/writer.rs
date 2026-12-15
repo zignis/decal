@@ -9,56 +9,30 @@ where
     const SPACE: char = ' ';
 
     /// Writes a string slice to the underlying output.
-    ///
-    /// # Arguments
-    /// - `str`: The string to write.
-    ///
-    /// # Returns
-    /// - `Ok(&mut Self)` for chaining.
     fn str(&mut self, str: &str) -> Result<&mut Self, std::fmt::Error> {
         self.out_mut().write_str(str)?;
         Ok(self)
     }
 
     /// Writes a single character to the underlying output.
-    ///
-    /// # Arguments
-    /// - `char`: The character to write.
-    ///
-    /// # Returns
-    /// - `Ok(&mut Self)` for chaining.
     fn char(&mut self, char: char) -> Result<&mut Self, std::fmt::Error> {
         self.out_mut().write_char(char)?;
         Ok(self)
     }
 
     /// Writes a single space character.
-    ///
-    /// # Returns
-    /// - `Ok(&mut Self)` for chaining.
     fn space(&mut self) -> Result<&mut Self, std::fmt::Error> {
         self.char(Self::SPACE)
     }
 
     /// Writes a float value using the default precision.
-    ///
-    /// # Arguments
-    /// - `value`: The float value to write.
-    ///
-    /// # Returns
-    /// - `Ok(&mut Self)` for chaining.
     fn float(&mut self, value: f32) -> Result<&mut Self, std::fmt::Error> {
         self.float_precise(value, Self::FLOAT_SCALE)
     }
 
     /// Writes a float value with custom precision.
     ///
-    /// # Arguments
-    /// - `value`: The float value to write.
-    /// - `scale`: The rounding scale.
-    ///
-    /// # Returns
-    /// - `Ok(&mut Self)` for chaining.
+    /// Values are rounded to the nearest multiple of `1 / scale`.
     fn float_precise(&mut self, value: f32, scale: f32) -> Result<&mut Self, std::fmt::Error> {
         self.write_float_precise(value, scale)?;
         Ok(self)

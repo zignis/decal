@@ -59,12 +59,6 @@ where
 {
     /// Executes a write operation against the underlying output and returns the
     /// writer.
-    ///
-    /// # Arguments
-    /// - `write_fn`: Closure that writes formatted content into the output.
-    ///
-    /// # Returns
-    /// - `Ok(Self)` if writing succeeds.
     pub(crate) fn write<F>(self, write_fn: F) -> Result<Self, std::fmt::Error>
     where
         F: FnOnce(&mut T) -> std::fmt::Result,
@@ -78,13 +72,6 @@ where
     T: Write,
 {
     /// Begins writing a new XML element with the given name.
-    ///
-    /// # Arguments
-    /// - `out`: Output sink receiving the serialized element.
-    /// - `element_name`: Name of the XML element.
-    ///
-    /// # Returns
-    /// - [`Self`] in the [`Initialized`] state.
     pub(crate) fn new(
         out: &'a mut T,
         element_name: &'a str,
@@ -97,13 +84,6 @@ where
     }
 
     /// Writes a single attribute onto the element.
-    ///
-    /// # Arguments
-    /// - `key`: Attribute name.
-    /// - `value`: Attribute value convertible via [`IntoAttrValue`].
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn attr<V>(self, key: &str, value: V) -> Result<Self, std::fmt::Error>
     where
         V: IntoAttrValue<T>,
@@ -113,12 +93,6 @@ where
     }
 
     /// Writes multiple attributes onto the element.
-    ///
-    /// # Arguments
-    /// - `attrs`: Iterator of key-value attribute pairs.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn attrs<'b, I, V>(self, attrs: I) -> Result<Self, std::fmt::Error>
     where
         V: IntoAttrValue<T>,
@@ -131,14 +105,6 @@ where
     }
 
     /// Conditionally writes an attribute based on a boolean flag.
-    ///
-    /// # Arguments
-    /// - `key`: Attribute name.
-    /// - `value`: Attribute value.
-    /// - `condition`: Whether the attribute should be written.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn attr_if<V>(
         mut self,
         key: &str,
@@ -156,13 +122,6 @@ where
     }
 
     /// Writes a custom attribute using a closure.
-    ///
-    /// # Arguments
-    /// - `key`: Attribute name.
-    /// - `write_fn`: Closure that writes the attribute value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn write_attr<F>(self, key: &str, write_fn: F) -> Result<Self, std::fmt::Error>
     where
         F: FnOnce(&mut T) -> std::fmt::Result,
@@ -173,9 +132,6 @@ where
     }
 
     /// Opens the element, transitioning it to the [`Opened`] state.
-    ///
-    /// # Returns
-    /// - [`Self`] in the [`Opened`] state.
     pub(crate) fn open(self) -> Result<ElementWriter<'a, T, Opened>, std::fmt::Error> {
         self.out.write_char('>').map(|_| ElementWriter {
             out: self.out,
@@ -185,12 +141,6 @@ where
     }
 
     /// Writes element content without explicitly opening the element first.
-    ///
-    /// # Arguments
-    /// - `write_fn`: Closure that writes element content.
-    ///
-    /// # Returns
-    /// - [`Self`] in the [`Opened`] state.
     pub(crate) fn content<F>(
         self,
         write_fn: F,
@@ -208,10 +158,6 @@ where
     }
 
     /// Writes a closing tag for the given element name.
-    ///
-    /// # Arguments
-    /// - `out`: The output writer.
-    /// - `element_name`: Name of the element to close.
     pub(crate) fn close_tag(out: &'a mut T, element_name: &str) -> std::fmt::Result {
         write!(out, "</{element_name}>")
     }
@@ -222,12 +168,6 @@ where
     T: Write,
 {
     /// Writes content inside an opened element.
-    ///
-    /// # Arguments
-    /// - `write_fn`: Closure that writes content.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn content<F>(self, write_fn: F) -> Result<Self, std::fmt::Error>
     where
         F: FnOnce(&mut T) -> std::fmt::Result,

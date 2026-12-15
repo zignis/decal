@@ -47,13 +47,7 @@ pub(crate) struct ImageMeta {
 impl ImageMeta {
     /// Creates a new [`ImageMeta`] instance.
     ///
-    /// # Arguments
-    /// - `source`: The [`ImageSource`] value.
-    /// - `width`: The intrinsic width of the image.
-    /// - `height`: The intrinsic height of the image.
-    ///
-    /// # Returns
-    /// - [`Self`]
+    /// `width` and `height` are the intrinsic size of the image.
     pub(crate) fn new<S>(source: S, width: f32, height: f32) -> Self
     where
         S: Into<ImageSource>,
@@ -96,10 +90,6 @@ impl ImageMeta {
     }
 
     /// Renders the image into the output stream.
-    ///
-    /// # Arguments
-    /// - `ctx`: The current [`RenderContext`].
-    /// - `layout`: The computed layout for the image node.
     pub(crate) fn render<W>(
         &self,
         ctx: &mut RenderContext<W>,
@@ -123,12 +113,6 @@ impl ImageMeta {
 impl ImageSource {
     /// Creates an [`ImageSource`] referencing an external URL. The URL is
     /// escaped when it is written to the SVG.
-    ///
-    /// # Arguments
-    /// - `url`: The image URL.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn href<S>(url: S) -> Self
     where
         S: AsRef<str>,
@@ -138,12 +122,6 @@ impl ImageSource {
 
     /// Creates an [`ImageSource`] from raw SVG markup. The SVG content is
     /// emitted verbatim during rendering.
-    ///
-    /// # Arguments
-    /// - `svg`: The SVG markup.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn svg<S>(svg: S) -> Self
     where
         S: AsRef<str>,

@@ -30,9 +30,6 @@ impl Merge {
     /// Creates a new [`Merge`] primitive.
     ///
     /// The primitive produces no output until at least one input is added.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn new() -> Self {
         Merge::default()
     }
@@ -75,12 +72,6 @@ impl<'a> PrimitiveBuilder<'a, Merge> {
     /// Appends a single input to the merge primitive.
     ///
     /// Inputs are merged in the order they are added.
-    ///
-    /// # Arguments
-    /// - `input`: The [`FilterInput`] to append.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn input<T>(mut self, input: T) -> Self
     where
         T: Into<FilterInput>,
@@ -92,12 +83,6 @@ impl<'a> PrimitiveBuilder<'a, Merge> {
     /// Appends multiple inputs to the merge primitive.
     ///
     /// Inputs are merged in the order they are provided.
-    ///
-    /// # Arguments
-    /// - `inputs`: An iterator of [`FilterInput`] values.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn inputs<I, T>(mut self, inputs: I) -> Self
     where
         I: IntoIterator<Item = T>,
@@ -108,12 +93,6 @@ impl<'a> PrimitiveBuilder<'a, Merge> {
     }
 
     /// Sets the color interpolation space used when merging inputs.
-    ///
-    /// # Arguments
-    /// - `value`: The [`ColorInterpolation`] space to apply.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
         self.inner.color_interpolation = value;
         self

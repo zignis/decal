@@ -3,12 +3,7 @@ use crate::filters::Filter;
 impl Filter {
     /// Creates a sepia filter effect with the specified intensity.
     ///
-    /// # Arguments
-    /// - `amount`: The sepia intensity where `0.0` leaves the image unchanged
-    ///   and `1.0` applies a full sepia tone.
-    ///
-    /// # Returns
-    /// - [`Filter`] applying a sepia tone effect.
+    /// `0.0` leaves the image unchanged and `1.0` applies a full sepia tone.
     ///
     /// # Reference
     ///

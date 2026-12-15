@@ -42,15 +42,6 @@ pub(crate) use private::*;
 
 impl FilterRegion {
     /// Creates a region in user space units.
-    ///
-    /// # Arguments
-    /// - `x`: The left edge of the region.
-    /// - `y`: The top edge of the region.
-    /// - `width`: The width of the region.
-    /// - `height`: The height of the region.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn user_space(x: f32, y: f32, width: f32, height: f32) -> Self {
         Self {
             x: Length::units(x),
@@ -64,12 +55,6 @@ impl FilterRegion {
 /// Configuration trait for modifying the filter region.
 pub trait FilterRegionConfig: HasFilterRegion {
     /// Sets the x-offset of the filter region.
-    ///
-    /// # Arguments
-    /// - `x`: The horizontal offset of the region.
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn x<T>(mut self, x: T) -> Self
     where
         T: IntoOptionalLength<false, true>,
@@ -79,12 +64,6 @@ pub trait FilterRegionConfig: HasFilterRegion {
     }
 
     /// Sets the y-offset of the filter region.
-    ///
-    /// # Arguments
-    /// - `y`: The vertical offset of the region.
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn y<T>(mut self, y: T) -> Self
     where
         T: IntoOptionalLength<false, true>,
@@ -94,12 +73,6 @@ pub trait FilterRegionConfig: HasFilterRegion {
     }
 
     /// Sets the width of the filter region.
-    ///
-    /// # Arguments
-    /// - `width`: The width of the region.
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn width<T>(mut self, width: T) -> Self
     where
         T: IntoOptionalLength<false, true>,
@@ -111,12 +84,6 @@ pub trait FilterRegionConfig: HasFilterRegion {
     }
 
     /// Sets the height of the filter region.
-    ///
-    /// # Arguments
-    /// - `height`: The height of the region.
-    ///
-    /// # Returns
-    /// - [`Self`]
     fn height<T>(mut self, height: T) -> Self
     where
         T: IntoOptionalLength<false, true>,

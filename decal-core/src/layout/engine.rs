@@ -135,12 +135,6 @@ impl Clone for Engine {
 
 impl Engine {
     /// Creates a new rendering [`Engine`] with the provided options.
-    ///
-    /// # Arguments
-    /// - `options`: The [`EngineOptions`] used to initialize the engine.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn new(options: EngineOptions) -> Self {
         Self {
             fonts: Arc::new(Mutex::new(options.fonts)),
@@ -152,10 +146,6 @@ impl Engine {
     ///
     /// The font becomes available to all subsequent layout and render
     /// operations.
-    ///
-    /// # Arguments
-    /// - `alias`: The font family name used to reference the font.
-    /// - `data`: The raw font data.
     pub fn append_font<T>(&mut self, alias: &str, data: T)
     where
         T: Into<Vec<u8>>,
@@ -236,15 +226,7 @@ impl Engine {
 
     /// Vectorizes the given scene into an SVG string.
     ///
-    /// # Arguments
-    /// - `scene`: The scene to vectorize.
-    /// - `options`: The [`VectorizeOptions`] value.
-    ///
-    /// # Returns
-    /// - On success, a tuple containing:
-    ///     - [`String`]: The SVG string.
-    ///     - [`Size<f32>`]: Scene size before scaling.
-    /// - [`VectorizeError`] on failure.
+    /// Returns the SVG and the size of the scene.
     pub fn vectorize(
         &mut self,
         scene: &mut Scene,
@@ -256,14 +238,7 @@ impl Engine {
     /// Streams the vectorized SVG representation of the scene to the provided
     /// destination.
     ///
-    /// # Arguments
-    /// - `destination`: The output writer.
-    /// - `scene`: The scene to vectorize.
-    /// - `options`: The [`VectorizeOptions`] value.
-    ///
-    /// # Returns
-    /// - Scene size on success.
-    /// - [`VectorizeError`] on failure.
+    /// Returns the size of the scene.
     pub fn stream_vector<T>(
         &mut self,
         destination: &mut T,
@@ -631,8 +606,7 @@ mod tests {
 
         /// Serves [`IMAGE`] on a local port after [`DELAY`].
         ///
-        /// # Returns
-        /// - The server URL and the number of requests served.
+        /// Returns the server URL and the number of requests served.
         fn serve() -> (String, Arc<AtomicUsize>) {
             serve_with(true)
         }
@@ -640,8 +614,7 @@ mod tests {
         /// Serves [`IMAGE`] / `404` response if `found` is `false`; on a local
         /// port after [`DELAY`].
         ///
-        /// # Returns
-        /// - The server URL and the number of requests served.
+        /// Returns the server URL and the number of requests served.
         fn serve_with(found: bool) -> (String, Arc<AtomicUsize>) {
             let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
             let url = format!("http://{}", listener.local_addr().unwrap());

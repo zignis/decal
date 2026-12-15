@@ -54,10 +54,7 @@ impl Filter {
     /// primitives, expecting them to use the result of the previous filter
     /// primitive as their input.
     ///
-    /// # Arguments
-    /// - `build`: The closure used to populate the filter with primitives.
-    ///
-    /// # Example
+    /// # Examples
     ///
     /// ```rust
     /// # use decal::prelude::*;
@@ -71,9 +68,6 @@ impl Filter {
     ///         .finish();
     /// });
     /// ```
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn new<T>(build: T) -> Self
     where
         T: FnOnce(&mut FilterContext),
@@ -89,12 +83,6 @@ impl Filter {
     }
 
     /// Creates a preset filter.
-    ///
-    /// # Arguments
-    /// - `build`: The filter closure.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn preset<T>(build: T) -> Self
     where
         T: FnOnce(&mut FilterContext),
@@ -106,15 +94,6 @@ impl Filter {
     }
 
     /// Sets how far the effect reaches outside the element.
-    ///
-    /// # Arguments
-    /// - `top`: The distance above the element.
-    /// - `right`: The distance to the right of the element.
-    /// - `bottom`: The distance below the element.
-    /// - `left`: The distance to the left of the element.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub(crate) fn extent(mut self, top: f32, right: f32, bottom: f32, left: f32) -> Self {
         let units = |value: f32| value.max(0.0).ceil() as u32;
         self.extent = Some([units(top), units(right), units(bottom), units(left)]);
@@ -161,12 +140,6 @@ impl Filter {
     }
 
     /// Sets the coordinate system used for interpreting the filter region.
-    ///
-    /// # Arguments
-    /// - `value`: The [`FilterUnits`] value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn filter_units<I>(mut self, value: I) -> Self
     where
         I: Into<Option<FilterUnits>>,
@@ -177,12 +150,6 @@ impl Filter {
 
     /// Sets the coordinate system used for interpreting filter primitive
     /// subregions.
-    ///
-    /// # Arguments
-    /// - `value`: The [`PrimitiveUnits`] value.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn primitive_units<I>(mut self, value: I) -> Self
     where
         I: Into<Option<PrimitiveUnits>>,
@@ -192,12 +159,6 @@ impl Filter {
     }
 
     /// Sets the color interpolation space used during filter evaluation.
-    ///
-    /// # Arguments
-    /// - `value`: The [`ColorInterpolation`] space to apply.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
         self.color_interpolation = value;
         self

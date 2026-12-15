@@ -77,12 +77,6 @@ pub struct Scene {
 
 impl Scene {
     /// Creates a new scene with the given root node.
-    ///
-    /// # Arguments
-    /// - `root`: The root [`Node`] of the scene.
-    ///
-    /// # Returns
-    /// - [`Self`]
     pub fn new(root: Node) -> Self {
         let mut resources = Resources::default();
         let mut image_refs = HashSet::new();
@@ -117,32 +111,20 @@ impl Scene {
     }
 
     /// Returns the [`NodeId`] of the root node.
-    ///
-    /// # Returns
-    /// - [`NodeId`] corresponding to the root.
     pub fn root_id(&self) -> NodeId {
         ROOT_ID.into()
     }
 
     /// Returns the total number of nodes in the scene.
-    ///
-    /// # Returns
-    /// - The number of nodes.
     pub fn node_count(&self) -> usize {
         self.nodes.len()
     }
 
     /// Appends a child node to the scene under the given parent node.
     ///
-    /// # Arguments
-    /// - `parent_id`: The [`NodeId`] of the parent node.
-    /// - `child`: The child [`Node`] to append.
+    /// # Panics
     ///
-    /// # Returns
-    /// - [`NodeId`] of the newly added child.
-    ///
-    /// # Warning
-    /// Panics if the parent node is atomic and cannot contain children.
+    /// If the parent node is atomic and cannot contain children.
     pub fn append_child(&mut self, parent_id: NodeId, mut child: Node) -> NodeId {
         self.assert_non_atomic(parent_id);
         let parent = &self.nodes[parent_id];
@@ -179,10 +161,6 @@ impl Scene {
     /// given parent node.
     ///
     /// All node indices and typography cascades are adjusted accordingly.
-    ///
-    /// # Arguments
-    /// - `parent_id`: The [`NodeId`] of the parent node.
-    /// - `scene`: The scene to append.
     pub fn append_scene(&mut self, parent_id: NodeId, mut scene: Scene) {
         if scene.nodes.is_empty() {
             return;
