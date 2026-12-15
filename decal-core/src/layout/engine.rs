@@ -95,7 +95,8 @@ impl EngineOptions {
 /// The rendering engine responsible for preparing scenes and performing
 /// vectorization or rasterization.
 ///
-/// # Parallel rendering
+/// # Caching
+/// The engine retains the shaped text and images used by recent renders.
 ///
 /// This engine renders one scene at a time. To render on multiple threads,
 /// clone this engine on each thread. Each clone has its own copy of the fonts
