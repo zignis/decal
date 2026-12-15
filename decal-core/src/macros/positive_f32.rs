@@ -1,5 +1,4 @@
-/// Creates a [`PositiveF32`] value with fallback handling for non-positive
-/// inputs.
+/// Creates a [`PositiveF32`] from a value convertible into `f32`.
 ///
 /// Negative, NaN and infinite values are replaced with `default` or with zero
 /// when no default is given.
