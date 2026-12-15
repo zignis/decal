@@ -13,7 +13,7 @@ pub(crate) fn bench(c: &mut Criterion) {
     group.sample_size(50);
     group.measurement_time(Duration::from_secs(15));
 
-    let mut scene = decal! {
+    let scene = decal! {
         Column {
             Text("
     Far far away, behind the word mountains, far from the countries Vokalia and Consonantia, \
@@ -38,15 +38,15 @@ pub(crate) fn bench(c: &mut Criterion) {
         b.iter(|| {
             black_box(
                 engine
-                    .rasterize(&mut scene, &RasterizeOptions::default())
+                    .rasterize(&scene, &RasterizeOptions::default())
                     .unwrap(),
             );
-        })
+        });
     });
 
     // Japanese
 
-    let mut scene = decal! {
+    let scene = decal! {
         Column {
             Text(
     "じんるい しゃかい の すべて の こうせいいん の こゆう の そんげん と びょうどう で ゆずる こと の \
@@ -80,15 +80,15 @@ pub(crate) fn bench(c: &mut Criterion) {
         b.iter(|| {
             black_box(
                 engine
-                    .rasterize(&mut scene, &RasterizeOptions::default())
+                    .rasterize(&scene, &RasterizeOptions::default())
                     .unwrap(),
             );
-        })
+        });
     });
 
     // complex text
 
-    let mut scene = decal! {
+    let scene = decal! {
         Column {
             Text(text! {
                 ("Large title: ", { size: 48.0, weight: FontWeight::Bold }),
@@ -124,10 +124,10 @@ pub(crate) fn bench(c: &mut Criterion) {
         b.iter(|| {
             black_box(
                 engine
-                    .rasterize(&mut scene, &RasterizeOptions::default())
+                    .rasterize(&scene, &RasterizeOptions::default())
                     .unwrap(),
             );
-        })
+        });
     });
 
     group.finish();

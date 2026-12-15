@@ -48,24 +48,24 @@ pub(crate) fn bench(c: &mut Criterion) {
 
     group.bench_function("vectorize_scene", |b| {
         b.iter(|| {
-            let mut scene = card();
+            let scene = card();
             black_box(
                 engine
-                    .vectorize(&mut scene, &VectorizeOptions::default())
+                    .vectorize(&scene, &VectorizeOptions::default())
                     .unwrap(),
             );
-        })
+        });
     });
 
     group.bench_function("rasterize_scene", |b| {
         b.iter(|| {
-            let mut scene = card();
+            let scene = card();
             black_box(
                 engine
-                    .rasterize(&mut scene, &RasterizeOptions::default())
+                    .rasterize(&scene, &RasterizeOptions::default())
                     .unwrap(),
             );
-        })
+        });
     });
 
     group.finish();
