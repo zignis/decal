@@ -82,6 +82,7 @@ export default defineConfig({
 						'guides/fonts',
 						'guides/images',
 						'guides/filters',
+						'guides/backdrop-filters',
 						'guides/rendering',
 						'guides/webassembly',
 					],
