@@ -160,7 +160,8 @@ impl Engine {
         self.fonts.append_font(alias, data);
     }
 
-    /// Drops the cached text and images. The image cache is shared with the clones of this engine.
+    /// Drops the cached text and images. The image cache is shared with the
+    /// clones of this engine.
     pub fn clear_caches(&mut self) {
         self.fonts.clear_caches();
         self.image_cache.lock().clear();
