@@ -128,7 +128,7 @@ impl Display for ConvolveMatrix {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, ConvolveMatrix> {
+impl PrimitiveBuilder<'_, ConvolveMatrix> {
     /// Sets the input for the convolution operation.
     pub fn input<T>(mut self, input: T) -> Self
     where

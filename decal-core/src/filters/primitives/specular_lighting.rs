@@ -100,7 +100,7 @@ impl Display for SpecularLighting {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, SpecularLighting> {
+impl PrimitiveBuilder<'_, SpecularLighting> {
     /// Sets the input for the lighting computation.
     pub fn input<T>(mut self, input: T) -> Self
     where

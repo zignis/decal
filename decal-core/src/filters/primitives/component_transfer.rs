@@ -199,7 +199,7 @@ impl Display for ComponentTransfer {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, ComponentTransfer> {
+impl PrimitiveBuilder<'_, ComponentTransfer> {
     /// Sets the input for the component transfer operation.
     pub fn input<T>(mut self, input: T) -> Self
     where

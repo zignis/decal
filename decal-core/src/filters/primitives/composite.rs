@@ -151,7 +151,7 @@ impl Display for Composite {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, Composite> {
+impl PrimitiveBuilder<'_, Composite> {
     /// Sets the first input for the composite operation.
     pub fn input<T>(mut self, input: T) -> Self
     where

@@ -51,7 +51,7 @@ impl Display for Offset {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, Offset> {
+impl PrimitiveBuilder<'_, Offset> {
     /// Sets the input for the offset operation.
     pub fn input<T>(mut self, input: T) -> Self
     where

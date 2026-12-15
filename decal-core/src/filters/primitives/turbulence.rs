@@ -82,7 +82,7 @@ impl Display for Turbulence {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, Turbulence> {
+impl PrimitiveBuilder<'_, Turbulence> {
     /// Sets the base frequency of the turbulence noise.
     pub fn base_freq<T>(mut self, base_freq: T) -> Self
     where

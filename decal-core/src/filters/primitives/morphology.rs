@@ -79,7 +79,7 @@ impl Display for Morphology {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, Morphology> {
+impl PrimitiveBuilder<'_, Morphology> {
     /// Sets the input for the morphology operation.
     pub fn input<T>(mut self, input: T) -> Self
     where

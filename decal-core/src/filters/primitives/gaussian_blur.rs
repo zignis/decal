@@ -69,7 +69,7 @@ impl Display for GaussianBlur {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, GaussianBlur> {
+impl PrimitiveBuilder<'_, GaussianBlur> {
     /// Sets the input for the gaussian blur.
     pub fn input<T>(mut self, input: T) -> Self
     where

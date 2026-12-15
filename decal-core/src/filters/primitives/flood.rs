@@ -56,7 +56,7 @@ impl Display for Flood {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, Flood> {
+impl PrimitiveBuilder<'_, Flood> {
     /// Sets the flood fill color.
     pub fn color(mut self, color: Color) -> Self {
         self.inner.color = color;

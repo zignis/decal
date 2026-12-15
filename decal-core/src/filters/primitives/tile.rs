@@ -45,7 +45,7 @@ impl Display for Tile {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, Tile> {
+impl PrimitiveBuilder<'_, Tile> {
     /// Sets the input to be tiled.
     pub fn input<T>(mut self, input: T) -> Self
     where

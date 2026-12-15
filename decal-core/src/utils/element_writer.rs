@@ -163,7 +163,7 @@ where
     }
 }
 
-impl<'a, T> ElementWriter<'a, T, Opened>
+impl<T> ElementWriter<'_, T, Opened>
 where
     T: Write,
 {

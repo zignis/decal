@@ -88,7 +88,7 @@ impl Display for DiffuseLighting {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, DiffuseLighting> {
+impl PrimitiveBuilder<'_, DiffuseLighting> {
     /// Sets the input for the lighting computation.
     pub fn input<T>(mut self, input: T) -> Self
     where

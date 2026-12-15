@@ -66,7 +66,7 @@ impl Display for Blend {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, Blend> {
+impl PrimitiveBuilder<'_, Blend> {
     /// Sets the first input for the blend operation.
     pub fn input<T>(mut self, input: T) -> Self
     where

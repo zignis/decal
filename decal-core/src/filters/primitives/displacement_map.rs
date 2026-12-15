@@ -101,7 +101,7 @@ impl Display for DisplacementMap {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, DisplacementMap> {
+impl PrimitiveBuilder<'_, DisplacementMap> {
     /// Sets the primary input to be displaced.
     pub fn input<T>(mut self, input: T) -> Self
     where

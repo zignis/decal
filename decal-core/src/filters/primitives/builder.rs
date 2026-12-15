@@ -41,7 +41,7 @@ where
     }
 }
 
-impl<'a, T> HasFilterRegion for PrimitiveBuilder<'a, T>
+impl<T> HasFilterRegion for PrimitiveBuilder<'_, T>
 where
     T: Into<FilterPrimitive> + HasFilterRegion,
 {
@@ -50,7 +50,7 @@ where
     }
 }
 
-impl<'a, T> FilterRegionConfig for PrimitiveBuilder<'a, T> where
+impl<T> FilterRegionConfig for PrimitiveBuilder<'_, T> where
     T: Into<FilterPrimitive> + HasFilterRegion
 {
 }

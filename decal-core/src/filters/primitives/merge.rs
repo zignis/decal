@@ -68,7 +68,7 @@ impl Display for Merge {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, Merge> {
+impl PrimitiveBuilder<'_, Merge> {
     /// Appends a single input to the merge primitive.
     ///
     /// Inputs are merged in the order they are added.

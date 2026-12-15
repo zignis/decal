@@ -131,7 +131,7 @@ impl Display for ColorMatrix {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, ColorMatrix> {
+impl PrimitiveBuilder<'_, ColorMatrix> {
     /// Sets the input for the color matrix operation.
     pub fn input<T>(mut self, input: T) -> Self
     where

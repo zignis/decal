@@ -154,7 +154,7 @@ impl<'a> ImageOptions<'a> {
     }
 }
 
-impl<'a> Debug for ImageOptions<'a> {
+impl Debug for ImageOptions<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         let mut dbg = f.debug_struct("ImageOptions");
         dbg.field("disable_caching", &self.disable_caching)

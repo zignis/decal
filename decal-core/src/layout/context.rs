@@ -14,7 +14,7 @@ where
     pub(crate) scene_size: Size<f32>,
 }
 
-impl<'a, T> RenderContext<'a, T>
+impl<T> RenderContext<'_, T>
 where
     T: Write,
 {

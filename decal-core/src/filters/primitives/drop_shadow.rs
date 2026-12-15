@@ -83,7 +83,7 @@ impl Display for DropShadow {
     }
 }
 
-impl<'a> PrimitiveBuilder<'a, DropShadow> {
+impl PrimitiveBuilder<'_, DropShadow> {
     /// Sets the input for the drop shadow.
     pub fn input<T>(mut self, input: T) -> Self
     where
