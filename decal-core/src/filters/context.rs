@@ -25,7 +25,6 @@ use crate::{
         Iri,
         ResourceIri,
     },
-    primitives::LightSource,
 };
 use hashbrown::HashSet;
 use parking_lot::Mutex;
