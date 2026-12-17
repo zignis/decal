@@ -11,7 +11,7 @@ decal! {
             Block {}
                 .size(80)
                 .background(
-                    gradient.stops([(0.0, rgb(0xe93d82)), (1.0, rgb(0x6e56cf))])
+                    gradient.stops([(0.0, rgb(0x0000ff)), (1.0, rgb(0xffc0cb))])
                 )
         }
     }
