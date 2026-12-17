@@ -17,24 +17,24 @@ fn per_rib() -> LinearGradient {
         .spread_method(SpreadMethod::Repeat)
 }
 
-fn fractal_glass(width: f32, height: f32) -> Filter {
+fn fractal_glass(engine: &mut Engine, width: f32, height: f32) -> Filter {
     Filter::new(|ctx| {
-        let map = {
-            let map = decal! {
+        let displacement_map = {
+            let scene = decal! {
                 Block {}
                     .size((width, height))
                     .background(per_rib().stops([(0.0, rgb(0xff8000)), (1.0, rgb(0x008000))]))
             };
 
-            let (map, _size) = Engine::new(EngineOptions::default())
-                .vectorize(&map, &VectorizeOptions::default())
+            let (svg, _size) = engine
+                .vectorize(&scene, &VectorizeOptions::default())
                 .unwrap();
 
-            format!("data:image/svg+xml,{}", encode(&map))
+            format!("data:image/svg+xml,{}", encode(&svg))
         };
 
         let map = ctx
-            .image(&map)
+            .image(&displacement_map)
             .x(0)
             .y(0)
             .width(width)
@@ -83,7 +83,7 @@ fn main() {
                     (0.5, rgba(0xffffff4d)),
                     (1.0, rgba(0xffffff0d)),
                 ]))
-                .backdrop_fx(fractal_glass(width, height))
+                .backdrop_fx(fractal_glass(&mut engine, width, height))
         }
             .size(SIZE)
     };
