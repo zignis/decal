@@ -11,7 +11,7 @@ A linear gradient can be created with a direction or an angle, and color stops.
 
 <Scene
 	name="gradient-linear"
-	alt="Four squares with crimson-to-violet gradients going right, down, to the bottom right, and at 60 degrees."
+	alt="Four squares with gradients going right, down, to the bottom right, and at 60 degrees."
 />
 
 | Constructor                      | Direction                                              |
@@ -26,6 +26,13 @@ A linear gradient can be created with a direction or an angle, and color stops.
 | `LinearGradient::top_left()`     | bottom right to top left                               |
 | `LinearGradient::angle(deg)`     | CSS angle in degrees; `0` points up, `90` points right |
 | `LinearGradient::new()`          | set the line with `x1`, `y1`, `x2`, `y2`               |
+
+## Hardlines
+
+Adjacent color stops can be set to same location to create a hard line between
+two colors instead of a gradual transition.
+
+<Scene name="gradient-hardline" alt="A square with hardline gradient stop." />
 
 ## Stops
 

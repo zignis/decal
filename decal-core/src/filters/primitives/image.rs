@@ -4,11 +4,15 @@ use crate::{
         HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
-    primitives::CrossOrigin,
+    primitives::{
+        CrossOrigin,
+        PreserveAspectRatio,
+    },
     svg::ResourceIri,
     utils::{
         ElementWriter,
         Escaped,
+        IsDefault,
     },
 };
 use std::fmt::{
@@ -21,6 +25,7 @@ use std::fmt::{
 pub struct Image {
     href: String,
     cross_origin: Option<CrossOrigin>,
+    preserve_aspect_ratio: PreserveAspectRatio,
     region: FilterRegion,
 }
 
@@ -30,6 +35,7 @@ impl Image {
         Image {
             href: href.to_string(),
             cross_origin: None,
+            preserve_aspect_ratio: PreserveAspectRatio::default(),
             region: FilterRegion::default(),
         }
     }
@@ -54,6 +60,11 @@ impl Display for Image {
             .write(|out| self.region.fmt(out))?
             .attr("href", (Escaped(&self.href),))?
             .attr("crossorigin", self.cross_origin.map(|x| (x,)))?
+            .attr_if(
+                "preserveAspectRatio",
+                (&self.preserve_aspect_ratio,),
+                !self.preserve_aspect_ratio.is_default(),
+            )?
             .attr("result", (self.iri(),))?
             .close()
     }
@@ -66,6 +77,15 @@ impl PrimitiveBuilder<'_, Image> {
         T: Into<Option<CrossOrigin>>,
     {
         self.inner.cross_origin = cross_origin.into();
+        self
+    }
+
+    /// Sets how the image is fitted into its subregion.
+    pub fn preserve_aspect_ratio<T>(mut self, value: T) -> Self
+    where
+        T: Into<Option<PreserveAspectRatio>>,
+    {
+        self.inner.preserve_aspect_ratio = value.into().unwrap_or_default();
         self
     }
 }
@@ -126,7 +146,10 @@ mod tests {
     fn renders_with_attrs() {
         let ctx = FilterContext::default();
         let cross_origin = CrossOrigin::UseCredentials;
-        ctx.image("test").cross_origin(cross_origin).finish();
+        ctx.image("test")
+            .cross_origin(cross_origin)
+            .preserve_aspect_ratio(PreserveAspectRatio::new().align_none())
+            .finish();
         let node = &ctx.into_primitives()[0];
 
         assert_xml(
@@ -136,6 +159,7 @@ mod tests {
 <feImage
     href="test"
     crossorigin="{cross_origin}"
+    preserveAspectRatio="none meet"
     result="{}"
 />
 "#,

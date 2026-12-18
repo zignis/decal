@@ -17,6 +17,8 @@
 		--sl-nav-pad-y: 0.5rem;
 		--sl-mobile-toc-height: 3.5rem;
 		--dcl-radius: 3px;
+		--dcl-icon-size: 1.125rem;
+		--dcl-icon-pad: 0.375rem;
 
 		/* theme */
 		--sl-color-accent-low: #1c2b3a;
@@ -319,7 +321,11 @@
 	/* pagination */
 
 	.pagination-links {
-		gap: 0;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.pagination-links > [rel='next'] {
+		grid-column: 2;
 	}
 
 	.pagination-links > a {
@@ -335,6 +341,7 @@
 	}
 
 	.pagination-links > a > span {
+		min-width: 0;
 		font-size: 0.85em;
 	}
 
@@ -343,8 +350,12 @@
 	}
 
 	.pagination-links .link-title {
+		display: block;
+		overflow: hidden;
 		font-size: var(--sl-text-lg);
 		color: var(--sl-color-white);
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	/* toc */
@@ -381,8 +392,24 @@
 	.sl-menu-button {
 		border-radius: var(--dcl-radius);
 		background-color: transparent;
-		color: var(--sl-color-gray-1);
 		box-shadow: none;
+	}
+
+	@media (width < 50rem) {
+		:is(site-search button[data-open-modal], .sl-menu-button) {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			width: var(--sl-menu-button-size);
+			height: var(--sl-menu-button-size);
+			padding: 0;
+			color: var(--sl-color-gray-2);
+		}
+
+		:is(site-search button[data-open-modal], .sl-menu-button) svg {
+			width: var(--dcl-icon-size);
+			height: var(--dcl-icon-size);
+		}
 	}
 
 	.sl-menu-button:has(~ :popover-open) {
