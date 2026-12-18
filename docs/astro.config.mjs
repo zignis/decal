@@ -62,6 +62,7 @@ export default defineConfig({
 			components: {
 				Header: './src/components/Header.astro',
 				Footer: './src/components/Footer.astro',
+				MobileMenuFooter: './src/components/MobileMenuFooter.astro',
 				Head: './src/components/Head.astro',
 			},
 			sidebar: [
