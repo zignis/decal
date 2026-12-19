@@ -1,0 +1,1 @@
+![Isometric cube](./output.png)
