@@ -1,0 +1,1 @@
+![Clock](./output.png)
