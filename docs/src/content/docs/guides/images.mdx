@@ -30,7 +30,7 @@ is a URL or SVG markup:
 | `"https://..."`               | remote image                                |
 | `"data:image/png;base64,..."` | data URL; decoded without a network request |
 | `ImageSource::href(url)`      | URL, written explicitly                     |
-| `ImageSource::svg(markup)`    | SVG markup, inserted into the output as is  |
+| `ImageSource::svg(markup)`    | SVG markup, inserted into the output        |
 
 PNG, JPEG, WebP, GIF, and SVG images are supported.
 
@@ -40,8 +40,9 @@ PNG, JPEG, WebP, GIF, and SVG images are supported.
 />
 
 <Aside>
-SVG markup is inserted as is. It fills the entire scene if its root `<svg>`
-element does not have `width` and `height`.
+SVG markup is scaled from the width and height passed to `Image` to the node's
+size. Its root `<svg>` element should have the same `width` and `height`, or none
+at all.
 </Aside>
 
 ## Fetching
