@@ -44,6 +44,8 @@ pub struct VectorizeOptions {
     pub svg_dimensions: SvgDimensions,
     /// Omits the `xmlns` attribute when set to `true`.
     pub omit_svg_xmlns: bool,
+    /// Omits the generator comment when set to `true`.
+    pub omit_generator: bool,
 }
 
 impl VectorizeOptions {
@@ -56,6 +58,12 @@ impl VectorizeOptions {
     /// Sets [`VectorizeOptions::omit_svg_xmlns`].
     pub fn omit_svg_xmlns(mut self, value: bool) -> Self {
         self.omit_svg_xmlns = value;
+        self
+    }
+
+    /// Sets [`VectorizeOptions::omit_generator`].
+    pub fn omit_generator(mut self, value: bool) -> Self {
+        self.omit_generator = value;
         self
     }
 }

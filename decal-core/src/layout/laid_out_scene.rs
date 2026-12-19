@@ -118,6 +118,14 @@ impl<'a> LaidOutScene<'a> {
             return Err(VectorizeError::InvalidSize);
         }
 
+        if !options.omit_generator {
+            writeln!(
+                out,
+                "<!-- Generator: Decal {} -->",
+                env!("CARGO_PKG_VERSION")
+            )?;
+        }
+
         let view_box = ViewBox::new(0.0, 0.0, size.width, size.height);
         let mut svg = ElementWriter::new(out, "svg")?
             .attr_if(

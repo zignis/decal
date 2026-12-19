@@ -49,6 +49,7 @@ SVG paths.
 | `svg_dimensions(SvgDimensions::Layout)`                   | writes `width` and `height` from the scene size                  |
 | `svg_dimensions(SvgDimensions::Custom { width, height })` | writes custom `width` and `height` values                        |
 | `omit_svg_xmlns(true)`                                    | omits `xmlns`, for inline SVG in HTML                            |
+| `omit_generator(true)`                                    | omits the generator tool comment                                 |
 
 ```rust
 let options = VectorizeOptions::default()
