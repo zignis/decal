@@ -54,7 +54,10 @@ export default defineConfig({
 			favicon: '/favicon.png',
 			head: [{ tag: 'link', attrs: { rel: 'icon', href: '/favicon.ico', sizes: '32x32' } }],
 			description: 'Declarative DSL for describing scenes and rendering them to SVG or PNG',
-			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/zignis/decal' }],
+			social: [
+				{ icon: 'github', label: 'GitHub', href: 'https://github.com/zignis/decal' },
+				{ icon: 'seti:rust', label: 'crates.io', href: 'https://crates.io/crates/decal' },
+			],
 			editLink: { baseUrl: 'https://github.com/zignis/decal/edit/main/docs/' },
 			customCss: ['./src/styles/theme.css', './src/styles/layout.css'],
 			plugins: [starlightChangelogs()],
