@@ -1,6 +1,9 @@
 use crate::{
     layout::RenderContext,
-    primitives::CrossOrigin,
+    primitives::{
+        CrossOrigin,
+        ViewBox,
+    },
     utils::{
         ElementWriter,
         Escaped,
@@ -98,7 +101,17 @@ impl ImageMeta {
                 .attrs([("width", width), ("height", height)])?
                 .attr("crossorigin", self.cross_origin.map(|x| (x,)))?
                 .close(),
-            ImageSourceInner::Svg(svg) => ctx.out.write_str(svg.as_str()),
+
+            // intrinsic size becomes the view box
+            ImageSourceInner::Svg(svg) => ElementWriter::new(ctx.out, "svg")?
+                .attrs([("width", width), ("height", height)])?
+                .attr_if(
+                    "viewBox",
+                    (ViewBox::new(0.0, 0.0, self.width, self.height),),
+                    self.width > 0.0 && self.height > 0.0,
+                )?
+                .content(|out| out.write_str(svg))?
+                .close(),
         }
     }
 }
@@ -113,8 +126,8 @@ impl ImageSource {
         Self(ImageSourceInner::Href(url.as_ref().to_string()))
     }
 
-    /// Creates an [`ImageSource`] from raw SVG markup. The SVG content is
-    /// emitted verbatim during rendering.
+    /// Creates an [`ImageSource`] from raw SVG markup. The markup is emitted
+    /// as is scaled from the intrinsic size of the image to its laid out size.
     pub fn svg<S>(svg: S) -> Self
     where
         S: AsRef<str>,
