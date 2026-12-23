@@ -3,6 +3,7 @@ use crate::{
     filters::Filter,
     primitives::{
         BlendMode,
+        BorderStyle,
         PaintStack,
         Transform,
     },
@@ -15,6 +16,7 @@ pub struct Appearance {
     pub(crate) background: PaintStack,
     pub(crate) blend_mode: BlendMode,
     pub(crate) border: PaintStack,
+    pub(crate) border_style: BorderStyle,
     pub(crate) corner_radius: CornerRadius,
     pub(crate) transform: Transform,
     #[default(true)]
