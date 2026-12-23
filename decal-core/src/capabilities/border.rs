@@ -6,6 +6,7 @@ use crate::{
         IntoPair,
     },
     primitives::{
+        BorderStyle,
         IntoOptionalLength,
         LengthPercentage,
     },
@@ -24,7 +25,7 @@ macro_rules! impl_side {
     };
 }
 
-/// Capability for configuring border width and border paint on a node.
+/// Capability for configuring border width, paint and style on a node.
 pub trait Border: Drawable {
     /// Sets the border width for all four sides of the node. Accepts the
     /// shorthand forms described in [`IntoEdges`].
@@ -71,6 +72,12 @@ pub trait Border: Drawable {
         let border = value.into_paint_stack();
         self.visual_mut().border = border.clone();
         self.add_resources(border);
+        self
+    }
+
+    /// Sets the style of the border.
+    fn border_style(mut self, value: BorderStyle) -> Self {
+        self.visual_mut().border_style = value;
         self
     }
 }
