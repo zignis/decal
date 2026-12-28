@@ -12,6 +12,8 @@ use crate::{
     svg::ResourceIri,
     utils::ElementWriter,
 };
+#[cfg(feature = "serde")]
+use json::ImagePosition;
 use smart_default::SmartDefault;
 use std::fmt::Display;
 use strict_num::NormalizedF32;
@@ -172,6 +174,49 @@ impl Display for ImagePaint {
                     .close()
             })?
             .close()
+    }
+}
+
+#[cfg(feature = "serde")]
+mod json {
+    use super::ImagePaint;
+    use serde::Deserialize;
+    use strict_num::NormalizedF32;
+
+    /// The position of an image in the painted node.
+    #[derive(Deserialize)]
+    #[serde(rename_all = "snake_case")]
+    #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
+    pub(super) enum ImagePosition {
+        TopLeft,
+        TopCenter,
+        TopRight,
+        MiddleLeft,
+        Center,
+        MiddleRight,
+        BottomLeft,
+        BottomCenter,
+        BottomRight,
+    }
+
+    impl ImagePosition {
+        /// Returns the horizontal and vertical position.
+        pub(super) fn anchor(self) -> [NormalizedF32; 2] {
+            let image = ImagePaint::default();
+            let image = match self {
+                Self::TopLeft => image.top_left(),
+                Self::TopCenter => image.top_center(),
+                Self::TopRight => image.top_right(),
+                Self::MiddleLeft => image.middle_left(),
+                Self::Center => image.center(),
+                Self::MiddleRight => image.middle_right(),
+                Self::BottomLeft => image.bottom_left(),
+                Self::BottomCenter => image.bottom_center(),
+                Self::BottomRight => image.bottom_right(),
+            };
+
+            [image.x, image.y]
+        }
     }
 }
 
