@@ -17,31 +17,30 @@ use crate::{
     },
     utils::IsDefault,
 };
-use enum_display::EnumDisplay;
 use std::hash::Hash;
 
 /// The resource that will be emitted inside `<defs>` and needs to be deduped.
-#[derive(Debug, Hash, Eq, PartialEq, Clone, EnumDisplay)]
+#[derive(Debug, Hash, Eq, PartialEq, Clone, strum::Display)]
 pub(crate) enum Resource {
-    #[display("{0}")]
+    #[strum(transparent)]
     LinearGradient(LinearGradient),
-    #[display("{0}")]
+    #[strum(transparent)]
     RadialGradient(RadialGradient),
-    #[display("{0}")]
+    #[strum(transparent)]
     Pattern(Pattern),
-    #[display("{0}")]
+    #[strum(transparent)]
     ImagePaint(ImagePaint),
-    #[display("{0}")]
+    #[strum(transparent)]
     Filter(Filter),
-    #[display("{0}")]
+    #[strum(transparent)]
     ClipPath(ClipPath),
-    #[display("{0}")]
+    #[strum(transparent)]
     Mask(Mask),
-    #[display("{0}")]
+    #[strum(transparent)]
     Path(Path),
-    #[display("{0}")]
+    #[strum(transparent)]
     Fragment(Fragment),
-    #[display("{0}")]
+    #[strum(transparent)]
     GlyphImage(GlyphImage),
 }
 
