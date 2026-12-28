@@ -14,8 +14,11 @@ use cosmic_text::{
     fontdb::{
         Database,
         FaceInfo,
+        Family,
         ID,
+        Query,
         Source,
+        Style,
         Weight,
     },
 };
@@ -44,6 +47,8 @@ use swash::{
 const DEFAULT_FONT_FAMILY: &str = "sans-serif";
 pub(crate) const BASE_FONT_SIZE: f32 = 16.0;
 pub(crate) const BASE_LINE_HEIGHT: f32 = 22.0;
+/// Default distance between tab stops (number of spaces).
+pub(crate) const BASE_TAB_SIZE: u16 = 8;
 
 const RENDER_CACHE_LIMIT: u64 = 8;
 
@@ -94,10 +99,10 @@ pub struct FontRegistry {
     /// The context used to scale color glyphs.
     pub(crate) color_scaler: ColorScaler,
     /// The font weights matched to requested weights by family.
-    weight_matches: HashMap<(String, u16), u16>,
+    weight_matches: HashMap<(String, Style, u16), u16>,
     /// The default font family.
-    #[default(DEFAULT_FONT_FAMILY)]
-    default_family: &'static str,
+    #[default(DEFAULT_FONT_FAMILY.to_string())]
+    default_family: String,
     /// Whether the system fonts are loaded.
     #[cfg(not(target_arch = "wasm32"))]
     system_fonts_loaded: bool,
@@ -117,7 +122,7 @@ impl Clone for FontRegistry {
             color_glyphs: RenderCache::default(),
             color_scaler: ColorScaler::default(),
             weight_matches: self.weight_matches.clone(),
-            default_family: self.default_family,
+            default_family: self.default_family.clone(),
             #[cfg(not(target_arch = "wasm32"))]
             system_fonts_loaded: self.system_fonts_loaded,
             warnings: self.warnings.clone(),
@@ -176,8 +181,8 @@ impl FontRegistry {
     }
 
     /// Sets the default font family.
-    pub fn default_family(mut self, alias: &'static str) -> Self {
-        self.default_family = alias;
+    pub fn default_family(mut self, alias: &str) -> Self {
+        self.default_family = alias.to_string();
         self
     }
 
@@ -203,17 +208,27 @@ impl FontRegistry {
     /// Matches the requested weight to a weight available in a font family.
     ///
     /// Returns `weight` if the family is unknown.
-    pub(crate) fn match_weight(&mut self, family: &str, weight: u16) -> u16 {
-        let key = (family.to_string(), weight);
+    pub(crate) fn match_weight(&mut self, family: &str, style: Style, weight: u16) -> u16 {
+        let key = (family.to_string(), style, weight);
 
         if let Some(&matched) = self.weight_matches.get(&key) {
             return matched;
         }
 
-        let available = self
-            .system
-            .db()
+        let db = self.system.db();
+        let query = Query {
+            families: &[Family::Name(family)],
+            style,
+            ..Query::default()
+        };
+        // style >>> weight
+        let style = db
+            .query(&query)
+            .and_then(|id| db.face(id))
+            .map(|face| face.style);
+        let available = db
             .faces()
+            .filter(|face| Some(face.style) == style)
             .filter(|face| face.families.iter().any(|(name, _)| name == family))
             .map(|face| face.weight.0)
             .collect::<Vec<_>>();
@@ -226,8 +241,8 @@ impl FontRegistry {
     /// Resolves the font family used for text, with fallback to
     /// [`DEFAULT_FONT_FAMILY`].
     pub(crate) fn resolve_text_family(&mut self, alias: Option<&str>) -> String {
-        let alias = alias.unwrap_or(self.default_family);
-        self.resolve_family_name(alias).unwrap_or_else(|| {
+        let alias = alias.unwrap_or(&self.default_family).to_string();
+        self.resolve_family_name(&alias).unwrap_or_else(|| {
             self.warn_once(format!(
                 "font `{}` is not loaded, using `{DEFAULT_FONT_FAMILY}` instead",
                 alias.trim()
@@ -313,8 +328,8 @@ fn add_weight_instances(db: &mut Database, id: ID) -> Vec<ID> {
         return Vec::new();
     };
     let axis = db
-        .with_face_data(id, |data, index| {
-            FontRef::from_index(data, index as usize)?
+        .with_face_data(id, |data, idx| {
+            FontRef::from_index(data, idx as usize)?
                 .variations()
                 .find(|axis| axis.tag() == tag_from_bytes(b"wght"))
                 .map(|axis| (axis.min_value(), axis.max_value()))
@@ -325,16 +340,20 @@ fn add_weight_instances(db: &mut Database, id: ID) -> Vec<ID> {
         return Vec::new();
     };
 
-    INSTANCE_WEIGHTS
-        .into_iter()
-        .filter(|&weight| weight != face.weight.0 && (min..=max).contains(&f32::from(weight)))
-        .map(|weight| {
-            db.push_face_info(FaceInfo {
+    let mut ids = Vec::new();
+
+    for weight in INSTANCE_WEIGHTS {
+        let is_supported = (min..=max).contains(&f32::from(weight));
+
+        if is_supported && weight != face.weight.0 {
+            ids.push(db.push_face_info(FaceInfo {
                 weight: Weight(weight),
                 ..face.clone()
-            })
-        })
-        .collect()
+            }));
+        }
+    }
+
+    ids
 }
 
 /// Selects the loaded weight for a given requested weight.
@@ -344,23 +363,22 @@ fn add_weight_instances(db: &mut Database, id: ID) -> Vec<ID> {
 ///
 /// Returns `None` if no weight is available.
 fn closest_weight(available: &[u16], desired: u16) -> Option<u16> {
-    let below = || available.iter().copied().filter(|&w| w < desired).max();
-    let above = || available.iter().copied().filter(|&w| w > desired).min();
-
     if available.contains(&desired) {
-        Some(desired)
-    } else if (400..=500).contains(&desired) {
+        return Some(desired);
+    }
+
+    let weights = available.iter().copied();
+    let lighter = weights.clone().filter(|&weight| weight < desired).max();
+    let heavier = weights.filter(|&weight| weight > desired).min();
+
+    match desired {
+        0..400 => lighter.or(heavier),
         // weights up to 500 first; then lighter weights and then heavier ones
-        let up_to_500 = available
-            .iter()
-            .copied()
-            .filter(|&w| w > desired && w <= 500)
-            .min();
-        up_to_500.or_else(below).or_else(above)
-    } else if desired < 400 {
-        below().or_else(above)
-    } else {
-        above().or_else(below)
+        400..=500 => heavier
+            .filter(|&weight| weight <= 500)
+            .or(lighter)
+            .or(heavier),
+        _ => heavier.or(lighter),
     }
 }
 
@@ -481,9 +499,31 @@ mod tests {
     #[test]
     fn matches_weights_of_loaded_families() {
         let mut registry = FontRegistry::new().load_font("code", INCONSOLATA);
-        assert_eq!(registry.match_weight("Inconsolata", 700), 700);
-        assert_eq!(registry.match_weight("Inconsolata", 100), 200);
-        assert_eq!(registry.match_weight("Inconsolata", 450), 500);
-        assert_eq!(registry.match_weight("Unknown", 450), 450);
+        let mut matched = |family, weight| registry.match_weight(family, Style::Normal, weight);
+        assert_eq!(matched("Inconsolata", 700), 700);
+        assert_eq!(matched("Inconsolata", 100), 200);
+        assert_eq!(matched("Inconsolata", 450), 500);
+        assert_eq!(matched("Unknown", 450), 450);
+    }
+
+    #[test]
+    fn matches_the_style_before_the_weight() {
+        let mut registry = FontRegistry::new().load_font("code", INCONSOLATA);
+        let db = registry.system.db_mut();
+        let face = db.faces().next().unwrap().clone();
+        let families = vec![("test".to_string(), face.families[0].1)];
+
+        for (style, weight) in [(Style::Normal, 400), (Style::Italic, 700)] {
+            db.push_face_info(FaceInfo {
+                families: families.clone(),
+                style,
+                weight: Weight(weight),
+                ..face.clone()
+            });
+        }
+
+        assert_eq!(registry.match_weight("test", Style::Normal, 700), 400);
+        assert_eq!(registry.match_weight("test", Style::Italic, 400), 700);
+        assert_eq!(registry.match_weight("test", Style::Oblique, 400), 700);
     }
 }
