@@ -1,4 +1,5 @@
 use crate::{
+    macros::properties,
     primitives::{
         IntoOptionalLength,
         LengthPercentage,
@@ -33,6 +34,29 @@ pub struct Pattern {
     view_box: Option<ViewBox>,
     transform: PatternTransform,
 }
+
+properties!(Pattern requires ["content"] {
+    /// The SVG markup of a tile.
+    "content" => [content],
+    /// The coordinate system of the position and the size.
+    "pattern_units" => [pattern_units],
+    /// The coordinate system of the content.
+    "pattern_content_units" => [pattern_content_units],
+    /// The x coordinate of the first tile.
+    "x" => [x],
+    /// The y coordinate of the first tile.
+    "y" => [y],
+    /// The width of a tile.
+    "width" => [width],
+    /// The height of a tile.
+    "height" => [height],
+    /// How the view box is scaled and aligned in a tile.
+    "preserve_aspect_ratio" => [preserve_aspect_ratio],
+    /// The x, y, width and height of the visible part of the content.
+    "view_box" => [view_box],
+    /// The transform of the pattern or a list of transforms applied in order.
+    "transform" => [transform],
+});
 
 impl Pattern {
     /// Creates a new [`Pattern`] instance from raw SVG content.
