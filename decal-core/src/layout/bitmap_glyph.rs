@@ -13,20 +13,28 @@ use cosmic_text::{
 };
 use png::EncodingError;
 use std::fmt::Write;
-use swash::scale::{
-    Render,
-    ScaleContext,
-    Source,
-    StrikeWith,
-    image::{
-        Content,
-        Image,
+use swash::{
+    FontRef,
+    Tag,
+    scale::{
+        Render,
+        ScaleContext,
+        Scaler,
+        Source,
+        StrikeWith,
+        image::{
+            Content,
+            Image,
+        },
     },
 };
+use zeno::Vector;
 
 /// The minimum size of an embedded bitmap (relative to the size it is drawn
 /// at).
 const BITMAP_DENSITY: f32 = 2.0;
+/// The table of bitmaps that are placed relative to the outline of their glyph.
+const SBIX: Tag = Tag::from_be_bytes(*b"sbix");
 
 /// A color bitmap glyph.
 ///
@@ -72,21 +80,30 @@ impl BitmapGlyph {
             .color_strikes()
             .enumerate()
             .filter(|(_, strike)| strike.contains(glyph_id))
-            .map(|(index, strike)| (index, strike.ppem()));
+            .map(|(idx, strike)| (idx, strike.ppem()));
 
-        let Some((index, ppem)) = pick_strike(strikes, size * BITMAP_DENSITY) else {
+        let Some((idx, ppem)) = pick_strike(strikes, size * BITMAP_DENSITY) else {
             return Ok(None);
         };
 
         // without a size the bitmap is loaded at the resolution of its strike
         let mut scaler = context.builder(font).build();
-        let image = Render::new(&[Source::ColorBitmap(StrikeWith::Index(index as u32))])
+        let image = Render::new(&[Source::ColorBitmap(StrikeWith::Index(idx as u32))])
             .render(&mut scaler, glyph_id);
 
-        match image {
-            Some(image) => Self::from_image(&image, size / f32::from(ppem)),
-            None => Ok(None),
+        let Some(image) = image else {
+            return Ok(None);
+        };
+
+        let origin = bitmap_origin(font, &mut scaler, glyph_id) * size;
+        let mut glyph = Self::from_image(&image, size / f32::from(ppem))?;
+
+        if let Some(glyph) = &mut glyph {
+            glyph.left += origin.x;
+            glyph.top -= origin.y;
         }
+
+        Ok(glyph)
     }
 
     /// Builds a bitmap glyph from an image.
@@ -147,6 +164,21 @@ impl BitmapGlyph {
     }
 }
 
+/// Returns the point that the bitmap of a glyph is placed from relative to the
+/// font size (y pointing up).
+fn bitmap_origin(font: FontRef, scaler: &mut Scaler, glyph_id: u16) -> Vector {
+    if font.table(SBIX).is_none() {
+        return Vector::ZERO;
+    }
+
+    match scaler.scale_outline(glyph_id) {
+        Some(outline) if !outline.is_empty() => {
+            outline.bounds().min / f32::from(font.metrics(&[]).units_per_em)
+        }
+        _ => Vector::ZERO,
+    }
+}
+
 /// Picks the bitmap strike to load a glyph from.
 ///
 /// `strikes` holds the index and size (pixels per em) of each strike that has
@@ -157,22 +189,20 @@ fn pick_strike<I>(strikes: I, min_ppem: f32) -> Option<(usize, u16)>
 where
     I: IntoIterator<Item = (usize, u16)>,
 {
-    let mut best_large = None;
-    let mut best_small = None;
+    let mut smallest_large: Option<(usize, u16)> = None;
+    let mut largest_small: Option<(usize, u16)> = None;
 
-    for strike in strikes {
-        let ppem = strike.1;
-
+    for (idx, ppem) in strikes {
         if f32::from(ppem) >= min_ppem {
-            if best_large.is_none_or(|best: (usize, u16)| ppem < best.1) {
-                best_large = Some(strike);
+            if smallest_large.is_none_or(|(_, best)| ppem < best) {
+                smallest_large = Some((idx, ppem));
             }
-        } else if best_small.is_none_or(|best: (usize, u16)| ppem > best.1) {
-            best_small = Some(strike);
+        } else if largest_small.is_none_or(|(_, best)| ppem > best) {
+            largest_small = Some((idx, ppem));
         }
     }
 
-    best_large.or(best_small)
+    smallest_large.or(largest_small)
 }
 
 #[cfg(test)]
