@@ -65,7 +65,7 @@ impl Display for Order {
 /// The convolve matrix filter primitive.
 #[derive(Debug, Hash, Eq, PartialEq, Clone, SmartDefault)]
 pub struct ConvolveMatrix {
-    input: Option<FilterInput>,
+    pub(crate) input: Option<FilterInput>,
     order: Order,
     kernel_matrix: Vec<FiniteF32>,
     divisor: Option<FiniteF32>,
@@ -74,7 +74,7 @@ pub struct ConvolveMatrix {
     target_y: Option<u32>,
     edge_mode: EdgeMode,
     preserve_alpha: bool,
-    region: FilterRegion,
+    pub(crate) region: FilterRegion,
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
 }
