@@ -108,7 +108,8 @@ pub trait FilterRegionConfig: HasFilterRegion {
     where
         T: IntoOptionalLength<LengthPercentage>,
     {
-        self.region_mut().x = x.into_optional_length().unwrap_or(Length::percent(-10.0));
+        let default = FilterRegion::default().x;
+        self.region_mut().x = x.into_optional_length().unwrap_or(default);
         self
     }
 
@@ -117,7 +118,8 @@ pub trait FilterRegionConfig: HasFilterRegion {
     where
         T: IntoOptionalLength<LengthPercentage>,
     {
-        self.region_mut().y = y.into_optional_length().unwrap_or(Length::percent(-10.0));
+        let default = FilterRegion::default().y;
+        self.region_mut().y = y.into_optional_length().unwrap_or(default);
         self
     }
 
@@ -126,9 +128,8 @@ pub trait FilterRegionConfig: HasFilterRegion {
     where
         T: IntoOptionalLength<LengthPercentage>,
     {
-        self.region_mut().width = width
-            .into_optional_length()
-            .unwrap_or(Length::percent(120.0));
+        let default = FilterRegion::default().width;
+        self.region_mut().width = width.into_optional_length().unwrap_or(default);
         self
     }
 
@@ -137,33 +138,25 @@ pub trait FilterRegionConfig: HasFilterRegion {
     where
         T: IntoOptionalLength<LengthPercentage>,
     {
-        self.region_mut().height = height
-            .into_optional_length()
-            .unwrap_or(Length::percent(120.0));
+        let default = FilterRegion::default().height;
+        self.region_mut().height = height.into_optional_length().unwrap_or(default);
         self
     }
 }
 
 impl Display for FilterRegion {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        if self.is_default() {
-            return Ok(());
-        }
+        let default = Self::default();
 
-        if self.x != Length::percent(-10.0) {
-            write!(f, r#" x="{}""#, self.x)?;
-        }
-
-        if self.y != Length::percent(-10.0) {
-            write!(f, r#" y="{}""#, self.y)?;
-        }
-
-        if self.width != Length::percent(120.0) {
-            write!(f, r#" width="{}""#, self.width)?;
-        }
-
-        if self.height != Length::percent(120.0) {
-            write!(f, r#" height="{}""#, self.height)?;
+        for (name, value, default) in [
+            ("x", self.x, default.x),
+            ("y", self.y, default.y),
+            ("width", self.width, default.width),
+            ("height", self.height, default.height),
+        ] {
+            if value != default {
+                write!(f, r#" {name}="{value}""#)?;
+            }
         }
 
         Ok(())
