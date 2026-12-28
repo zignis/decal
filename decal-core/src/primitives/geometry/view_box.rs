@@ -52,6 +52,40 @@ impl Display for ViewBox {
     }
 }
 
+#[cfg(feature = "serde")]
+mod json {
+    use super::ViewBox;
+    use crate::json::{
+        Number,
+        Values,
+    };
+    use strict_num::FiniteF32;
+
+    impl From<Values<Number<FiniteF32>, 4>> for ViewBox {
+        fn from(Values([min_x, min_y, width, height]): Values<Number<FiniteF32>, 4>) -> Self {
+            Self {
+                min_x: min_x.0,
+                min_y: min_y.0,
+                width: width.0,
+                height: height.0,
+            }
+        }
+    }
+
+    impl From<ViewBox> for Values<Number<FiniteF32>, 4> {
+        fn from(view_box: ViewBox) -> Self {
+            let ViewBox {
+                min_x,
+                min_y,
+                width,
+                height,
+            } = view_box;
+
+            Self([min_x, min_y, width, height].map(Number))
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
