@@ -21,6 +21,8 @@ use crate::{
         angle_to_line,
     },
 };
+#[cfg(feature = "serde")]
+use json::Angle;
 use smart_default::SmartDefault;
 use std::fmt::{
     Display,
@@ -266,6 +268,75 @@ impl Display for LinearGradient {
 
         self.settings.finish(gradient)
     }
+}
+
+#[cfg(feature = "serde")]
+mod json {
+    use super::LinearGradient;
+    use crate::{
+        json::{
+            FromJson,
+            from_name,
+            impl_deserialize,
+            schema::impl_schema,
+        },
+        primitives::LengthPercentage,
+    };
+    use serde::Deserialize;
+
+    /// The side or the corner at the end of a linear gradient.
+    #[derive(Deserialize)]
+    #[serde(rename_all = "snake_case")]
+    #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema), schemars(inline))]
+    enum Side {
+        Top,
+        Right,
+        Bottom,
+        Left,
+        TopLeft,
+        TopRight,
+        BottomLeft,
+        BottomRight,
+    }
+
+    /// The direction of a linear gradient.
+    pub(super) struct Angle(LinearGradient);
+
+    impl Angle {
+        /// Returns the coordinates of the start and the end of the gradient.
+        pub(super) fn line(self) -> [LengthPercentage; 4] {
+            let Self(gradient) = self;
+            [gradient.x1, gradient.y1, gradient.x2, gradient.y2]
+        }
+    }
+
+    impl_deserialize!([] Angle);
+
+    impl FromJson for Angle {
+        const EXPECTED: &'static str =
+            r#"an angle in degrees or a side like "top" / "bottom_right""#;
+
+        fn from_number(angle: f32) -> Option<Self> {
+            Some(Self(LinearGradient::angle(angle)))
+        }
+
+        fn from_text(text: &str) -> Option<Self> {
+            Some(Self(match from_name(text)? {
+                Side::Top => LinearGradient::top(),
+                Side::Right => LinearGradient::right(),
+                Side::Bottom => LinearGradient::bottom(),
+                Side::Left => LinearGradient::left(),
+                Side::TopLeft => LinearGradient::top_left(),
+                Side::TopRight => LinearGradient::top_right(),
+                Side::BottomLeft => LinearGradient::bottom_left(),
+                Side::BottomRight => LinearGradient::bottom_right(),
+            }))
+        }
+    }
+
+    impl_schema!("Angle" [] Angle, |generator| json_schema!({
+        "anyOf": [{ "type": "number" }, generator.subschema_for::<Side>()],
+    }));
 }
 
 #[cfg(test)]
