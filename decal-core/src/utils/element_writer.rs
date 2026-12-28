@@ -76,7 +76,10 @@ where
         out: &'a mut T,
         element_name: &'a str,
     ) -> Result<ElementWriter<'a, T, Initialized>, std::fmt::Error> {
-        write!(out, "<{element_name}").map(|()| ElementWriter {
+        out.write_char('<')?;
+        out.write_str(element_name)?;
+
+        Ok(ElementWriter {
             out,
             element_name,
             state: PhantomData,
@@ -98,10 +101,11 @@ where
         V: IntoAttrValue<T>,
         I: IntoIterator<Item = (&'b str, V)>,
     {
-        attrs
-            .into_iter()
-            .try_for_each(|(key, value)| value.write(key, self.out))
-            .map(|()| self)
+        for (key, value) in attrs {
+            value.write(key, self.out)?;
+        }
+
+        Ok(self)
     }
 
     /// Conditionally writes an attribute based on a boolean flag.
@@ -126,14 +130,15 @@ where
     where
         F: FnOnce(&mut T) -> std::fmt::Result,
     {
-        write!(self.out, r#" {key}=""#)?;
-        write_fn(self.out)?;
-        self.out.write_char('"').map(|()| self)
+        write_attr(self.out, key, write_fn)?;
+        Ok(self)
     }
 
     /// Opens the element, transitioning it to the [`Opened`] state.
     pub(crate) fn open(self) -> Result<ElementWriter<'a, T, Opened>, std::fmt::Error> {
-        self.out.write_char('>').map(|()| ElementWriter {
+        self.out.write_char('>')?;
+
+        Ok(ElementWriter {
             out: self.out,
             element_name: self.element_name,
             state: PhantomData,
@@ -159,7 +164,9 @@ where
 
     /// Writes a closing tag for the given element name.
     pub(crate) fn close_tag(out: &'a mut T, element_name: &str) -> std::fmt::Result {
-        write!(out, "</{element_name}>")
+        out.write_str("</")?;
+        out.write_str(element_name)?;
+        out.write_char('>')
     }
 }
 
@@ -168,7 +175,7 @@ where
     T: Write,
 {
     /// Writes content inside an opened element.
-    pub(crate) fn content<F>(self, write_fn: F) -> Result<Self, std::fmt::Error>
+    fn content<F>(self, write_fn: F) -> Result<Self, std::fmt::Error>
     where
         F: FnOnce(&mut T) -> std::fmt::Result,
     {
@@ -177,8 +184,21 @@ where
 
     /// Closes the element with a matching end tag.
     pub(crate) fn close(self) -> std::fmt::Result {
-        write!(self.out, "</{}>", self.element_name)
+        ElementWriter::<T, Initialized>::close_tag(self.out, self.element_name)
     }
+}
+
+/// Writes an attribute whose value is written by a closure.
+fn write_attr<W, F>(out: &mut W, key: &str, write_fn: F) -> std::fmt::Result
+where
+    W: Write,
+    F: FnOnce(&mut W) -> std::fmt::Result,
+{
+    out.write_char(' ')?;
+    out.write_str(key)?;
+    out.write_str(r#"=""#)?;
+    write_fn(out)?;
+    out.write_char('"')
 }
 
 /// Trait for types that can be written as XML attribute values.
@@ -196,7 +216,7 @@ where
     D: Display,
 {
     fn write(&self, key: &str, out: &mut W) -> std::fmt::Result {
-        write!(out, r#" {key}="{}""#, self.0)
+        write_attr(out, key, |out| write!(out, "{}", self.0))
     }
 }
 
@@ -205,7 +225,7 @@ where
     W: Write,
 {
     fn write(&self, key: &str, out: &mut W) -> std::fmt::Result {
-        write!(out, r#" {key}="{self}""#)
+        write_attr(out, key, |out| out.write_str(self))
     }
 }
 
@@ -223,9 +243,7 @@ where
     W: Write,
 {
     fn write(&self, key: &str, out: &mut W) -> std::fmt::Result {
-        write!(out, r#" {key}=""#)?;
-        out.write_float(*self)?;
-        out.write_char('"')
+        write_attr(out, key, |out| out.write_float(*self))
     }
 }
 
@@ -238,32 +256,20 @@ where
     }
 }
 
-impl<W> IntoAttrValue<W> for FiniteF32
-where
-    W: Write,
-{
-    fn write(&self, key: &str, out: &mut W) -> std::fmt::Result {
-        IntoAttrValue::write(&self.get(), key, out)
-    }
+macro_rules! impl_into_attr_value {
+    ($($float:ty),+) => {
+        $(impl<W> IntoAttrValue<W> for $float
+        where
+            W: Write,
+        {
+            fn write(&self, key: &str, out: &mut W) -> std::fmt::Result {
+                IntoAttrValue::write(&self.get(), key, out)
+            }
+        })+
+    };
 }
 
-impl<W> IntoAttrValue<W> for NormalizedF32
-where
-    W: Write,
-{
-    fn write(&self, key: &str, out: &mut W) -> std::fmt::Result {
-        IntoAttrValue::write(&self.get(), key, out)
-    }
-}
-
-impl<W> IntoAttrValue<W> for PositiveF32
-where
-    W: Write,
-{
-    fn write(&self, key: &str, out: &mut W) -> std::fmt::Result {
-        IntoAttrValue::write(&self.get(), key, out)
-    }
-}
+impl_into_attr_value!(FiniteF32, NormalizedF32, PositiveF32);
 
 impl<W> IntoAttrValue<W> for PositiveF32Pair
 where
