@@ -60,6 +60,33 @@ impl Display for PositiveF32Pair {
     }
 }
 
+#[cfg(feature = "serde")]
+mod json {
+    use super::PositiveF32Pair;
+    use crate::json::{
+        Number,
+        Shorthand,
+        schema::impl_schema,
+    };
+    use strict_num::PositiveF32;
+
+    impl From<Shorthand<Number<PositiveF32>, 2>> for PositiveF32Pair {
+        fn from(Shorthand([Number(x), Number(y)]): Shorthand<Number<PositiveF32>, 2>) -> Self {
+            Self(x, y)
+        }
+    }
+
+    impl From<PositiveF32Pair> for Shorthand<Number<PositiveF32>, 2> {
+        fn from(PositiveF32Pair(x, y): PositiveF32Pair) -> Self {
+            Self([Number(x), Number(y)])
+        }
+    }
+
+    impl_schema!(inline [] PositiveF32Pair, |generator| {
+        generator.subschema_for::<Shorthand<Number<PositiveF32>, 2>>()
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
