@@ -60,7 +60,7 @@ impl PaintLayer {
     }
 
     /// Returns `true` if this layer has no visible paint.
-    pub(crate) fn is_none(&self) -> bool {
+    fn is_none(&self) -> bool {
         self.paint.is_none()
     }
 
@@ -98,7 +98,7 @@ where
 
 /// The stack of paint layers rendered in order.
 #[derive(Debug, Clone, Eq, PartialEq, Default)]
-pub struct PaintStack(pub(crate) Vec<PaintLayer>);
+pub struct PaintStack(Vec<PaintLayer>);
 
 impl PaintStack {
     /// Creates a paint stack from an iterator of paint layers.
