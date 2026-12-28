@@ -18,6 +18,9 @@ clippy:
         cargo clippy --manifest-path "$dir/Cargo.toml" --all-targets
     done
 
+schema:
+    cargo run --package decal-schema
+
 run-example example="":
     #!/usr/bin/env bash
     set -euo pipefail
