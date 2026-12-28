@@ -9,7 +9,7 @@ use std::fmt::{
 use strict_num::FiniteF32;
 
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone)]
-enum LightSourceInner {
+pub(crate) enum LightSourceInner {
     Distant {
         azimuth: FiniteF32,
         elevation: FiniteF32,
