@@ -49,15 +49,7 @@ impl Default for ColorMatrixType {
 
 impl ColorMatrixType {
     fn matrix(matrix: [[f32; 5]; 4]) -> Self {
-        let mut ff32_matrix: [[FiniteF32; 5]; 4] = [[FiniteF32::default(); 5]; 4];
-
-        for (i, row) in matrix.iter().enumerate() {
-            for (j, element) in row.iter().enumerate() {
-                ff32_matrix[i][j] = ff32!(*element);
-            }
-        }
-
-        Self::Matrix(ff32_matrix)
+        Self::Matrix(matrix.map(|row| row.map(|element| ff32!(element))))
     }
 
     fn identity() -> Self {
