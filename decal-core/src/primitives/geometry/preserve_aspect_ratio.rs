@@ -140,3 +140,75 @@ impl Display for PreserveAspectRatio {
         write!(f, "{} {}", self.0, self.1)
     }
 }
+
+#[cfg(feature = "serde")]
+mod json {
+    use super::{
+        MeetOrSlice,
+        PreserveAspectRatio,
+    };
+    use crate::json::{
+        FromJson,
+        Pair,
+        from_name,
+        impl_deserialize,
+        schema::impl_schema,
+    };
+    use serde::{
+        Deserialize,
+        Serialize,
+        Serializer,
+        de::{
+            SeqAccess,
+            value::SeqAccessDeserializer,
+        },
+    };
+
+    impl_deserialize!([] PreserveAspectRatio);
+
+    impl FromJson for PreserveAspectRatio {
+        const EXPECTED: &'static str =
+            r#"an alignment like "x_min_y_min", "meet" or "slice", or a list with both"#;
+
+        fn from_text(text: &str) -> Option<Self> {
+            let Self(align, scale) = Self::default();
+            match from_name(text) {
+                Some(align) => Some(Self(align, scale)),
+                None => from_name(text).map(|scale| Self(align, scale)),
+            }
+        }
+
+        fn from_list<'de, A>(list: A) -> Result<Self, A::Error>
+        where
+            A: SeqAccess<'de>,
+        {
+            let Pair(align, scale) = Pair::deserialize(SeqAccessDeserializer::new(list))?;
+            Ok(Self(align, scale))
+        }
+    }
+
+    impl Serialize for PreserveAspectRatio {
+        fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+        where
+            S: Serializer,
+        {
+            let &Self(align, scale) = self;
+            match scale {
+                MeetOrSlice::Meet => align.serialize(serializer),
+                MeetOrSlice::Slice => Pair(align, scale).serialize(serializer),
+            }
+        }
+    }
+
+    impl_schema!("PreserveAspectRatio" [] PreserveAspectRatio, |generator| {
+        use super::Align;
+
+        json_schema!({
+            "anyOf": [
+                generator.subschema_for::<Align>(),
+                generator.subschema_for::<MeetOrSlice>(),
+                generator.subschema_for::<Pair<Align, MeetOrSlice>>(),
+            ],
+        })
+    });
+}
