@@ -194,6 +194,19 @@ pub struct ComponentTransfer {
     color_interpolation: ColorInterpolation,
 }
 
+properties!(ComponentTransfer {
+    /// The function of the red channel.
+    "func_r" => [func_r],
+    /// The function of the green channel.
+    "func_g" => [func_g],
+    /// The function of the blue channel.
+    "func_b" => [func_b],
+    /// The function of the alpha channel.
+    "func_a" => [func_a],
+    /// The color space of the calculations.
+    "color_interpolation" => [color_interpolation],
+});
+
 impl ComponentTransfer {
     /// Creates a new [`ComponentTransfer`] primitive.
     pub(crate) fn new() -> Self {
