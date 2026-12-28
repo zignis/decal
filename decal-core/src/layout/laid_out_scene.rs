@@ -1,5 +1,3 @@
-#[cfg(fetch_sync)]
-use crate::layout::fetch::fetch_image_sync;
 use crate::{
     error::{
         RasterizeError,
@@ -7,24 +5,23 @@ use crate::{
     },
     layout::{
         Backdrops,
-        CachedImage,
         FontRegistry,
         ImageCache,
-        ImageOptions,
         LaidOutNode,
-        Node,
-        NodeKind,
+        LayoutTree,
         ROOT_ID,
         RasterizeOptions,
         RenderContext,
         Scene,
         SvgDimensions,
-        TextLayout,
         VectorizeOptions,
         render_backdrop,
     },
     prelude::ViewBox,
-    primitives::Size,
+    primitives::{
+        Size,
+        has_area,
+    },
     svg::Resources,
     utils::ElementWriter,
 };
@@ -34,25 +31,13 @@ use std::{
     fmt::Write,
     sync::Arc,
 };
-#[cfg(feature = "grid")]
-use taffy::compute_grid_layout;
 use taffy::{
-    CacheTree,
-    LayoutPartialTree,
-    RoundTree,
-    TraversePartialTree,
-    TraverseTree,
-    compute_block_layout,
-    compute_cached_layout,
-    compute_flexbox_layout,
-    compute_leaf_layout,
     compute_root_layout,
     prelude::TaffyMaxContent,
     round_layout,
 };
 use tiny_skia::Pixmap;
 use usvg::{
-    ImageKind,
     Resolvers,
     Tree,
 };
@@ -221,14 +206,7 @@ impl<'a> LaidOutScene<'a> {
 
         resolvers.image_href.resolve_string = Box::new(
             move |href: &str, usvg_opts: &usvg::Options, resolvers: &Resolvers| {
-                fetch_image_cached(
-                    image_cache,
-                    failed,
-                    href,
-                    &options.image,
-                    usvg_opts,
-                    resolvers,
-                )
+                image_cache.resolve(failed, href, &options.image, usvg_opts, resolvers)
             },
         );
 
@@ -293,7 +271,7 @@ impl<'a> LaidOutScene<'a> {
     {
         let node = &self.nodes[id];
 
-        if !node.node.is_painted() {
+        if !node.node.is_painted() || node.is_collapsed() {
             return Ok(());
         }
 
@@ -311,389 +289,5 @@ impl<'a> LaidOutScene<'a> {
         }
 
         Ok(())
-    }
-}
-
-/// Resolves and caches external images referenced by `href`.
-///
-/// `failed` holds the `href`s of images that failed to load while preloading.
-/// `resolvers` load images nested in SVG images.
-///
-/// Returns `None` if the image cannot be loaded.
-///
-/// [`Options`]: usvg::Options
-fn fetch_image_cached(
-    image_cache: &ImageCache,
-    failed: &HashSet<String>,
-    href: &str,
-    opts: &ImageOptions,
-    usvg_opts: &usvg::Options,
-    resolvers: &Resolvers,
-) -> Option<ImageKind> {
-    if let Some(image) = image_cache.lock().get(href) {
-        return image.clone().into_image_kind(usvg_opts, resolvers);
-    }
-
-    // skip images that already failed in this render
-    if failed.contains(href) {
-        return None;
-    }
-
-    let image = if let Some(resolve) = &opts.href_string_resolver {
-        resolve(href, usvg_opts).map(|img| CachedImage::Resolved(Box::new(img)))
-    } else {
-        // blocking fetch
-        #[cfg(fetch_sync)]
-        {
-            fetch_image_sync(href, opts.fetch_timeout)
-        }
-
-        // this will only be called when the `fetch` feature is disabled and the user
-        // hasn't provided a href resolver; image will already be resolved and preloaded
-        // into the cache when using the `fetch-async` feature or targeting WASM
-        #[cfg(not(fetch_sync))]
-        {
-            log::warn!(
-                "failed to get image `{href}`: `fetch` feature is disabled and image resolver is not provided",
-            );
-
-            None
-        }
-    };
-
-    if let Some(kind) = image.clone() {
-        image_cache.lock().push(href.to_string(), kind);
-    }
-
-    image.and_then(|img| img.into_image_kind(usvg_opts, resolvers))
-}
-
-/// Outlines the bounding boxes (red) and the stroke bounding boxes (blue) of
-/// every node in the tree.
-fn draw_debug_bboxes(tree: &Tree, pixmap: &mut Pixmap, tf: tiny_skia::Transform) {
-    let mut bboxes = Vec::new();
-    let mut stroke_bboxes = Vec::new();
-    collect_bboxes(tree.root(), &mut bboxes, &mut stroke_bboxes);
-
-    let stroke = tiny_skia::Stroke::default();
-    let mut paint = tiny_skia::Paint::default();
-    let red = tiny_skia::Color::from_rgba8(224, 16, 0, 195);
-    let blue = tiny_skia::Color::from_rgba8(0, 45, 255, 127);
-
-    for (rects, color) in [(bboxes, red), (stroke_bboxes, blue)] {
-        paint.set_color(color);
-
-        for rect in rects {
-            let path = tiny_skia::PathBuilder::from_rect(rect);
-            pixmap.stroke_path(&path, &paint, &stroke, tf, None);
-        }
-    }
-}
-
-/// Collects bounding boxes and stroke bounding boxes for debugging output.
-fn collect_bboxes(
-    parent: &usvg::Group,
-    bboxes: &mut Vec<usvg::Rect>,
-    stroke_bboxes: &mut Vec<usvg::Rect>,
-) {
-    for node in parent.children() {
-        if let usvg::Node::Group(group) = node {
-            collect_bboxes(group, bboxes, stroke_bboxes);
-        }
-
-        let bbox = node.abs_bounding_box();
-        let stroke_bbox = node.abs_stroke_bounding_box();
-
-        if let Some(bbox) = bbox {
-            bboxes.push(bbox);
-        }
-
-        if let Some(stroke_bbox) = stroke_bbox
-            && bbox != Some(stroke_bbox)
-        {
-            stroke_bboxes.push(stroke_bbox);
-        }
-    }
-}
-
-/// The layout state of a node.
-#[derive(Debug)]
-struct LayoutState {
-    style: taffy::Style,
-    cache: taffy::Cache,
-    unrounded: taffy::Layout,
-    rounded: taffy::Layout,
-    text: Option<TextLayout>,
-}
-
-/// The nodes of a scene as a tree that taffy can lay out.
-#[derive(Debug)]
-struct LayoutTree<'a, 'f> {
-    nodes: &'a [Node],
-    states: Vec<LayoutState>,
-    fonts: &'f mut FontRegistry,
-}
-
-impl<'a, 'f> LayoutTree<'a, 'f> {
-    fn new(nodes: &'a [Node], fonts: &'f mut FontRegistry) -> Self {
-        let states = nodes
-            .iter()
-            .map(|node| LayoutState {
-                style: node.style.to_taffy(),
-                cache: taffy::Cache::new(),
-                unrounded: taffy::Layout::with_order(0),
-                rounded: taffy::Layout::with_order(0),
-                text: None,
-            })
-            .collect();
-
-        Self {
-            nodes,
-            states,
-            fonts,
-        }
-    }
-
-    /// Returns the laid out nodes with their text wrapped at their final width.
-    fn into_nodes(self) -> Vec<LaidOutNode<'a>> {
-        let fonts = self.fonts;
-
-        self.nodes
-            .iter()
-            .zip(self.states)
-            .map(|(node, state)| {
-                let mut text = state.text;
-
-                if let Some(text) = &mut text {
-                    text.fit(state.unrounded.content_box_width(), fonts);
-                }
-
-                LaidOutNode::new(node, state.rounded, text)
-            })
-            .collect()
-    }
-
-    fn state(&self, node_id: taffy::NodeId) -> &LayoutState {
-        &self.states[usize::from(node_id)]
-    }
-
-    fn state_mut(&mut self, node_id: taffy::NodeId) -> &mut LayoutState {
-        &mut self.states[usize::from(node_id)]
-    }
-
-    fn style(&self, node_id: taffy::NodeId) -> &taffy::Style {
-        &self.state(node_id).style
-    }
-}
-
-/// Iterates over the children of a node.
-#[derive(Debug)]
-struct ChildIter<'a>(std::slice::Iter<'a, usize>);
-
-impl Iterator for ChildIter<'_> {
-    type Item = taffy::NodeId;
-
-    fn next(&mut self) -> Option<Self::Item> {
-        self.0.next().copied().map(taffy::NodeId::from)
-    }
-}
-
-impl TraversePartialTree for LayoutTree<'_, '_> {
-    type ChildIter<'b>
-        = ChildIter<'b>
-    where
-        Self: 'b;
-
-    fn child_ids(&self, node_id: taffy::NodeId) -> Self::ChildIter<'_> {
-        ChildIter(self.nodes[usize::from(node_id)].children.iter())
-    }
-
-    fn child_count(&self, node_id: taffy::NodeId) -> usize {
-        self.nodes[usize::from(node_id)].children.len()
-    }
-
-    fn get_child_id(&self, node_id: taffy::NodeId, index: usize) -> taffy::NodeId {
-        taffy::NodeId::from(self.nodes[usize::from(node_id)].children[index])
-    }
-}
-
-impl TraverseTree for LayoutTree<'_, '_> {}
-
-impl LayoutPartialTree for LayoutTree<'_, '_> {
-    type CoreContainerStyle<'b>
-        = &'b taffy::Style
-    where
-        Self: 'b;
-
-    type CustomIdent = String;
-
-    fn get_core_container_style(&self, node_id: taffy::NodeId) -> Self::CoreContainerStyle<'_> {
-        self.style(node_id)
-    }
-
-    fn resolve_calc_value(&self, _val: *const (), _basis: f32) -> f32 {
-        0.0
-    }
-
-    fn set_unrounded_layout(&mut self, node_id: taffy::NodeId, layout: &taffy::Layout) {
-        self.state_mut(node_id).unrounded = *layout;
-    }
-
-    fn compute_child_layout(
-        &mut self,
-        node_id: taffy::NodeId,
-        inputs: taffy::tree::LayoutInput,
-    ) -> taffy::tree::LayoutOutput {
-        compute_cached_layout(self, node_id, inputs, |tree, node_id, inputs| {
-            let nodes = tree.nodes;
-            let node = &nodes[usize::from(node_id)];
-            let state = &mut tree.states[usize::from(node_id)];
-
-            match &node.kind {
-                NodeKind::Block => compute_block_layout(tree, node_id, inputs),
-                NodeKind::Flex | NodeKind::Column | NodeKind::Row => {
-                    compute_flexbox_layout(tree, node_id, inputs)
-                }
-                #[cfg(feature = "grid")]
-                NodeKind::Grid => compute_grid_layout(tree, node_id, inputs),
-                NodeKind::Text(meta) => {
-                    let fonts = &mut *tree.fonts;
-                    let text = &mut state.text;
-
-                    compute_leaf_layout(
-                        inputs,
-                        &state.style,
-                        |_val, _basis| 0.0,
-                        |known_dimensions, available_space| {
-                            // shaping requires a font
-                            if text.is_none() && fonts.check_fonts_loaded() {
-                                *text = Some(TextLayout::new(meta, &node.typography, fonts));
-                            }
-
-                            match text {
-                                Some(text) => {
-                                    text.measure(known_dimensions, available_space, fonts)
-                                }
-                                None => taffy::Size::ZERO,
-                            }
-                        },
-                    )
-                }
-                NodeKind::Image(meta) => compute_leaf_layout(
-                    inputs,
-                    &state.style,
-                    |_val, _basis| 0.0,
-                    |known_dimensions, _available_space| meta.measure(known_dimensions),
-                ),
-            }
-        })
-    }
-}
-
-impl CacheTree for LayoutTree<'_, '_> {
-    fn cache_get(
-        &self,
-        node_id: taffy::NodeId,
-        known_dimensions: taffy::Size<Option<f32>>,
-        available_space: taffy::Size<taffy::AvailableSpace>,
-        run_mode: taffy::RunMode,
-    ) -> Option<taffy::LayoutOutput> {
-        self.state(node_id)
-            .cache
-            .get(known_dimensions, available_space, run_mode)
-    }
-
-    fn cache_store(
-        &mut self,
-        node_id: taffy::NodeId,
-        known_dimensions: taffy::Size<Option<f32>>,
-        available_space: taffy::Size<taffy::AvailableSpace>,
-        run_mode: taffy::RunMode,
-        layout_output: taffy::LayoutOutput,
-    ) {
-        self.state_mut(node_id).cache.store(
-            known_dimensions,
-            available_space,
-            run_mode,
-            layout_output,
-        );
-    }
-
-    fn cache_clear(&mut self, node_id: taffy::NodeId) {
-        self.state_mut(node_id).cache.clear();
-    }
-}
-
-impl taffy::LayoutBlockContainer for LayoutTree<'_, '_> {
-    type BlockContainerStyle<'b>
-        = &'b taffy::Style
-    where
-        Self: 'b;
-
-    type BlockItemStyle<'b>
-        = &'b taffy::Style
-    where
-        Self: 'b;
-
-    fn get_block_container_style(&self, node_id: taffy::NodeId) -> Self::BlockContainerStyle<'_> {
-        self.style(node_id)
-    }
-
-    fn get_block_child_style(&self, child_node_id: taffy::NodeId) -> Self::BlockItemStyle<'_> {
-        self.style(child_node_id)
-    }
-}
-
-impl taffy::LayoutFlexboxContainer for LayoutTree<'_, '_> {
-    type FlexboxContainerStyle<'b>
-        = &'b taffy::Style
-    where
-        Self: 'b;
-
-    type FlexboxItemStyle<'b>
-        = &'b taffy::Style
-    where
-        Self: 'b;
-
-    fn get_flexbox_container_style(
-        &self,
-        node_id: taffy::NodeId,
-    ) -> Self::FlexboxContainerStyle<'_> {
-        self.style(node_id)
-    }
-
-    fn get_flexbox_child_style(&self, child_node_id: taffy::NodeId) -> Self::FlexboxItemStyle<'_> {
-        self.style(child_node_id)
-    }
-}
-
-#[cfg(feature = "grid")]
-impl taffy::LayoutGridContainer for LayoutTree<'_, '_> {
-    type GridContainerStyle<'b>
-        = &'b taffy::Style
-    where
-        Self: 'b;
-
-    type GridItemStyle<'b>
-        = &'b taffy::Style
-    where
-        Self: 'b;
-
-    fn get_grid_container_style(&self, node_id: taffy::NodeId) -> Self::GridContainerStyle<'_> {
-        self.style(node_id)
-    }
-
-    fn get_grid_child_style(&self, child_node_id: taffy::NodeId) -> Self::GridItemStyle<'_> {
-        self.style(child_node_id)
-    }
-}
-
-impl RoundTree for LayoutTree<'_, '_> {
-    fn get_unrounded_layout(&self, node_id: taffy::NodeId) -> taffy::Layout {
-        self.state(node_id).unrounded
-    }
-
-    fn set_final_layout(&mut self, node_id: taffy::NodeId, layout: &taffy::Layout) {
-        self.state_mut(node_id).rounded = *layout;
     }
 }
