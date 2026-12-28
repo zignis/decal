@@ -16,7 +16,6 @@ use crate::{
         IsDefault,
     },
 };
-use enum_display::EnumDisplay;
 use smart_default::SmartDefault;
 use std::fmt::{
     Display,
@@ -24,14 +23,19 @@ use std::fmt::{
 };
 
 /// The morphology operator for [`Morphology`] filter primitive.
-#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, EnumDisplay)]
+#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, strum::Display)]
+#[strum(serialize_all = "lowercase")]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(rename_all = "snake_case")
+)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub enum MorphologyOperator {
     /// Thins the input image.
-    #[display("erode")]
     #[default]
     Erode,
     /// Fattens the input image.
-    #[display("dilate")]
     Dilate,
 }
 
