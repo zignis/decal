@@ -4,7 +4,10 @@ use crate::{
         HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
-    macros::ff32,
+    macros::{
+        ff32,
+        properties,
+    },
     primitives::{
         ColorInterpolation,
         FilterInput,
@@ -110,6 +113,13 @@ pub struct Composite {
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
 }
+
+properties!(Composite {
+    /// How `input` is combined with `input2`.
+    "operator" => [operator] as Operator,
+    /// The color space of the calculations.
+    "color_interpolation" => [color_interpolation],
+});
 
 impl Composite {
     /// Creates a new [`Composite`] primitive.

@@ -4,6 +4,7 @@ use crate::{
         HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
+    macros::properties,
     primitives::{
         BlendMode,
         ColorInterpolation,
@@ -31,6 +32,13 @@ pub struct Blend {
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
 }
+
+properties!(Blend {
+    /// How `input` is blended with `input2`.
+    "mode" => [mode],
+    /// The color space of the calculations.
+    "color_interpolation" => [color_interpolation],
+});
 
 impl Blend {
     /// Creates a new [`Blend`] primitive.

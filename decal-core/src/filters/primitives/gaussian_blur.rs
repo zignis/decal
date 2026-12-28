@@ -4,6 +4,7 @@ use crate::{
         HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
+    macros::properties,
     primitives::{
         ColorInterpolation,
         EdgeMode,
@@ -32,6 +33,15 @@ pub struct GaussianBlur {
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
 }
+
+properties!(GaussianBlur {
+    /// The horizontal and vertical blur.
+    "std_deviation" => [std_deviation],
+    /// How the input continues outside its edges.
+    "edge_mode" => [edge_mode],
+    /// The color space of the calculations.
+    "color_interpolation" => [color_interpolation],
+});
 
 impl GaussianBlur {
     /// Creates a new [`GaussianBlur`] primitive.

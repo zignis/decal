@@ -4,7 +4,10 @@ use crate::{
         HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
-    macros::ff32,
+    macros::{
+        ff32,
+        properties,
+    },
     primitives::{
         ColorInterpolation,
         FilterInput,
@@ -56,6 +59,17 @@ pub struct DisplacementMap {
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
 }
+
+properties!(DisplacementMap {
+    /// How far the pixels are moved.
+    "scale" => [scale] as Number,
+    /// The channel of the map that moves pixels horizontally.
+    "x_channel" => [x_channel_selector],
+    /// The channel of the map that moves pixels vertically.
+    "y_channel" => [y_channel_selector],
+    /// The color space of the calculations.
+    "color_interpolation" => [color_interpolation],
+});
 
 impl DisplacementMap {
     /// Creates a new [`DisplacementMap`] primitive.

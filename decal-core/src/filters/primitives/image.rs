@@ -4,6 +4,7 @@ use crate::{
         HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
+    macros::properties,
     primitives::{
         CrossOrigin,
         PreserveAspectRatio,
@@ -28,6 +29,15 @@ pub struct Image {
     preserve_aspect_ratio: PreserveAspectRatio,
     region: FilterRegion,
 }
+
+properties!(Image requires ["href"] {
+    /// The URL of the image.
+    "href" => [href],
+    /// Whether credentials are sent when the image is fetched.
+    "cross_origin" => [cross_origin],
+    /// How the image is scaled and aligned in its region.
+    "preserve_aspect_ratio" => [preserve_aspect_ratio],
+});
 
 impl Image {
     /// Creates a new [`Image`] primitive.

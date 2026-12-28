@@ -4,6 +4,7 @@ use crate::{
         HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
+    macros::properties,
     primitives::{
         ColorInterpolation,
         FilterInput,
@@ -25,6 +26,11 @@ pub struct Merge {
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
 }
+
+properties!(Merge {
+    /// The color space of the calculations.
+    "color_interpolation" => [color_interpolation],
+});
 
 impl Merge {
     /// Creates a new [`Merge`] primitive.

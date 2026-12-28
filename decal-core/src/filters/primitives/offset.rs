@@ -4,7 +4,10 @@ use crate::{
         HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
-    macros::ff32,
+    macros::{
+        ff32,
+        properties,
+    },
     primitives::FilterInput,
     svg::ResourceIri,
     utils::ElementWriter,
@@ -23,6 +26,13 @@ pub struct Offset {
     dy: FiniteF32,
     region: FilterRegion,
 }
+
+properties!(Offset {
+    /// The horizontal offset.
+    "dx" => [dx] as Number,
+    /// The vertical offset.
+    "dy" => [dy] as Number,
+});
 
 impl Offset {
     /// Creates a new [`Offset`] primitive.

@@ -7,6 +7,7 @@ use crate::{
     macros::{
         ff32,
         pf32,
+        properties,
     },
     primitives::{
         ColorInterpolation,
@@ -78,6 +79,20 @@ pub struct ColorMatrix {
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
 }
+
+properties!(ColorMatrix {
+    /// The color space of the calculations.
+    "color_interpolation" => [color_interpolation],
+    input {
+        /// The rows for red, green, blue and alpha or the name of a matrix. The
+        /// last number of a row is added to the result.
+        "matrix" => [kind] as MatrixRows,
+        /// Changes the saturation. `1` keeps the colors.
+        "saturate" => [kind] with |Number(amount)| [ColorMatrixType::Saturate(amount)],
+        /// Rotates the hue by an angle in degrees.
+        "hue_rotate" => [kind] with |Number(angle)| [ColorMatrixType::HueRotate(angle)],
+    }
+});
 
 impl ColorMatrix {
     /// Creates a new [`ColorMatrix`] primitive.

@@ -4,6 +4,7 @@ use crate::{
         HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
+    macros::properties,
     primitives::{
         ColorInterpolation,
         PositiveF32Pair,
@@ -48,6 +49,19 @@ pub struct Turbulence {
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
 }
+
+properties!(Turbulence {
+    /// The horizontal and vertical frequency of the noise.
+    "base_freq" => [base_freq],
+    /// The number of octaves of the noise.
+    "num_octaves" => [num_octaves],
+    /// The seed of the noise.
+    "seed" => [seed],
+    /// The type of the noise.
+    "kind" => [kind],
+    /// The color space of the calculations.
+    "color_interpolation" => [color_interpolation],
+});
 
 impl Turbulence {
     /// Creates a new [`Turbulence`] primitive.

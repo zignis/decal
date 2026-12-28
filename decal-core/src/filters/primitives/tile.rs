@@ -4,6 +4,7 @@ use crate::{
         HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
+    macros::properties,
     primitives::FilterInput,
     svg::ResourceIri,
     utils::ElementWriter,
@@ -19,6 +20,8 @@ pub struct Tile {
     input: Option<FilterInput>,
     region: FilterRegion,
 }
+
+properties!(Tile {});
 
 impl Tile {
     /// Creates a new [`Tile`] primitive.

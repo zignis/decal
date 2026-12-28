@@ -4,7 +4,10 @@ use crate::{
         HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
-    macros::nf32,
+    macros::{
+        nf32,
+        properties,
+    },
     primitives::Color,
     svg::ResourceIri,
     utils::ElementWriter,
@@ -25,6 +28,13 @@ pub struct Flood {
     opacity: NormalizedF32,
     region: FilterRegion,
 }
+
+properties!(Flood {
+    /// The color.
+    "color" => [color],
+    /// The opacity of the color.
+    "opacity" => [opacity] as Number,
+});
 
 impl Flood {
     /// Creates a new [`Flood`] primitive.

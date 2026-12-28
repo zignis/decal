@@ -7,6 +7,7 @@ use crate::{
     macros::{
         ff32,
         nf32,
+        properties,
     },
     primitives::{
         Color,
@@ -43,6 +44,21 @@ pub struct DropShadow {
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
 }
+
+properties!(DropShadow {
+    /// The horizontal offset of the shadow.
+    "dx" => [dx] as Number,
+    /// The vertical offset of the shadow.
+    "dy" => [dy] as Number,
+    /// The horizontal and vertical blur of the shadow.
+    "std_deviation" => [std_deviation],
+    /// The color of the shadow.
+    "flood_color" => [flood_color],
+    /// The opacity of the shadow.
+    "flood_opacity" => [flood_opacity] as Number,
+    /// The color space of the calculations.
+    "color_interpolation" => [color_interpolation],
+});
 
 impl DropShadow {
     /// Creates a new [`DropShadow`] primitive.

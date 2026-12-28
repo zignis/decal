@@ -7,6 +7,7 @@ use crate::{
     macros::{
         ff32,
         pf32,
+        properties,
     },
     primitives::{
         Color,
@@ -40,6 +41,23 @@ pub struct SpecularLighting {
     region: FilterRegion,
     color_interpolation: ColorInterpolation,
 }
+
+properties!(SpecularLighting requires ["light_source"] {
+    /// The light.
+    "light_source" => [light_source],
+    /// The color of the light.
+    "lighting_color" => [lighting_color],
+    /// The height of the surface for an opaque pixel.
+    "surface_scale" => [surface_scale] as Number,
+    /// How much light the surface reflects.
+    "specular_constant" => [specular_constant] as Number,
+    /// How sharp the highlights are.
+    "specular_exponent" => [specular_exponent] as Number,
+    /// The horizontal and vertical distance of the pixels that are compared.
+    "kernel_unit_length" => [kernel_unit_length],
+    /// The color space of the calculations.
+    "color_interpolation" => [color_interpolation],
+});
 
 impl SpecularLighting {
     /// Creates a new [`SpecularLighting`] primitive with the given light
