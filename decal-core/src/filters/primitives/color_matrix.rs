@@ -20,7 +20,10 @@ use crate::{
         write_floats,
     },
 };
-use enum_display::EnumDisplay;
+#[cfg(feature = "serde")]
+use json::MatrixRows;
+#[cfg(feature = "serde")]
+pub(crate) use json::write_matrix;
 use smart_default::SmartDefault;
 use std::fmt::{
     Display,
@@ -31,8 +34,8 @@ use strict_num::{
     PositiveF32,
 };
 
-#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, EnumDisplay)]
-enum ColorMatrixType {
+#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone)]
+pub(crate) enum ColorMatrixType {
     Matrix([[FiniteF32; 5]; 4]),
     Saturate(PositiveF32),
     HueRotate(FiniteF32),
@@ -179,6 +182,102 @@ impl PrimitiveBuilder<'_, ColorMatrix> {
         self.inner.color_interpolation = value;
         self
     }
+}
+
+#[cfg(feature = "serde")]
+mod json {
+    use super::ColorMatrixType;
+    use crate::{
+        json::{
+            FromJson,
+            Number,
+            Values,
+            from_name,
+            impl_deserialize,
+            schema::impl_schema,
+        },
+        utils::IsDefault,
+    };
+    use serde::{
+        Deserialize,
+        de::{
+            SeqAccess,
+            value::SeqAccessDeserializer,
+        },
+        ser::SerializeMap,
+    };
+    use strict_num::FiniteF32;
+
+    /// Writes a color matrix with the key of its method unless it is the
+    /// default.
+    pub(crate) fn write_matrix<M>(kind: &ColorMatrixType, object: &mut M) -> Result<(), M::Error>
+    where
+        M: SerializeMap,
+    {
+        if kind.is_default() {
+            return Ok(());
+        }
+
+        match *kind {
+            ColorMatrixType::Matrix(rows) => {
+                object.serialize_entry("matrix", &rows.map(|row| row.map(Number)))
+            }
+            ColorMatrixType::Saturate(amount) => {
+                object.serialize_entry("saturate", &Number(amount))
+            }
+            ColorMatrixType::HueRotate(angle) => {
+                object.serialize_entry("hue_rotate", &Number(angle))
+            }
+            ColorMatrixType::LuminanceToAlpha => {
+                object.serialize_entry("matrix", "luminance_to_alpha")
+            }
+        }
+    }
+
+    /// The name of a color matrix.
+    #[derive(Deserialize)]
+    #[serde(rename_all = "snake_case")]
+    #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema), schemars(inline))]
+    enum MatrixName {
+        /// Keeps the colors.
+        Identity,
+        /// Turns the luminance into the alpha channel.
+        LuminanceToAlpha,
+    }
+
+    /// The rows for red, green, blue and alpha. The last number of a row is
+    /// added to the result.
+    type Rows = Values<Values<Number<FiniteF32>, 5>, 4>;
+
+    /// The rows of a color matrix or the name of a matrix.
+    pub(super) struct MatrixRows(pub(super) ColorMatrixType);
+
+    impl_deserialize!([] MatrixRows);
+
+    impl FromJson for MatrixRows {
+        const EXPECTED: &'static str =
+            r#"4 rows with 5 numbers, "identity" or "luminance_to_alpha""#;
+
+        fn from_text(text: &str) -> Option<Self> {
+            Some(Self(match from_name(text)? {
+                MatrixName::Identity => ColorMatrixType::default(),
+                MatrixName::LuminanceToAlpha => ColorMatrixType::LuminanceToAlpha,
+            }))
+        }
+
+        fn from_list<'de, A>(list: A) -> Result<Self, A::Error>
+        where
+            A: SeqAccess<'de>,
+        {
+            let Values(rows) = Rows::deserialize(SeqAccessDeserializer::new(list))?;
+            let rows = rows.map(|Values(row)| row.map(|Number(value)| value));
+            Ok(Self(ColorMatrixType::Matrix(rows)))
+        }
+    }
+
+    impl_schema!("ColorMatrix" [] MatrixRows, |generator| json_schema!({
+        "anyOf": [generator.subschema_for::<Rows>(), generator.subschema_for::<MatrixName>()],
+    }));
 }
 
 #[cfg(test)]
