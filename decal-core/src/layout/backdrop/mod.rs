@@ -1,17 +1,16 @@
+mod pattern;
+mod plan;
+
 use crate::{
     error::VectorizeError,
-    filters::FilterRegion,
     layout::{
         Bounds,
         LaidOutNode,
         LaidOutScene,
-        Node,
         ROOT_ID,
         RenderContext,
     },
     primitives::{
-        Pattern,
-        PatternUnits,
         Size,
         write_matrix,
     },
@@ -20,7 +19,6 @@ use crate::{
         Fragment,
         Iri,
         ResourceIri,
-        write_use,
     },
     utils::{
         ElementWriter,
@@ -28,43 +26,13 @@ use crate::{
     },
 };
 use hashbrown::HashMap;
+use pattern::backdrop_pattern;
+use plan::{
+    Level,
+    Plan,
+    plan_node,
+};
 use std::fmt::Write;
-
-/// The minimum distance the backdrop extends past the edges of a node so that
-/// anti-aliased edges sample the backdrop instead of the wrapped pattern.
-const MIN_MARGIN: f32 = 2.0;
-
-/// The columns and rows of the mirrored copies in a ring around a node.
-const RING: [i32; 3] = [-1, 0, 1];
-
-/// The columns and rows of the mirrored copies repeated by a pattern.
-const BLOCK: [i32; 2] = [-1, 0];
-
-/// A node on the path from a backdrop root to a node with the backdrop.
-#[derive(Debug)]
-struct Level {
-    /// The id of the node.
-    id: usize,
-    /// The number of children painted before the next node on the path.
-    preceding: usize,
-    /// The area seen through the node with the backdrop.
-    area: Bounds,
-}
-
-/// Defines how the backdrop of a node is drawn.
-#[derive(Debug)]
-struct Plan {
-    /// The levels from the backdrop root to the parent of the node.
-    levels: Vec<Level>,
-    /// Maps the local space of backdrop root to local space of node.
-    inverse: usvg::Transform,
-    /// The area covered by the backdrop.
-    region: usvg::Rect,
-    /// Whether the edges of the backdrop are mirrored.
-    mirror: bool,
-    /// The pattern filling the backdrop layer once drawn.
-    pattern: Option<Iri>,
-}
 
 /// The backdrops of a scene.
 #[derive(Debug, Default)]
@@ -116,7 +84,7 @@ impl Backdrops {
     ) {
         let node = &nodes[id];
 
-        if !node.node.is_drawn() {
+        if !node.node.is_drawn() || node.is_collapsed() {
             return;
         }
 
@@ -207,7 +175,7 @@ impl Backdrops {
 
         if let Some(clip) = &clip {
             ElementWriter::new(source_ctx.out, "g")?
-                .attr("clip-path", (format_args!("url(#{})", clip.iri()),))?
+                .attr("clip-path", (clip.iri().url(),))?
                 .open()?;
         }
 
@@ -290,7 +258,7 @@ impl Backdrops {
     {
         let node = ctx.scene.node(id);
 
-        if !node.node.is_painted() || !self.bounds[id].intersects(area) {
+        if !node.node.is_painted() || node.is_collapsed() || !self.bounds[id].intersects(area) {
             return Ok(());
         }
 
@@ -332,101 +300,6 @@ where
     pattern
 }
 
-/// Plans the backdrop of a node.
-///
-/// `ancestors` holds the ids of the ancestors of the node starting at the scene
-/// root.
-///
-/// Returns `None` if the node does not draw a backdrop.
-fn plan_node(
-    nodes: &[LaidOutNode],
-    id: usize,
-    ancestors: &[usize],
-    viewport: Size<f32>,
-) -> Option<Plan> {
-    let node = &nodes[id];
-    let filter = &node.node.visual.backdrop_filter;
-    let taffy::Size { width, height } = node.layout.size;
-
-    // scene root / an opaque background covers the backdrop
-    if filter.is_empty()
-        || ancestors.is_empty()
-        || width <= 0.0
-        || height <= 0.0
-        || node.node.visual.background.is_opaque()
-    {
-        return None;
-    }
-
-    let (top, right, bottom, left) = filter.reach(width, height, viewport).tuple();
-    let margin = |reach: f32| reach.max(MIN_MARGIN);
-    let region = usvg::Rect::from_ltrb(
-        -margin(left),
-        -margin(top),
-        width + margin(right),
-        height + margin(bottom),
-    )?;
-
-    // effects reaching outside the node see mirrored edges
-    let mirror = top > 0.0 || right > 0.0 || bottom > 0.0 || left > 0.0;
-    // mirrored copies only show the box of the node
-    let seen = if mirror {
-        Bounds::from_ltrb(0.0, 0.0, width, height)
-    } else {
-        Bounds::Rect(region)
-    };
-
-    // nearest ancestor that isolates its content or the scene root
-    let root = ancestors
-        .iter()
-        .rposition(|&ancestor| nodes[ancestor].node.is_backdrop_root())
-        .unwrap_or(0);
-
-    // walks up from node carrying transform from local space of node to local space
-    // of each ancestor
-    let mut levels = Vec::with_capacity(ancestors.len() - root);
-    let mut transform = usvg::Transform::identity();
-    let mut next = id;
-
-    for &ancestor in ancestors[root..].iter().rev() {
-        transform = nodes[next].local_transform().pre_concat(transform);
-        levels.push(Level {
-            id: ancestor,
-            preceding: nodes[ancestor].node.child_index(next).unwrap_or(0),
-            area: seen.transform(transform),
-        });
-        next = ancestor;
-    }
-
-    levels.reverse();
-    let inverse = transform.invert()?;
-
-    // a 0 scale inverts to infinite values instead of failing
-    if !inverse.is_valid() {
-        return None;
-    }
-
-    Some(Plan {
-        levels,
-        inverse,
-        region,
-        mirror,
-        pattern: None,
-    })
-}
-
-impl Node {
-    /// Returns `true` if the node isolates its content; the backdrops of its
-    /// descendants stop at it.
-    fn is_backdrop_root(&self) -> bool {
-        let visual = &self.visual;
-        visual.opacity != 1.0
-            || !visual.filter.is_default()
-            || !visual.blend_mode.is_default()
-            || !visual.backdrop_filter.is_empty()
-    }
-}
-
 /// Builds a clip path covering the box of a node. The edges are crisp so
 /// that mirrored copies meet without seams.
 fn box_clip(node: &LaidOutNode) -> Result<ClipPath, std::fmt::Error> {
@@ -437,160 +310,6 @@ fn box_clip(node: &LaidOutNode) -> Result<ClipPath, std::fmt::Error> {
             .attr("shape-rendering", "crispEdges")?
             .close()
     })
-}
-
-/// Builds the pattern filling the backdrop layer of a node.
-///
-/// Returns the IRI of the pattern.
-fn backdrop_pattern<T>(
-    ctx: &mut RenderContext<T>,
-    node: &LaidOutNode,
-    plan: &Plan,
-    source: Iri,
-) -> Result<Iri, std::fmt::Error>
-where
-    T: Write,
-{
-    let region = plan.region;
-    let filter = node
-        .node
-        .visual
-        .backdrop_filter
-        .with_user_region(FilterRegion::user_space(
-            region.x(),
-            region.y(),
-            region.width(),
-            region.height(),
-        ));
-    let filter_iri = filter.iri();
-
-    let mut content = String::new();
-
-    // content of a pattern starts at the origin of its tile
-    ElementWriter::new(&mut content, "g")?
-        .write(|out| {
-            write_matrix(
-                out,
-                usvg::Transform::from_translate(-region.x(), -region.y()),
-            )
-        })?
-        .attr("filter", (format_args!("url(#{filter_iri})"),))?
-        .content(|out| write_filter_input(out, ctx, node, plan, source))?
-        .close()?;
-
-    let pattern = tile_pattern(
-        content,
-        region.x(),
-        region.y(),
-        region.width(),
-        region.height(),
-    );
-    let iri = pattern.iri();
-
-    ctx.add_resource(filter.into());
-    ctx.add_resource(pattern.into());
-
-    Ok(iri)
-}
-
-/// Writes the input of a backdrop filter.
-fn write_filter_input<T, W>(
-    out: &mut T,
-    ctx: &mut RenderContext<W>,
-    node: &LaidOutNode,
-    plan: &Plan,
-    source: Iri,
-) -> std::fmt::Result
-where
-    T: Write,
-    W: Write,
-{
-    if !plan.mirror {
-        return write_use(out, source, usvg::Transform::identity());
-    }
-
-    let taffy::Size { width, height } = node.layout.size;
-    let region = plan.region;
-
-    // margins up to the size of the node are covered by a ring of copies
-    if region.left() >= -width
-        && region.top() >= -height
-        && region.right() <= 2.0 * width
-        && region.bottom() <= 2.0 * height
-    {
-        return write_mirrored(out, source, width, height, &RING);
-    }
-
-    // wider margins are covered by a pattern repeating a block of copies
-    let mut content = String::new();
-
-    ElementWriter::new(&mut content, "g")?
-        .write(|out| write_matrix(out, usvg::Transform::from_translate(width, height)))?
-        .content(|out| write_mirrored(out, source, width, height, &BLOCK))?
-        .close()?;
-
-    let block = tile_pattern(content, -width, -height, 2.0 * width, 2.0 * height);
-
-    ElementWriter::new(out, "rect")?
-        .attrs([
-            ("x", region.x()),
-            ("y", region.y()),
-            ("width", region.width()),
-            ("height", region.height()),
-        ])?
-        .attr("fill", (format_args!("url(#{})", block.iri()),))?
-        .close()?;
-
-    ctx.add_resource(block.into());
-
-    Ok(())
-}
-
-/// Writes copies of the source of a backdrop at the given columns and rows.
-fn write_mirrored<T>(
-    out: &mut T,
-    source: Iri,
-    width: f32,
-    height: f32,
-    indices: &[i32],
-) -> std::fmt::Result
-where
-    T: Write,
-{
-    for &row in indices {
-        let (sy, ty) = copy_placement(row, height);
-
-        for &column in indices {
-            let (sx, tx) = copy_placement(column, width);
-            write_use(
-                out,
-                source,
-                usvg::Transform::from_row(sx, 0.0, 0.0, sy, tx, ty),
-            )?;
-        }
-    }
-
-    Ok(())
-}
-
-/// Returns the scale and translation placing the copy with the given index
-/// along an axis. Copy `i` covers `i * size` to `(i + 1) * size`.
-fn copy_placement(index: i32, size: f32) -> (f32, f32) {
-    if index % 2 == 0 {
-        (1.0, index as f32 * size)
-    } else {
-        (-1.0, (index + 1) as f32 * size)
-    }
-}
-
-/// Creates a pattern with a tile at the given position in user space units.
-fn tile_pattern(content: String, x: f32, y: f32, width: f32, height: f32) -> Pattern {
-    Pattern::new(content)
-        .pattern_units(PatternUnits::UserSpaceOnUse)
-        .x(x)
-        .y(y)
-        .width(width)
-        .height(height)
 }
 
 #[cfg(test)]
@@ -704,7 +423,6 @@ mod tests {
         scene.append_child(group, panel().finish());
         let node =
             usize::from(scene.append_child(group, panel().backdrop_fx(Filter::blur(2.0)).finish()));
-
         let backdrops = plan(&scene).unwrap();
 
         assert_eq!(
@@ -746,14 +464,24 @@ mod tests {
             panel().backdrop_fx(Filter::new(|_| {})).finish(),
         ];
 
-        for (index, node) in cases.into_iter().enumerate() {
+        for (idx, node) in cases.into_iter().enumerate() {
             let mut scene = Scene::new(Row::new().finish());
             scene.append_child(scene.root_id(), node);
-            assert!(plan(&scene).is_none(), "case {index}");
+            assert!(plan(&scene).is_none(), "case {idx}");
         }
 
         // nothing is painted behind the scene root
         let scene = Scene::new(panel().backdrop_fx(filter()).finish());
+        assert!(plan(&scene).is_none());
+
+        // nothing painted inside a group seen edge-on
+        let mut scene = Scene::new(Row::new().finish());
+        let group = Row::new()
+            .opacity(0.5)
+            .transform(Transform::new().rotate_y(90.0))
+            .finish();
+        let group = scene.append_child(scene.root_id(), group);
+        scene.append_child(group, panel().backdrop_fx(filter()).finish());
         assert!(plan(&scene).is_none());
     }
 
