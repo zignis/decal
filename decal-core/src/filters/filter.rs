@@ -4,8 +4,10 @@ use crate::{
         FilterRegionConfig,
         HasFilterRegion,
         context::FilterContext,
+        presets::Preset,
         primitives::FilterPrimitive,
     },
+    macros::properties,
     primitives::{
         ColorInterpolation,
         FilterUnits,
@@ -40,6 +42,15 @@ pub struct Filter {
     /// The presets that the filter is made of. Empty for custom filters.
     pub(crate) presets: Vec<Preset>,
 }
+
+properties!(Filter {
+    /// The coordinate system of the filter region.
+    "filter_units" => [filter_units],
+    /// The coordinate system of the primitives.
+    "primitive_units" => [primitive_units],
+    /// The color space of the calculations.
+    "color_interpolation" => [color_interpolation],
+});
 
 impl Filter {
     /// Creates a new [`Filter`] by executing a builder function on a fresh

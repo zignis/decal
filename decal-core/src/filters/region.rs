@@ -1,13 +1,10 @@
-use crate::{
-    primitives::{
-        FilterUnits,
-        IntoOptionalLength,
-        Length,
-        LengthPercentage,
-        Rect,
-        Size,
-    },
-    utils::IsDefault,
+use crate::primitives::{
+    FilterUnits,
+    IntoOptionalLength,
+    Length,
+    LengthPercentage,
+    Rect,
+    Size,
 };
 use std::fmt::{
     Display,
@@ -16,6 +13,7 @@ use std::fmt::{
 
 mod private {
     use crate::{
+        macros::properties,
         primitives::{
             Length,
             LengthPercentage,
@@ -36,6 +34,17 @@ mod private {
         #[default(Length::percent(120.0))]
         pub(super) height: LengthPercentage,
     }
+
+    properties!(FilterRegion {
+        /// The x coordinate of the filter region.
+        "x" => [x],
+        /// The y coordinate of the filter region.
+        "y" => [y],
+        /// The width of the filter region.
+        "width" => [width],
+        /// The height of the filter region.
+        "height" => [height],
+    });
 
     impl IsDefault for FilterRegion {}
 
