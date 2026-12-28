@@ -85,27 +85,32 @@ impl Filter {
     }
 
     /// Creates a preset filter.
-    pub(crate) fn preset<T>(build: T) -> Self
+    pub(crate) fn preset<T>(preset: Preset, build: T) -> Self
     where
         T: FnOnce(&mut FilterContext),
     {
         Filter {
-            extent: Some([0; 4]),
+            presets: vec![preset],
             ..Self::new(build)
         }
     }
 
-    /// Sets how far the effect reaches outside the element.
-    pub(crate) fn extent(mut self, top: f32, right: f32, bottom: f32, left: f32) -> Self {
-        let units = |value: f32| value.max(0.0).ceil() as u32;
-        self.extent = Some([units(top), units(right), units(bottom), units(left)]);
-        self
-    }
-
     /// Returns the extent of a preset whose region is unset.
     fn preset_extent(&self) -> Option<[u32; 4]> {
-        self.extent
-            .filter(|_| self.region.is_default() && self.filter_units.is_default())
+        if self.presets.is_empty() || !self.region.is_default() || !self.filter_units.is_default() {
+            return None;
+        }
+
+        // reach of chained effects add up
+        let mut extent = [0_u32; 4];
+
+        for preset in &self.presets {
+            for (total, reach) in extent.iter_mut().zip(preset.extent()) {
+                *total = total.saturating_add(reach);
+            }
+        }
+
+        Some(extent)
     }
 
     /// Returns `true` if the filter region is sized to the element.
@@ -122,10 +127,12 @@ impl Filter {
     /// Returns how far the filter reaches outside an element of the given size.
     /// Percentages are resolved against `viewport` in user space units.
     pub(crate) fn reach(&self, width: f32, height: f32, viewport: Size<f32>) -> Rect<f32> {
-        self.preset_reach().unwrap_or_else(|| {
-            self.region
-                .outset(self.filter_units, width, height, viewport)
-        })
+        match self.preset_reach() {
+            Some(reach) => reach,
+            None => self
+                .region
+                .outset(self.filter_units, width, height, viewport),
+        }
     }
 
     /// Returns how far a preset whose region is unset reaches outside an
@@ -133,9 +140,13 @@ impl Filter {
     ///
     /// Returns `None` if the filter is not a preset with an unset region.
     pub(crate) fn preset_reach(&self) -> Option<Rect<f32>> {
-        self.preset_extent().map(|[top, right, bottom, left]| {
-            Rect::from_values(top as f32, right as f32, bottom as f32, left as f32)
-        })
+        let [top, right, bottom, left] = self.preset_extent()?;
+        Some(Rect::from_values(
+            top as f32,
+            right as f32,
+            bottom as f32,
+            left as f32,
+        ))
     }
 
     /// Returns a copy of the filter with its region sized to an element of
@@ -147,7 +158,7 @@ impl Filter {
             return None;
         }
 
-        let [top, right, bottom, left] = self.extent?.map(|reach| reach as f32);
+        let (top, right, bottom, left) = self.preset_reach()?.tuple();
 
         Some(self.with_user_region(FilterRegion::user_space(
             -left,
@@ -162,7 +173,7 @@ impl Filter {
         Filter {
             filter_units: FilterUnits::UserSpaceOnUse,
             region,
-            extent: None,
+            presets: Vec::new(),
             ..self.clone()
         }
     }
@@ -195,17 +206,15 @@ impl Filter {
     /// Appends another filter into this filter. Metadata is overwritten by the
     /// appended filter.
     fn append(mut self, next: Filter) -> Self {
-        // reach of chained effects add up
-        self.extent = if self.primitives.is_empty() {
-            next.extent
+        // chains with a custom filter are custom filters
+        if self.primitives.is_empty() {
+            self.presets = next.presets;
+        } else if self.presets.is_empty() || next.presets.is_empty() {
+            self.presets.clear();
         } else {
-            match (self.extent, next.extent) {
-                (Some([t1, r1, b1, l1]), Some([t2, r2, b2, l2])) => {
-                    Some([t1 + t2, r1 + r2, b1 + b2, l1 + l2])
-                }
-                _ => None,
-            }
-        };
+            self.presets.extend(next.presets);
+        }
+
         self.filter_units = next.filter_units;
         self.primitive_units = next.primitive_units;
         self.region = next.region;
@@ -213,6 +222,14 @@ impl Filter {
         self.primitives.extend(next.primitives);
 
         self
+    }
+
+    /// Joins filters into a single one that applies them in order.
+    fn chain<I>(filters: I) -> Self
+    where
+        I: IntoIterator<Item = Filter>,
+    {
+        filters.into_iter().fold(Self::default(), Self::append)
     }
 
     /// Returns the URL of all image filter primitives
@@ -254,11 +271,7 @@ impl Display for Filter {
                 (&self.primitive_units,),
                 !self.primitive_units.is_default(),
             )?
-            .attr_if(
-                "color-interpolation-filters",
-                (&self.color_interpolation,),
-                self.color_interpolation != ColorInterpolation::LinearRgb,
-            )?
+            .attrs(self.color_interpolation.filter_attr())?
             .content(|out| {
                 self.primitives
                     .iter()
@@ -273,26 +286,14 @@ impl Display for Filter {
 impl From<Vec<Filter>> for Filter {
     #[inline]
     fn from(value: Vec<Filter>) -> Self {
-        let mut filter = Filter::default();
-
-        for next in value {
-            filter = filter.append(next);
-        }
-
-        filter
+        Self::chain(value)
     }
 }
 
 impl<const N: usize> From<[Filter; N]> for Filter {
     #[inline]
     fn from(value: [Filter; N]) -> Self {
-        let mut filter = Filter::default();
-
-        for next in value {
-            filter = filter.append(next);
-        }
-
-        filter
+        Self::chain(value)
     }
 }
 
