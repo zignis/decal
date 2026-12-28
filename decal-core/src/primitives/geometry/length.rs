@@ -20,7 +20,7 @@ use taffy::prelude::{
 };
 
 #[derive(Debug, Hash, Eq, PartialEq, Clone, Copy, Default)]
-enum LengthInner {
+pub(crate) enum LengthInner {
     #[default]
     Zero,
     Auto,
@@ -47,7 +47,7 @@ impl LengthInner {
 /// - auto
 /// - zero
 #[derive(Debug, Hash, Eq, PartialEq, Clone, Copy, Default)]
-pub struct Length<const AUTO: bool = true, const PERCENT: bool = true>(LengthInner);
+pub struct Length<const AUTO: bool = true, const PERCENT: bool = true>(pub(crate) LengthInner);
 
 /// A [`Length`] that can be absolute or a percentage, but not `auto`.
 pub type LengthPercentage = Length<false, true>;
@@ -88,7 +88,14 @@ impl<const AUTO: bool, const PERCENT: bool> Length<AUTO, PERCENT> {
     /// The value is in layout units.
     #[must_use]
     pub fn units(value: f32) -> Self {
-        Self(LengthInner::Absolute(ff32!(value)))
+        let value = ff32!(value);
+
+        // zero has one form so that equal lengths are equal
+        if value == 0.0 {
+            Self::zero()
+        } else {
+            Self(LengthInner::Absolute(value))
+        }
     }
 
     /// Returns `true` if the length resolves to zero.
@@ -260,23 +267,23 @@ pub(super) mod helpers {
     }
 
     /// Adds `units()` and `pct()` to numbers for creating [`Length`] values.
-    pub trait LengthExtension<const AUTO: bool, const PERCENT: bool>: Sized + Copy {
+    pub trait LengthExtension: Sized + Copy {
         /// Converts the value into an absolute [`Length`] value.
         #[must_use]
-        fn units(self) -> Length<AUTO, PERCENT>;
+        fn units<const AUTO: bool, const PERCENT: bool>(self) -> Length<AUTO, PERCENT>;
 
         /// Converts the value into a percentage [`Length`] value.
         #[must_use]
-        fn pct(self) -> Length<AUTO, true>;
+        fn pct<const AUTO: bool>(self) -> Length<AUTO, true>;
     }
 
     macro_rules! impl_length_ext {
         ($($dtype:ty),*) => {
-            $(impl<const AUTO: bool, const PERCENT: bool> LengthExtension<AUTO, PERCENT> for $dtype {
-                fn units(self) -> Length<AUTO, PERCENT> {
+            $(impl LengthExtension for $dtype {
+                fn units<const AUTO: bool, const PERCENT: bool>(self) -> Length<AUTO, PERCENT> {
                     Length::units(self as f32)
                 }
-                fn pct(self) -> Length<AUTO, true> {
+                fn pct<const AUTO: bool>(self) -> Length<AUTO, true> {
                     Length::percent(self as f32)
                 }
             })*
@@ -400,6 +407,8 @@ mod tests {
     mod with_helpers {
         use super::*;
         use crate::primitives::{
+            LengthExtension,
+            LengthPercentage,
             auto,
             pct,
             units,
@@ -424,6 +433,15 @@ mod tests {
         #[test]
         fn from_percent_helper() {
             assert_eq!(pct::<_, true>(50), Len::percent(50.0));
+        }
+
+        #[test]
+        fn from_methods() {
+            let length: Len = 50.0.pct();
+            assert_eq!(length, Len::percent(50.0));
+
+            let length: LengthPercentage = 5.units();
+            assert_eq!(length, LengthPercentage::units(5.0));
         }
     }
 }
