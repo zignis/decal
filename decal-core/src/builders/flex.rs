@@ -7,9 +7,11 @@ use crate::{
         NodeKind,
     },
     macros::impl_sealed,
-    primitives::FlexDirection,
+    primitives::{
+        Display,
+        FlexDirection,
+    },
 };
-use taffy::Display;
 
 /// Flex container node.
 #[derive(Debug, Clone, Default)]
@@ -31,7 +33,7 @@ impl Flex {
         Self {
             data: NodeData::with_style(LayoutStyle {
                 display: Display::Flex,
-                flex_direction: direction.into(),
+                flex_direction: direction,
                 ..Default::default()
             }),
         }

@@ -63,7 +63,7 @@ pub trait GridContainer: Drawable {
     where
         T: Into<Option<JustifyItems>>,
     {
-        self.style_mut().justify_items = value.into().map(Into::into);
+        self.style_mut().justify_items = value.into();
         self
     }
 }

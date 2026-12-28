@@ -5,7 +5,7 @@ use crate::primitives::Position;
 pub trait Positioning: Drawable {
     /// Sets the positioning mode.
     fn position(mut self, value: Position) -> Self {
-        self.style_mut().position = value.into();
+        self.style_mut().position = value;
         self
     }
 }

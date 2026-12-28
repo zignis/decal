@@ -10,7 +10,7 @@ use crate::{
 
 macro_rules! impl_dimension {
     ($method:ident, $taffy_method:ident, $taffy_field:ident) => {
-        #[doc = concat!("Sets the ", stringify!($field), " dimension of the node.")]
+        #[doc = concat!("Sets the `", stringify!($method), "` dimension of the node.")]
         fn $method<T>(mut self, value: T) -> Self
         where
             T: IntoOptionalLength,

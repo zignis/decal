@@ -11,7 +11,7 @@ macro_rules! impl_axis {
         where
             T: Into<Option<Overflow>>,
         {
-            self.style_mut().overflow.$field = value.into().unwrap_or_default().into();
+            self.style_mut().overflow.$field = value.into().unwrap_or_default();
             self
         }
     };
@@ -24,7 +24,7 @@ pub trait Clipping: Drawable {
     where
         T: IntoOverflow,
     {
-        self.style_mut().overflow = value.into_overflow().unwrap_or_default().into();
+        self.style_mut().overflow = value.into_overflow().unwrap_or_default();
         self
     }
 

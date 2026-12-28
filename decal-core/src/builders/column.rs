@@ -7,10 +7,10 @@ use crate::{
         NodeKind,
     },
     macros::impl_sealed,
-};
-use taffy::{
-    Display,
-    FlexDirection,
+    primitives::{
+        Display,
+        FlexDirection,
+    },
 };
 
 /// Vertical flex container node.

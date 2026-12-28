@@ -19,7 +19,7 @@ pub trait SelfAlignment: Drawable {
     where
         T: Into<Option<AlignSelf>>,
     {
-        self.style_mut().align_self = value.into().map(Into::into);
+        self.style_mut().align_self = value.into();
         self
     }
 
@@ -57,21 +57,30 @@ pub trait SelfAlignment: Drawable {
     where
         T: Into<Option<JustifySelf>>,
     {
-        self.style_mut().justify_self = value.into().map(Into::into);
+        self.style_mut().justify_self = value.into();
         self
     }
 
     /// Sets the grid row lines where the item should start and end.
     #[cfg(feature = "grid")]
     fn grid_row(mut self, value: Line<GridPlacement<String>>) -> Self {
-        self.style_mut().grid_row = value;
+        self.style_mut().grid_row = value.map(non_empty_span);
         self
     }
 
     /// Sets the grid column lines where the item should start and end.
     #[cfg(feature = "grid")]
     fn grid_column(mut self, value: Line<GridPlacement<String>>) -> Self {
-        self.style_mut().grid_column = value;
+        self.style_mut().grid_column = value.map(non_empty_span);
         self
+    }
+}
+
+/// Replaces a span of zero tracks that taffy cannot place.
+#[cfg(feature = "grid")]
+fn non_empty_span(placement: GridPlacement<String>) -> GridPlacement<String> {
+    match placement {
+        GridPlacement::Span(0) => GridPlacement::Span(1),
+        placement => placement,
     }
 }

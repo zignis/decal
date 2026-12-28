@@ -9,9 +9,10 @@ use crate::{
     },
 };
 use smart_default::SmartDefault;
+use strict_num::NormalizedF32;
 
 /// The visual appearance of a node.
-#[derive(Debug, Clone, SmartDefault)]
+#[derive(Debug, Clone, PartialEq, SmartDefault)]
 pub struct Appearance {
     pub(crate) background: PaintStack,
     pub(crate) blend_mode: BlendMode,
@@ -21,8 +22,8 @@ pub struct Appearance {
     pub(crate) transform: Transform,
     #[default(true)]
     pub(crate) visible: bool,
-    #[default(1.0)]
-    pub(crate) opacity: f32,
+    #[default(NormalizedF32::ONE)]
+    pub(crate) opacity: NormalizedF32,
     pub(crate) filter: Filter,
     pub(crate) backdrop_filter: Filter,
 }

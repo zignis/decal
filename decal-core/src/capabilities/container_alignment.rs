@@ -13,7 +13,7 @@ pub trait ContainerAlignment: Drawable {
     where
         T: Into<Option<AlignItems>>,
     {
-        self.style_mut().align_items = value.into().map(Into::into);
+        self.style_mut().align_items = value.into();
         self
     }
 
@@ -22,7 +22,7 @@ pub trait ContainerAlignment: Drawable {
     where
         T: Into<Option<AlignContent>>,
     {
-        self.style_mut().align_content = value.into().map(Into::into);
+        self.style_mut().align_content = value.into();
         self
     }
 
@@ -31,7 +31,7 @@ pub trait ContainerAlignment: Drawable {
     where
         T: Into<Option<JustifyContent>>,
     {
-        self.style_mut().justify_content = value.into().map(Into::into);
+        self.style_mut().justify_content = value.into();
         self
     }
 }

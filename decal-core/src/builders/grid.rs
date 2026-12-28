@@ -7,8 +7,8 @@ use crate::{
         NodeKind,
     },
     macros::impl_sealed,
+    primitives::Display,
 };
-use taffy::Display;
 
 /// Grid container node.
 #[derive(Debug, Clone)]

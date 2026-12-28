@@ -38,7 +38,7 @@ impl Block {
     pub fn new() -> Self {
         Self {
             data: NodeData::with_style(LayoutStyle {
-                display: taffy::Display::Block,
+                display: Display::Block,
                 ..Default::default()
             }),
         }
@@ -46,13 +46,13 @@ impl Block {
 
     /// Sets the display mode of the block.
     pub fn display(mut self, display: Display) -> Self {
-        self.data.style.display = display.into();
+        self.data.style.display = display;
         self
     }
 
     /// Sets the flex direction used when the block is set to [`Display::Flex`].
     pub fn flex_direction(mut self, direction: FlexDirection) -> Self {
-        self.data.style.flex_direction = direction.into();
+        self.data.style.flex_direction = direction;
         self
     }
 
