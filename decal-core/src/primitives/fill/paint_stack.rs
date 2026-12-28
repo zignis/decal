@@ -29,10 +29,10 @@ use strict_num::NormalizedF32;
 /// The paint layer with blending and opacity.
 #[derive(Debug, Clone, Eq, PartialEq, SmartDefault)]
 pub struct PaintLayer {
-    pub(crate) paint: Paint,
-    pub(crate) blend_mode: BlendMode,
+    paint: Paint,
+    blend_mode: BlendMode,
     #[default(NormalizedF32::ONE)]
-    pub(crate) opacity: NormalizedF32,
+    opacity: NormalizedF32,
 }
 
 properties!(PaintLayer requires ["paint"] {
