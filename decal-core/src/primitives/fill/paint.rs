@@ -1,3 +1,10 @@
+#[cfg(feature = "serde")]
+pub(super) use json::{
+    LAYER,
+    LAYER_TYPES,
+    read_paint,
+};
+
 use crate::{
     primitives::{
         Color,
@@ -101,6 +108,132 @@ impl_from_paint!(
     Pattern => pattern,
     ImagePaint => image,
 );
+
+#[cfg(feature = "serde")]
+mod json {
+    use super::{
+        Paint,
+        PaintInner,
+    };
+    use crate::{
+        json::{
+            Entries,
+            FromJson,
+            Keys,
+            impl_deserialize,
+            read_object,
+            read_type,
+            schema::impl_schema,
+            write_typed_object,
+        },
+        primitives::{
+            Color,
+            ImagePaint,
+            LinearGradient,
+            Pattern,
+            RadialGradient,
+        },
+    };
+    use serde::{
+        Serialize,
+        Serializer,
+        de::{
+            Error,
+            MapAccess,
+        },
+    };
+
+    const NONE: &str = "none";
+    const LINEAR_GRADIENT: &str = "linear_gradient";
+    const RADIAL_GRADIENT: &str = "radial_gradient";
+    const PATTERN: &str = "pattern";
+    const IMAGE: &str = "image";
+    pub(crate) const LAYER: &str = "layer";
+
+    const PAINT_TYPES: &[&str] = &[LINEAR_GRADIENT, RADIAL_GRADIENT, PATTERN, IMAGE];
+    pub(crate) const LAYER_TYPES: &[&str] =
+        &[LINEAR_GRADIENT, RADIAL_GRADIENT, PATTERN, IMAGE, LAYER];
+
+    impl Serialize for Paint {
+        fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+        where
+            S: Serializer,
+        {
+            match &self.0 {
+                PaintInner::None => serializer.serialize_str(NONE),
+                PaintInner::Color(color) => color.serialize(serializer),
+                PaintInner::LinearGradient(gradient) => {
+                    write_typed_object(LINEAR_GRADIENT, gradient, serializer)
+                }
+                PaintInner::RadialGradient(gradient) => {
+                    write_typed_object(RADIAL_GRADIENT, gradient, serializer)
+                }
+                PaintInner::Pattern(pattern) => write_typed_object(PATTERN, pattern, serializer),
+                PaintInner::Image(image) => write_typed_object(IMAGE, image, serializer),
+            }
+        }
+    }
+
+    impl_deserialize!([] Paint);
+
+    impl FromJson for Paint {
+        const EXPECTED: &'static str = "a CSS color or a paint object";
+
+        fn from_text(text: &str) -> Option<Self> {
+            if text == NONE {
+                Some(Self::none())
+            } else {
+                Color::from_text(text).map(Self::color)
+            }
+        }
+
+        fn from_object<'de, A>(object: A) -> Result<Self, A::Error>
+        where
+            A: MapAccess<'de>,
+        {
+            let (name, entries, keys) = read_type(object)?;
+            read_paint(&name, PAINT_TYPES, entries, keys)
+        }
+    }
+
+    /// Reads the paint with the given type. `types` are the valid types in
+    /// errors.
+    pub(crate) fn read_paint<'de, A>(
+        name: &str,
+        types: &'static [&'static str],
+        entries: Entries<A>,
+        keys: Keys,
+    ) -> Result<Paint, A::Error>
+    where
+        A: MapAccess<'de>,
+    {
+        let paint = match name {
+            LINEAR_GRADIENT => read_object(name, LinearGradient::new(), entries, keys)?.into(),
+            RADIAL_GRADIENT => read_object(name, RadialGradient::new(), entries, keys)?.into(),
+            PATTERN => read_object(name, Pattern::default(), entries, keys)?.into(),
+            IMAGE => read_object(name, ImagePaint::default(), entries, keys)?.into(),
+            _ => return Err(A::Error::unknown_variant(name, types)),
+        };
+
+        Ok(paint)
+    }
+
+    impl_schema!("Paint" [] Paint, |generator| {
+        let linear_gradient = LinearGradient::new();
+        let radial_gradient = RadialGradient::new();
+
+        json_schema!({
+            "anyOf": [
+                { "const": NONE },
+                generator.subschema_for::<Color>(),
+                typed_object_schema("LinearGradient", LINEAR_GRADIENT, &linear_gradient, generator),
+                typed_object_schema("RadialGradient", RADIAL_GRADIENT, &radial_gradient, generator),
+                typed_object_schema("Pattern", PATTERN, &Pattern::default(), generator),
+                typed_object_schema("ImagePaint", IMAGE, &ImagePaint::default(), generator),
+            ],
+        })
+    });
+}
 
 #[cfg(test)]
 mod tests {
