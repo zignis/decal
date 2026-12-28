@@ -13,10 +13,10 @@ use strict_num::FiniteF32;
 /// coordinate system.
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone)]
 pub struct ViewBox {
-    min_x: FiniteF32,
-    min_y: FiniteF32,
-    width: FiniteF32,
-    height: FiniteF32,
+    pub(crate) min_x: FiniteF32,
+    pub(crate) min_y: FiniteF32,
+    pub(crate) width: FiniteF32,
+    pub(crate) height: FiniteF32,
 }
 
 impl ViewBox {
