@@ -11,7 +11,7 @@ use crate::primitives::{
 /// ancestor nodes during layout and rendering.
 ///
 /// Most fields are optional and participate in cascading.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub(crate) struct Typography {
     pub(crate) family: Option<String>,
     pub(crate) size: Option<f32>,
