@@ -215,6 +215,110 @@ impl IntoResources for PaintStack {
     }
 }
 
+#[cfg(feature = "serde")]
+mod json {
+    use super::{
+        PaintLayer,
+        PaintStack,
+    };
+    use crate::{
+        json::{
+            FromJson,
+            List,
+            impl_deserialize,
+            read_object,
+            read_type,
+            schema::impl_schema,
+            write_list,
+            write_typed_object,
+        },
+        primitives::{
+            Paint,
+            fill::paint::{
+                LAYER,
+                LAYER_TYPES,
+                read_paint,
+            },
+        },
+        utils::IsDefault,
+    };
+    use serde::{
+        Deserialize,
+        Deserializer,
+        Serialize,
+        Serializer,
+        de::MapAccess,
+    };
+    use strict_num::NormalizedF32;
+
+    /// A layer is just its paint unless it is blended.
+    impl Serialize for PaintLayer {
+        fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+        where
+            S: Serializer,
+        {
+            if self.blend_mode.is_default() && self.opacity == NormalizedF32::ONE {
+                self.paint.serialize(serializer)
+            } else {
+                write_typed_object(LAYER, self, serializer)
+            }
+        }
+    }
+
+    impl_deserialize!([] PaintLayer);
+
+    impl FromJson for PaintLayer {
+        const EXPECTED: &'static str = Paint::EXPECTED;
+
+        fn from_text(text: &str) -> Option<Self> {
+            Paint::from_text(text).map(Self::from)
+        }
+
+        fn from_object<'de, A>(object: A) -> Result<Self, A::Error>
+        where
+            A: MapAccess<'de>,
+        {
+            let (name, entries, keys) = read_type(object)?;
+
+            if name == LAYER {
+                read_object(LAYER, Self::default(), entries, keys)
+            } else {
+                read_paint(&name, LAYER_TYPES, entries, keys).map(Self::from)
+            }
+        }
+    }
+
+    impl_schema!("PaintLayer" [] PaintLayer, |generator| json_schema!({
+        "anyOf": [
+            generator.subschema_for::<Paint>(),
+            typed_object_schema("Layer", LAYER, &Self::default(), generator),
+        ],
+    }));
+
+    impl Serialize for PaintStack {
+        fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+        where
+            S: Serializer,
+        {
+            write_list(&self.0, serializer)
+        }
+    }
+
+    impl<'de> Deserialize<'de> for PaintStack {
+        fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+        where
+            D: Deserializer<'de>,
+        {
+            let List(layers) = List::<PaintLayer>::deserialize(deserializer)?;
+            Ok(Self::new(layers))
+        }
+    }
+
+    impl_schema!(inline [] PaintStack, |generator| {
+        generator.subschema_for::<List<PaintLayer>>()
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
