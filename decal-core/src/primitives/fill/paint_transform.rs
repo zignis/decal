@@ -147,7 +147,7 @@ impl PaintTransform {
     }
 
     /// Converts the current [`PaintTransform`] into [`tiny_skia::Transform`].
-    fn transform(&self) -> Transform {
+    pub(crate) fn transform(&self) -> Transform {
         Transform {
             sx: self.sx.get(),
             kx: self.kx.get(),
