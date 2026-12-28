@@ -1,4 +1,6 @@
+use super::gradient_settings::GradientSettings;
 use crate::{
+    macros::properties,
     primitives::{
         ColorInterpolation,
         GradientTransform,
@@ -13,10 +15,7 @@ use crate::{
         Resource,
         ResourceIri,
     },
-    utils::{
-        ElementWriter,
-        IsDefault,
-    },
+    utils::ElementWriter,
 };
 use smart_default::SmartDefault;
 use std::fmt::{
@@ -36,13 +35,33 @@ pub struct RadialGradient {
     fr: LengthPercentage,
     #[default(LengthPercentage::percent(50.0))]
     r: LengthPercentage,
-    stops: Vec<Stop>,
-    units: GradientUnits,
-    spread_method: SpreadMethod,
-    transform: GradientTransform,
-    #[default(ColorInterpolation::SRgb)]
-    color_interpolation: ColorInterpolation,
+    settings: GradientSettings,
 }
+
+properties!(RadialGradient {
+    /// The x coordinate of the center.
+    "cx" => [cx],
+    /// The y coordinate of the center.
+    "cy" => [cy],
+    /// The radius.
+    "r" => [r],
+    /// The x coordinate of the focal point.
+    "fx" => [fx],
+    /// The y coordinate of the focal point.
+    "fy" => [fy],
+    /// The radius of the focal point.
+    "fr" => [fr],
+    /// The colors of the gradient.
+    "stops" => [settings.stops],
+    /// The coordinate system of the center and the radius.
+    "units" => [settings.units],
+    /// How the gradient continues outside its radius.
+    "spread_method" => [settings.spread_method],
+    /// The transform of the gradient or a list of transforms applied in order.
+    "transform" => [settings.transform],
+    /// The color space of the colors between the stops.
+    "color_interpolation" => [settings.color_interpolation],
+});
 
 impl RadialGradient {
     /// Creates a new [`RadialGradient`] instance.
@@ -115,7 +134,7 @@ impl RadialGradient {
     where
         T: Into<Stop>,
     {
-        self.stops.push(value.into());
+        self.settings.stops.push(value.into());
         self
     }
 
@@ -125,7 +144,9 @@ impl RadialGradient {
         I: IntoIterator<Item = T>,
         T: Into<Stop>,
     {
-        self.stops.extend(stops.into_iter().map(Into::into));
+        self.settings
+            .stops
+            .extend(stops.into_iter().map(Into::into));
         self
     }
 
@@ -134,7 +155,7 @@ impl RadialGradient {
     where
         T: Into<Option<GradientUnits>>,
     {
-        self.units = value.into().unwrap_or_default();
+        self.settings.units = value.into().unwrap_or_default();
         self
     }
 
@@ -147,7 +168,7 @@ impl RadialGradient {
     where
         T: Into<Option<SpreadMethod>>,
     {
-        self.spread_method = value.into().unwrap_or_default();
+        self.settings.spread_method = value.into().unwrap_or_default();
         self
     }
 
@@ -156,7 +177,7 @@ impl RadialGradient {
     where
         T: Into<Option<GradientTransform>>,
     {
-        self.transform = value.into().unwrap_or_default();
+        self.settings.transform = value.into().unwrap_or_default();
         self
     }
 
@@ -165,7 +186,7 @@ impl RadialGradient {
     where
         T: Into<Option<ColorInterpolation>>,
     {
-        self.color_interpolation = value.into().unwrap_or(ColorInterpolation::SRgb);
+        self.settings.color_interpolation = value.into().unwrap_or(ColorInterpolation::SRgb);
         self
     }
 }
@@ -186,27 +207,9 @@ impl Display for RadialGradient {
             .attr_if("cx", self.cx, self.cx != LengthPercentage::percent(50.0))?
             .attr_if("cy", self.cy, self.cy != LengthPercentage::percent(50.0))?
             .attrs([("fx", self.fx), ("fy", self.fy)])?
-            .attr_if("fr", self.fr, !self.fr.is_zero())?
-            .attr_if("gradientUnits", (&self.units,), !self.units.is_default())?
-            .attr_if(
-                "spreadMethod",
-                (&self.spread_method,),
-                !self.spread_method.is_default(),
-            )?
-            .attr_if(
-                "color-interpolation",
-                (&self.color_interpolation,),
-                self.color_interpolation != ColorInterpolation::SRgb,
-            )?
-            .write(|out| self.transform.write(out, "gradientTransform"))?;
+            .attr_if("fr", self.fr, !self.fr.is_zero())?;
 
-        if self.stops.is_empty() {
-            gradient.close()
-        } else {
-            gradient
-                .content(|out| self.stops.iter().try_for_each(|stop| stop.fmt(out)))?
-                .close()
-        }
+        self.settings.finish(gradient)
     }
 }
 

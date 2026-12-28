@@ -1,4 +1,6 @@
+use super::gradient_settings::GradientSettings;
 use crate::{
+    macros::properties,
     primitives::{
         ColorInterpolation,
         GradientTransform,
@@ -16,7 +18,6 @@ use crate::{
     },
     utils::{
         ElementWriter,
-        IsDefault,
         angle_to_line,
     },
 };
@@ -29,18 +30,38 @@ use std::fmt::{
 /// The linear gradient element.
 #[derive(Debug, Hash, Eq, PartialEq, Clone, SmartDefault)]
 pub struct LinearGradient {
-    x1: LengthPercentage,
-    y1: LengthPercentage,
+    pub(crate) x1: LengthPercentage,
+    pub(crate) y1: LengthPercentage,
     #[default(LengthPercentage::percent(100.0))]
-    x2: LengthPercentage,
-    y2: LengthPercentage,
-    stops: Vec<Stop>,
-    units: GradientUnits,
-    spread_method: SpreadMethod,
-    transform: GradientTransform,
-    #[default(ColorInterpolation::SRgb)]
-    color_interpolation: ColorInterpolation,
+    pub(crate) x2: LengthPercentage,
+    pub(crate) y2: LengthPercentage,
+    settings: GradientSettings,
 }
+
+properties!(LinearGradient {
+    /// The x coordinate of the start.
+    "x1" => [x1],
+    /// The y coordinate of the start.
+    "y1" => [y1],
+    /// The x coordinate of the end.
+    "x2" => [x2],
+    /// The y coordinate of the end.
+    "y2" => [y2],
+    /// The colors of the gradient.
+    "stops" => [settings.stops],
+    /// The coordinate system of the start and the end.
+    "units" => [settings.units],
+    /// How the gradient continues outside its start and end.
+    "spread_method" => [settings.spread_method],
+    /// The transform of the gradient or a list of transforms applied in order.
+    "transform" => [settings.transform],
+    /// The color space of the colors between the stops.
+    "color_interpolation" => [settings.color_interpolation],
+    input {
+        /// The angle in degrees or the side or corner where the gradient ends.
+        "angle" => [x1, y1, x2, y2] with Angle::line,
+    }
+});
 
 impl LinearGradient {
     /// Creates a new [`LinearGradient`] instance.
@@ -135,7 +156,7 @@ impl LinearGradient {
     where
         T: Into<Stop>,
     {
-        self.stops.push(value.into());
+        self.settings.stops.push(value.into());
         self
     }
 
@@ -145,7 +166,9 @@ impl LinearGradient {
         I: IntoIterator<Item = T>,
         T: Into<Stop>,
     {
-        self.stops.extend(stops.into_iter().map(Into::into));
+        self.settings
+            .stops
+            .extend(stops.into_iter().map(Into::into));
         self
     }
 
@@ -154,7 +177,7 @@ impl LinearGradient {
     where
         T: Into<Option<GradientUnits>>,
     {
-        self.units = value.into().unwrap_or_default();
+        self.settings.units = value.into().unwrap_or_default();
         self
     }
 
@@ -201,7 +224,7 @@ impl LinearGradient {
     where
         T: Into<Option<SpreadMethod>>,
     {
-        self.spread_method = value.into().unwrap_or_default();
+        self.settings.spread_method = value.into().unwrap_or_default();
         self
     }
 
@@ -210,7 +233,7 @@ impl LinearGradient {
     where
         T: Into<Option<GradientTransform>>,
     {
-        self.transform = value.into().unwrap_or_default();
+        self.settings.transform = value.into().unwrap_or_default();
         self
     }
 
@@ -219,7 +242,7 @@ impl LinearGradient {
     where
         T: Into<Option<ColorInterpolation>>,
     {
-        self.color_interpolation = value.into().unwrap_or(ColorInterpolation::SRgb);
+        self.settings.color_interpolation = value.into().unwrap_or(ColorInterpolation::SRgb);
         self
     }
 }
@@ -239,27 +262,9 @@ impl Display for LinearGradient {
             .attr_if("x1", self.x1, !self.x1.is_zero())?
             .attr_if("y1", self.y1, !self.y1.is_zero())?
             .attr_if("x2", self.x2, self.x2 != LengthPercentage::percent(100.0))?
-            .attr_if("y2", self.y2, !self.y2.is_zero())?
-            .attr_if("gradientUnits", (&self.units,), !self.units.is_default())?
-            .attr_if(
-                "spreadMethod",
-                (&self.spread_method,),
-                !self.spread_method.is_default(),
-            )?
-            .attr_if(
-                "color-interpolation",
-                (&self.color_interpolation,),
-                self.color_interpolation != ColorInterpolation::SRgb,
-            )?
-            .write(|out| self.transform.write(out, "gradientTransform"))?;
+            .attr_if("y2", self.y2, !self.y2.is_zero())?;
 
-        if self.stops.is_empty() {
-            gradient.close()
-        } else {
-            gradient
-                .content(|out| self.stops.iter().try_for_each(|stop| stop.fmt(out)))?
-                .close()
-        }
+        self.settings.finish(gradient)
     }
 }
 
