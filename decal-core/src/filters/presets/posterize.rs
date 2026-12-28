@@ -1,5 +1,6 @@
 use crate::filters::{
     Filter,
+    presets::Preset,
     primitives::TransferFunction,
 };
 
@@ -18,11 +19,9 @@ impl Filter {
             values.push(value.clamp(0.0, 1.0));
         }
 
-        Self::preset(move |ctx| {
+        Self::preset(Preset::Posterize(levels), move |ctx| {
             ctx.component_transfer()
-                .func_r(TransferFunction::discrete(values.clone()))
-                .func_g(TransferFunction::discrete(values.clone()))
-                .func_b(TransferFunction::discrete(values))
+                .func_rgb(TransferFunction::discrete(values))
                 .finish();
         })
     }

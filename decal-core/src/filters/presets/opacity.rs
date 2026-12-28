@@ -1,6 +1,10 @@
-use crate::filters::{
-    Filter,
-    primitives::TransferFunction,
+use crate::{
+    filters::{
+        Filter,
+        presets::Preset,
+        primitives::TransferFunction,
+    },
+    macros::ff32,
 };
 
 impl Filter {
@@ -12,7 +16,7 @@ impl Filter {
     ///
     /// <https://www.w3.org/TR/filter-effects-1/#opacityEquivalent>
     pub fn opacity(amount: f32) -> Self {
-        Self::preset(|ctx| {
+        Self::preset(Preset::Opacity(ff32!(amount)), |ctx| {
             ctx.component_transfer()
                 .func_a(TransferFunction::table(vec![0.0, amount]))
                 .finish();

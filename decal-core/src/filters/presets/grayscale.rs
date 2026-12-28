@@ -1,4 +1,10 @@
-use crate::filters::Filter;
+use crate::{
+    filters::{
+        Filter,
+        presets::Preset,
+    },
+    macros::ff32,
+};
 
 impl Filter {
     /// Creates a grayscale filter effect with the specified intensity.
@@ -9,9 +15,10 @@ impl Filter {
     ///
     /// <https://www.w3.org/TR/filter-effects-1/#grayscaleEquivalent>
     pub fn grayscale(amount: f32) -> Self {
-        let x = 1.0 - amount.clamp(0.0, 1.0);
+        let amount = ff32!(amount);
+        let x = 1.0 - amount.get().clamp(0.0, 1.0);
 
-        Self::preset(|ctx| {
+        Self::preset(Preset::Grayscale(amount), |ctx| {
             ctx.color_matrix()
                 .matrix([
                     [

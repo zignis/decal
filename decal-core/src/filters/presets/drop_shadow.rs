@@ -1,5 +1,9 @@
 use crate::{
-    filters::Filter,
+    filters::{
+        Filter,
+        presets::Preset,
+    },
+    macros::ff32,
     primitives::Color,
 };
 
@@ -17,9 +21,15 @@ impl Filter {
     where
         T: Into<Option<Color>>,
     {
-        let reach = 3.0 * blur_amount;
+        let color = color.into();
+        let preset = Preset::DropShadow {
+            dx: ff32!(dx),
+            dy: ff32!(dy),
+            blur_amount: ff32!(blur_amount),
+            color,
+        };
 
-        Self::preset(|ctx| {
+        Self::preset(preset, |ctx| {
             ctx.drop_shadow()
                 .dx(dx)
                 .dy(dy)
@@ -27,6 +37,5 @@ impl Filter {
                 .flood_color(color)
                 .finish();
         })
-        .extent(reach - dy, reach + dx, reach + dy, reach - dx)
     }
 }

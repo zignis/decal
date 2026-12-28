@@ -1,6 +1,10 @@
-use crate::filters::{
-    Filter,
-    primitives::TransferFunction,
+use crate::{
+    filters::{
+        Filter,
+        presets::Preset,
+        primitives::TransferFunction,
+    },
+    macros::ff32,
 };
 
 impl Filter {
@@ -12,11 +16,9 @@ impl Filter {
     pub fn contrast(amount: f32) -> Self {
         let intercept = -(0.5 * amount) + 0.5;
 
-        Self::preset(|ctx| {
+        Self::preset(Preset::Contrast(ff32!(amount, 1.0)), |ctx| {
             ctx.component_transfer()
-                .func_r(TransferFunction::linear(amount, intercept))
-                .func_g(TransferFunction::linear(amount, intercept))
-                .func_b(TransferFunction::linear(amount, intercept))
+                .func_rgb(TransferFunction::linear(amount, intercept))
                 .finish();
         })
     }

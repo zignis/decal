@@ -1,6 +1,10 @@
-use crate::filters::{
-    Filter,
-    primitives::TransferFunction,
+use crate::{
+    filters::{
+        Filter,
+        presets::Preset,
+        primitives::TransferFunction,
+    },
+    macros::ff32,
 };
 
 impl Filter {
@@ -12,14 +16,13 @@ impl Filter {
     ///
     /// <https://www.w3.org/TR/filter-effects-1/#invertEquivalent>
     pub fn invert(amount: f32) -> Self {
-        let a = amount.clamp(0.0, 1.0);
+        let amount = ff32!(amount);
+        let a = amount.get().clamp(0.0, 1.0);
         let ia = 1.0 - a;
 
-        Self::preset(|ctx| {
+        Self::preset(Preset::Invert(amount), |ctx| {
             ctx.component_transfer()
-                .func_r(TransferFunction::table(vec![a, ia]))
-                .func_g(TransferFunction::table(vec![a, ia]))
-                .func_b(TransferFunction::table(vec![a, ia]))
+                .func_rgb(TransferFunction::table(vec![a, ia]))
                 .finish();
         })
     }
