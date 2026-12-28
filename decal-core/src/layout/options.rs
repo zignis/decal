@@ -46,6 +46,10 @@ pub struct VectorizeOptions {
     pub omit_svg_xmlns: bool,
     /// Omits the generator comment when set to `true`.
     pub omit_generator: bool,
+    /// Outlines the layout box of every node when set to `true`. The outlines
+    /// are drawn above the scene so clips, filters and opacity do not apply to
+    /// them.
+    pub debug: bool,
 }
 
 impl VectorizeOptions {
@@ -64,6 +68,12 @@ impl VectorizeOptions {
     /// Sets [`VectorizeOptions::omit_generator`].
     pub fn omit_generator(mut self, value: bool) -> Self {
         self.omit_generator = value;
+        self
+    }
+
+    /// Sets [`VectorizeOptions::debug`].
+    pub fn debug(mut self, value: bool) -> Self {
+        self.debug = value;
         self
     }
 }
@@ -177,8 +187,6 @@ impl Debug for ImageOptions<'_> {
 #[derive(Debug, Clone, SmartDefault)]
 #[non_exhaustive]
 pub struct RasterizeOptions<'a> {
-    /// Draws node bounding boxes if set to `true`.
-    pub debug: bool,
     /// The options used during the scene vectorization stage.
     pub vectorize_options: VectorizeOptions,
     /// Controls shape rendering quality and hinting.
@@ -197,12 +205,6 @@ pub struct RasterizeOptions<'a> {
 }
 
 impl<'a> RasterizeOptions<'a> {
-    /// Sets [`RasterizeOptions::debug`].
-    pub fn debug(mut self, value: bool) -> Self {
-        self.debug = value;
-        self
-    }
-
     /// Sets [`RasterizeOptions::vectorize_options`].
     pub fn vectorize_options(mut self, value: VectorizeOptions) -> Self {
         self.vectorize_options = value;
