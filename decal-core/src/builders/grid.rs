@@ -11,7 +11,7 @@ use crate::{
 use taffy::Display;
 
 /// Grid container node.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Grid {
     data: NodeData,
 }

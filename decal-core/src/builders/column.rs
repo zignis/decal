@@ -14,7 +14,7 @@ use taffy::{
 };
 
 /// Vertical flex container node.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Column {
     data: NodeData,
 }

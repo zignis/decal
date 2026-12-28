@@ -14,7 +14,7 @@ use crate::{
 };
 
 /// Block node.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Block {
     data: NodeData,
 }

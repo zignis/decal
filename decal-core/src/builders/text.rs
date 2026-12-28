@@ -24,7 +24,7 @@ use crate::{
 };
 
 /// Text node.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Text {
     meta: TextMeta,
     data: NodeData,

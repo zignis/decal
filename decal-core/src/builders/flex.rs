@@ -12,7 +12,7 @@ use crate::{
 use taffy::Display;
 
 /// Flex container node.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Flex {
     data: NodeData,
 }

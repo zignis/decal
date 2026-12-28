@@ -14,7 +14,7 @@ use taffy::{
 };
 
 /// Horizontal flex container node.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Row {
     data: NodeData,
 }

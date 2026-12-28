@@ -16,7 +16,7 @@ use crate::{
 };
 
 /// Image node.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Image {
     meta: ImageMeta,
     data: NodeData,

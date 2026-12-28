@@ -8,7 +8,7 @@ use crate::{
 };
 
 /// State shared by node builders.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub(crate) struct NodeData {
     pub(crate) style: LayoutStyle,
     pub(crate) visual: Appearance,
