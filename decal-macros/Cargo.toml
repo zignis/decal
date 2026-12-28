@@ -23,5 +23,4 @@ syn.workspace = true
 
 [dev-dependencies]
 trybuild = "1.0.106"
-walkdir = "2.5.0"
 decal = { path = "../decal-core" }
