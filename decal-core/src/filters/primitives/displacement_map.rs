@@ -18,7 +18,6 @@ use crate::{
         IsDefault,
     },
 };
-use enum_display::EnumDisplay;
 use smart_default::SmartDefault;
 use std::fmt::{
     Display,
@@ -28,20 +27,22 @@ use strict_num::FiniteF32;
 
 /// The color channel, used when sampling values from the [`DisplacementMap`]
 /// filter primitive.
-#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, EnumDisplay)]
+#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, strum::Display)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(rename_all = "snake_case")
+)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub enum ChannelSelector {
     /// Use the red channel.
-    #[display("R")]
     R,
     /// Use the green channel.
-    #[display("G")]
     G,
     /// Use the blue channel.
-    #[display("B")]
     B,
     /// Use the alpha channel.
     #[default]
-    #[display("A")]
     A,
 }
 
