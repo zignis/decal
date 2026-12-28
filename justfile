@@ -31,7 +31,7 @@ run-example example="":
         cd "$examples_dir/{{example}}"
         cargo run
     else
-        for dir in "$examples_dir"/*/; do
-            (cd "$dir" && cargo run)
+        for manifest in "$examples_dir"/*/Cargo.toml; do
+            (cd "$(dirname "$manifest")" && cargo run)
         done
     fi
