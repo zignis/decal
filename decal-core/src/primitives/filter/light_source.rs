@@ -129,7 +129,7 @@ impl LightSource {
             points_at_x: ff32!(points_at.0),
             points_at_y: ff32!(points_at.1),
             points_at_z: ff32!(points_at.2),
-            specular_exponent: specular_exponent.map(|x| ff32!(x)).unwrap_or(ff32!(1.0)),
+            specular_exponent: ff32!(specular_exponent.unwrap_or(DEFAULT_SPECULAR_EXPONENT)),
             limiting_cone_angle: limiting_cone_angle.map(|x| ff32!(x)),
         })
     }
