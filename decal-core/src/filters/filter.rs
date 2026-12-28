@@ -31,15 +31,14 @@ use std::{
 /// The container for one or more [`FilterPrimitive`].
 #[derive(Debug, Hash, Eq, PartialEq, Clone, SmartDefault)]
 pub struct Filter {
-    filter_units: FilterUnits,
-    primitive_units: PrimitiveUnits,
-    primitives: Vec<FilterPrimitive>,
-    region: FilterRegion,
+    pub(crate) filter_units: FilterUnits,
+    pub(crate) primitive_units: PrimitiveUnits,
+    pub(crate) primitives: Vec<FilterPrimitive>,
+    pub(crate) region: FilterRegion,
     #[default(ColorInterpolation::LinearRgb)]
-    color_interpolation: ColorInterpolation,
-    /// How far the effect reaches outside the element (top, right, bottom,
-    /// left). Only set by the presets.
-    extent: Option<[u32; 4]>,
+    pub(crate) color_interpolation: ColorInterpolation,
+    /// The presets that the filter is made of. Empty for custom filters.
+    pub(crate) presets: Vec<Preset>,
 }
 
 impl Filter {
