@@ -174,11 +174,7 @@ impl Display for ComponentTransfer {
         ElementWriter::new(f, "feComponentTransfer")?
             .write(|out| self.region.fmt(out))?
             .attr("in", self.input.map(|x| (x,)))?
-            .attr_if(
-                "color-interpolation-filters",
-                (&self.color_interpolation,),
-                self.color_interpolation != ColorInterpolation::LinearRgb,
-            )?
+            .attrs(self.color_interpolation.filter_attr())?
             .attr("result", (self.iri(),))?
             .content(|out| {
                 self.func_r.serialize(out, "feFuncR")?;

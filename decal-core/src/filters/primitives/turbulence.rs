@@ -86,11 +86,7 @@ impl Display for Turbulence {
             .attr_if("seed", (self.seed,), self.seed != 0)?
             .attr_if("baseFrequency", self.base_freq, !self.base_freq.is_zero())?
             .attr_if("numOctaves", (self.num_octaves,), self.num_octaves != 1)?
-            .attr_if(
-                "color-interpolation-filters",
-                (&self.color_interpolation,),
-                self.color_interpolation != ColorInterpolation::LinearRgb,
-            )?
+            .attrs(self.color_interpolation.filter_attr())?
             .attr("result", (self.iri(),))?
             .close()
     }

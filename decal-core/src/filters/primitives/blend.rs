@@ -64,11 +64,7 @@ impl Display for Blend {
                 ("in2", self.input2.map(|x| (x,))),
             ])?
             .attr_if("mode", (self.mode,), !self.mode.is_default())?
-            .attr_if(
-                "color-interpolation-filters",
-                (&self.color_interpolation,),
-                self.color_interpolation != ColorInterpolation::LinearRgb,
-            )?
+            .attrs(self.color_interpolation.filter_attr())?
             .attr("result", (self.iri(),))?
             .close()
     }

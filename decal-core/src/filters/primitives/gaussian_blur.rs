@@ -69,11 +69,7 @@ impl Display for GaussianBlur {
                 !self.std_deviation.is_zero(),
             )?
             .attr_if("edgeMode", (self.edge_mode,), !self.edge_mode.is_default())?
-            .attr_if(
-                "color-interpolation-filters",
-                (&self.color_interpolation,),
-                self.color_interpolation != ColorInterpolation::LinearRgb,
-            )?
+            .attrs(self.color_interpolation.filter_attr())?
             .attr("result", (self.iri(),))?
             .close()
     }

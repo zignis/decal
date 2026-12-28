@@ -79,11 +79,7 @@ impl Display for Morphology {
             .attr("in", self.input.map(|x| (x,)))?
             .attr_if("operator", (self.operator,), !self.operator.is_default())?
             .attr_if("radius", (self.radius,), !self.radius.is_zero())?
-            .attr_if(
-                "color-interpolation-filters",
-                (&self.color_interpolation,),
-                self.color_interpolation != ColorInterpolation::LinearRgb,
-            )?
+            .attrs(self.color_interpolation.filter_attr())?
             .attr("result", (self.iri(),))?
             .close()
     }

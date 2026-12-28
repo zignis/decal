@@ -57,11 +57,7 @@ impl Display for Merge {
 
         ElementWriter::new(f, "feMerge")?
             .write(|out| self.region.fmt(out))?
-            .attr_if(
-                "color-interpolation-filters",
-                (&self.color_interpolation,),
-                self.color_interpolation != ColorInterpolation::LinearRgb,
-            )?
+            .attrs(self.color_interpolation.filter_attr())?
             .attr("result", (self.iri(),))?
             .content(|out| {
                 self.inputs.iter().try_for_each(|node| {

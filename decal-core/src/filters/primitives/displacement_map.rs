@@ -105,11 +105,7 @@ impl Display for DisplacementMap {
                 (self.y_channel_selector,),
                 !self.y_channel_selector.is_default(),
             )?
-            .attr_if(
-                "color-interpolation-filters",
-                (&self.color_interpolation,),
-                self.color_interpolation != ColorInterpolation::LinearRgb,
-            )?
+            .attrs(self.color_interpolation.filter_attr())?
             .attr("result", (self.iri(),))?
             .close()
     }

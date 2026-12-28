@@ -89,11 +89,7 @@ impl Display for DropShadow {
             )?
             .attr("flood-color", self.flood_color.map(|x| (x,)))?
             .attr("flood-opacity", self.flood_opacity)?
-            .attr_if(
-                "color-interpolation-filters",
-                (&self.color_interpolation,),
-                self.color_interpolation != ColorInterpolation::LinearRgb,
-            )?
+            .attrs(self.color_interpolation.filter_attr())?
             .attr("result", (self.iri(),))?
             .close()
     }

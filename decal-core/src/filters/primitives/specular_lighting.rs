@@ -107,11 +107,7 @@ impl Display for SpecularLighting {
             )?
             .attr("kernelUnitLength", self.kernel_unit_length.map(|x| (x,)))?
             .attr("lighting-color", self.lighting_color.map(|x| (x,)))?
-            .attr_if(
-                "color-interpolation-filters",
-                (&self.color_interpolation,),
-                self.color_interpolation != ColorInterpolation::LinearRgb,
-            )?
+            .attrs(self.color_interpolation.filter_attr())?
             .attr("result", (self.iri(),))?
             .content(|out| self.light_source.fmt(out))?
             .close()
