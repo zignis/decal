@@ -109,6 +109,137 @@ impl From<(f32, Color, f32)> for Stop {
     }
 }
 
+#[cfg(feature = "serde")]
+mod json {
+    use super::Stop;
+    use crate::{
+        json::{
+            FromJson,
+            Keys,
+            impl_deserialize,
+            read_object,
+            schema::impl_schema,
+            write_object,
+        },
+        primitives::Color,
+    };
+    use serde::{
+        Deserialize,
+        Serialize,
+        Serializer,
+        de::{
+            Error,
+            MapAccess,
+            SeqAccess,
+            value::SeqAccessDeserializer,
+        },
+    };
+    use strict_num::NormalizedF32;
+
+    impl Serialize for Stop {
+        fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+        where
+            S: Serializer,
+        {
+            write_object(self, &Self::default(), serializer)
+        }
+    }
+
+    impl_deserialize!([] Stop);
+
+    impl FromJson for Stop {
+        const EXPECTED: &'static str = r#"a stop object or a list like [0.5, "red"]"#;
+
+        fn from_list<'de, A>(list: A) -> Result<Self, A::Error>
+        where
+            A: SeqAccess<'de>,
+        {
+            use StopValue::{
+                Color,
+                Number,
+            };
+
+            let values: Vec<StopValue> = Vec::deserialize(SeqAccessDeserializer::new(list))?;
+
+            match values[..] {
+                [Number(offset), Color(color)] => Ok((offset.get(), color).into()),
+                [Color(color), Number(opacity)] => Ok((color, opacity.get()).into()),
+                [Number(offset), Color(color), Number(opacity)] => {
+                    Ok((offset.get(), color, opacity.get()).into())
+                }
+                _ => Err(A::Error::custom(
+                    r#"expected a stop like [0.5, "red"], ["red", 0.8] or [0.5, "red", 0.8]"#,
+                )),
+            }
+        }
+
+        fn from_object<'de, A>(object: A) -> Result<Self, A::Error>
+        where
+            A: MapAccess<'de>,
+        {
+            read_object("stop", Self::new(), object, Keys::default())
+        }
+    }
+
+    /// A value of a stop that is a list.
+    enum StopValue {
+        /// The offset or the opacity.
+        Number(NormalizedF32),
+        Color(Color),
+    }
+
+    impl_deserialize!([] StopValue);
+
+    impl FromJson for StopValue {
+        const EXPECTED: &'static str = "a number from 0 to 1 or a CSS color";
+
+        fn from_number(number: f32) -> Option<Self> {
+            NormalizedF32::new(number).map(Self::Number)
+        }
+
+        fn from_text(text: &str) -> Option<Self> {
+            Color::from_text(text).map(Self::Color)
+        }
+    }
+
+    impl_schema!("Stop" [] Stop, |generator| {
+        use crate::json::Number;
+
+        /// The offset or the opacity.
+        type Fraction = Number<NormalizedF32>;
+
+        json_schema!({
+            "description": "A color of a gradient as an object, or a list with the offset, the \
+                            color and the opacity. The list needs only one of the numbers.",
+            "anyOf": [
+                object_schema("StopObject", &Self::new(), generator),
+                generator.subschema_for::<(Fraction, Color)>(),
+                generator.subschema_for::<(Color, Fraction)>(),
+                generator.subschema_for::<(Fraction, Color, Fraction)>(),
+            ],
+        })
+    });
+
+    /// The offset of a stop as a percentage.
+    pub(super) struct OffsetPct(pub(super) NormalizedF32);
+
+    impl_deserialize!([] OffsetPct);
+
+    impl FromJson for OffsetPct {
+        const EXPECTED: &'static str = "a number from 0 to 100";
+
+        fn from_number(number: f32) -> Option<Self> {
+            NormalizedF32::new(number / 100.0).map(Self)
+        }
+    }
+
+    impl_schema!(inline [] OffsetPct, |_| json_schema!({
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100,
+    }));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
