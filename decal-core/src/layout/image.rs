@@ -207,7 +207,7 @@ mod json {
     impl_deserialize!([] ImageSource);
 
     impl FromJson for ImageSource {
-        const EXPECTED: &'static str = r#"a URL or an object like { "svg": "<path />" }"#;
+        const EXPECTED: &'static str = r#"a URL or an object like { "svg": "..." }"#;
 
         fn from_text(url: &str) -> Option<Self> {
             Some(Self::href(url))
