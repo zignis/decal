@@ -18,7 +18,6 @@ use crate::{
         IsDefault,
     },
 };
-use enum_display::EnumDisplay;
 use smart_default::SmartDefault;
 use std::fmt::{
     Display,
@@ -26,26 +25,50 @@ use std::fmt::{
 };
 use strict_num::FiniteF32;
 
-#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, EnumDisplay)]
+/// How two inputs of a filter are combined.
+#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, strum::Display)]
+#[strum(serialize_all = "lowercase")]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(
+        rename_all = "snake_case",
+        deny_unknown_fields,
+        expecting = "an object"
+    )
+)]
+#[cfg_attr(
+    feature = "schemars",
+    derive(schemars::JsonSchema),
+    schemars(rename = "CompositeOperator")
+)]
 enum CompositeOperatorInner {
+    /// Places `input` over `input2`.
     #[default]
-    #[display("over")]
     Over,
-    #[display("in")]
+    /// Keeps the parts of `input` that are inside `input2`.
     In,
-    #[display("out")]
+    /// Keeps the parts of `input` that are outside `input2`.
     Out,
-    #[display("atop")]
+    /// Places the parts of `input` that are inside `input2` over it.
     Atop,
-    #[display("xor")]
+    /// Keeps the parts that are in only one of the inputs.
     Xor,
-    #[display("lighter")]
+    /// Adds the inputs.
     Lighter,
-    #[display("arithmetic")]
+    /// Calculates `k1 * input * input2 + k2 * input + k3 * input2 + k4`.
     Arithmetic {
+        /// The factor of the product of both inputs.
+        #[cfg_attr(feature = "serde", serde(with = "crate::json::Number::<FiniteF32>"))]
         k1: FiniteF32,
+        /// The factor of `input`.
+        #[cfg_attr(feature = "serde", serde(with = "crate::json::Number::<FiniteF32>"))]
         k2: FiniteF32,
+        /// The factor of `input2`.
+        #[cfg_attr(feature = "serde", serde(with = "crate::json::Number::<FiniteF32>"))]
         k3: FiniteF32,
+        /// The number that is added to the result.
+        #[cfg_attr(feature = "serde", serde(with = "crate::json::Number::<FiniteF32>"))]
         k4: FiniteF32,
     },
 }
@@ -116,7 +139,7 @@ pub struct Composite {
 
 properties!(Composite {
     /// How `input` is combined with `input2`.
-    "operator" => [operator] as Operator,
+    "operator" => [operator],
     /// The color space of the calculations.
     "color_interpolation" => [color_interpolation],
 });
