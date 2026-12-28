@@ -1,4 +1,7 @@
-use crate::primitives::Length;
+use crate::primitives::{
+    Length,
+    LengthPercentage,
+};
 
 /// The rectangle defined by values for each edge.
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
@@ -50,39 +53,35 @@ impl<const AUTO: bool, const PERCENT: bool> Default for Rect<Length<AUTO, PERCEN
     }
 }
 
-impl<const PERCENT: bool> From<Rect<Length<false, PERCENT>>>
-    for taffy::Rect<taffy::LengthPercentage>
-{
-    fn from(rect: Rect<Length<false, PERCENT>>) -> Self {
+impl Rect<LengthPercentage> {
+    pub(crate) fn to_taffy(self) -> taffy::Rect<taffy::LengthPercentage> {
         taffy::Rect {
-            top: rect.top.into(),
-            right: rect.right.into(),
-            bottom: rect.bottom.into(),
-            left: rect.left.into(),
+            top: self.top.to_taffy(),
+            right: self.right.to_taffy(),
+            bottom: self.bottom.to_taffy(),
+            left: self.left.to_taffy(),
         }
     }
 }
 
-impl<const AUTO: bool, const PERCENT: bool> From<Rect<Length<AUTO, PERCENT>>>
-    for taffy::Rect<taffy::LengthPercentageAuto>
-{
-    fn from(rect: Rect<Length<AUTO, PERCENT>>) -> Self {
+impl Rect<Length> {
+    pub(crate) fn to_taffy(self) -> taffy::Rect<taffy::LengthPercentageAuto> {
         taffy::Rect {
-            top: rect.top.into(),
-            right: rect.right.into(),
-            bottom: rect.bottom.into(),
-            left: rect.left.into(),
+            top: self.top.to_taffy(),
+            right: self.right.to_taffy(),
+            bottom: self.bottom.to_taffy(),
+            left: self.left.to_taffy(),
         }
     }
 }
 
-impl From<taffy::Rect<f32>> for Rect<f32> {
-    fn from(value: taffy::Rect<f32>) -> Self {
+impl Rect<f32> {
+    pub(crate) fn from_taffy(rect: taffy::Rect<f32>) -> Self {
         Self {
-            top: value.top,
-            right: value.right,
-            bottom: value.bottom,
-            left: value.left,
+            top: rect.top,
+            right: rect.right,
+            bottom: rect.bottom,
+            left: rect.left,
         }
     }
 }

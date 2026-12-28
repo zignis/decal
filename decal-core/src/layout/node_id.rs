@@ -25,9 +25,3 @@ impl From<NodeId> for usize {
         id.0
     }
 }
-
-impl From<NodeId> for taffy::NodeId {
-    fn from(value: NodeId) -> Self {
-        taffy::NodeId::from(value.0)
-    }
-}

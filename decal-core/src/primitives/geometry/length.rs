@@ -161,9 +161,9 @@ impl<const AUTO: bool, const PERCENT: bool> Display for Length<AUTO, PERCENT> {
     }
 }
 
-impl<const PERCENT: bool> From<Length<false, PERCENT>> for taffy::LengthPercentage {
-    fn from(value: Length<false, PERCENT>) -> Self {
-        match value.0 {
+impl LengthPercentage {
+    pub(crate) fn to_taffy(self) -> taffy::LengthPercentage {
+        match self.0 {
             LengthInner::Zero => taffy::LengthPercentage::ZERO,
             LengthInner::Absolute(value) => taffy::LengthPercentage::length(value.get()),
             LengthInner::Percent(value) => taffy::LengthPercentage::percent(value.get()),
@@ -172,23 +172,14 @@ impl<const PERCENT: bool> From<Length<false, PERCENT>> for taffy::LengthPercenta
     }
 }
 
-impl<const AUTO: bool, const PERCENT: bool> From<Length<AUTO, PERCENT>>
-    for taffy::LengthPercentageAuto
-{
-    fn from(value: Length<AUTO, PERCENT>) -> Self {
-        match value.0 {
+impl Length {
+    pub(crate) fn to_taffy(self) -> taffy::LengthPercentageAuto {
+        match self.0 {
             LengthInner::Auto => taffy::LengthPercentageAuto::AUTO,
             LengthInner::Zero => taffy::LengthPercentageAuto::ZERO,
             LengthInner::Absolute(value) => taffy::LengthPercentageAuto::length(value.get()),
             LengthInner::Percent(value) => taffy::LengthPercentageAuto::percent(value.get()),
         }
-    }
-}
-
-impl<const AUTO: bool, const PERCENT: bool> From<Length<AUTO, PERCENT>> for taffy::Dimension {
-    fn from(value: Length<AUTO, PERCENT>) -> Self {
-        let length: taffy::LengthPercentageAuto = value.into();
-        taffy::Dimension::from(length)
     }
 }
 

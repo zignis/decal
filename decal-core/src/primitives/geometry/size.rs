@@ -51,35 +51,20 @@ impl Size<f32> {
     }
 }
 
-impl<const AUTO: bool, const PERCENT: bool> From<Size<Length<AUTO, PERCENT>>>
-    for taffy::Size<taffy::Dimension>
-{
-    fn from(value: Size<Length<AUTO, PERCENT>>) -> Self {
+impl Size<Length> {
+    pub(crate) fn to_taffy(self) -> taffy::Size<taffy::LengthPercentageAuto> {
         taffy::Size {
-            width: value.width.into(),
-            height: value.height.into(),
+            width: self.width.to_taffy(),
+            height: self.height.to_taffy(),
         }
     }
 }
 
-impl<const PERCENT: bool> From<Size<Length<false, PERCENT>>>
-    for taffy::Size<taffy::LengthPercentage>
-{
-    fn from(value: Size<Length<false, PERCENT>>) -> Self {
+impl Size<LengthPercentage> {
+    pub(crate) fn to_taffy(self) -> taffy::Size<taffy::LengthPercentage> {
         taffy::Size {
-            width: value.width.into(),
-            height: value.height.into(),
-        }
-    }
-}
-
-impl<const AUTO: bool, const PERCENT: bool> From<Size<Length<AUTO, PERCENT>>>
-    for taffy::Size<taffy::LengthPercentageAuto>
-{
-    fn from(value: Size<Length<AUTO, PERCENT>>) -> Self {
-        taffy::Size {
-            width: value.width.into(),
-            height: value.height.into(),
+            width: self.width.to_taffy(),
+            height: self.height.to_taffy(),
         }
     }
 }

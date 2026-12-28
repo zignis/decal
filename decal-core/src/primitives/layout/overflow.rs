@@ -15,11 +15,11 @@ pub enum Overflow {
     Hidden,
 }
 
-impl From<Overflow> for taffy::Overflow {
-    fn from(overflow: Overflow) -> Self {
-        match overflow {
-            Overflow::Visible => taffy::Overflow::Visible,
-            Overflow::Hidden => taffy::Overflow::Hidden,
+impl Overflow {
+    pub(crate) fn to_taffy(self) -> taffy::Overflow {
+        match self {
+            Self::Visible => taffy::Overflow::Visible,
+            Self::Hidden => taffy::Overflow::Hidden,
         }
     }
 }

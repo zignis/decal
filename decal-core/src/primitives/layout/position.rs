@@ -16,12 +16,12 @@ pub enum Position {
     Absolute,
 }
 
-impl From<Position> for taffy::Position {
+impl Position {
     #[inline]
-    fn from(pos: Position) -> Self {
-        match pos {
-            Position::Relative => taffy::Position::Relative,
-            Position::Absolute => taffy::Position::Absolute,
+    pub(crate) fn to_taffy(self) -> taffy::Position {
+        match self {
+            Self::Relative => taffy::Position::Relative,
+            Self::Absolute => taffy::Position::Absolute,
         }
     }
 }

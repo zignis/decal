@@ -97,7 +97,7 @@ impl<'a> LaidOutScene<'a> {
             return Err(VectorizeError::EmptyScene);
         }
 
-        let size = Size::from(self.nodes[ROOT_ID].layout.size);
+        let size = Size::from_taffy(self.nodes[ROOT_ID].layout.size);
 
         if size.width == 0.0 || size.height == 0.0 {
             return Err(VectorizeError::InvalidSize);

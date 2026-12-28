@@ -109,34 +109,34 @@ pub type AlignSelf = AlignItems;
 /// Alias of [`AlignItems`].
 pub type JustifySelf = AlignItems;
 
-impl From<AlignItems> for taffy::AlignItems {
+impl AlignItems {
     #[inline]
-    fn from(alignment: AlignItems) -> Self {
-        match alignment {
-            AlignItems::Start => taffy::AlignItems::START,
-            AlignItems::End => taffy::AlignItems::END,
-            AlignItems::FlexStart => taffy::AlignItems::FLEX_START,
-            AlignItems::FlexEnd => taffy::AlignItems::FLEX_END,
-            AlignItems::Center => taffy::AlignItems::CENTER,
-            AlignItems::Baseline => taffy::AlignItems::BASELINE,
-            AlignItems::Stretch => taffy::AlignItems::STRETCH,
+    pub(crate) fn to_taffy(self) -> taffy::AlignItems {
+        match self {
+            Self::Start => taffy::AlignItems::START,
+            Self::End => taffy::AlignItems::END,
+            Self::FlexStart => taffy::AlignItems::FLEX_START,
+            Self::FlexEnd => taffy::AlignItems::FLEX_END,
+            Self::Center => taffy::AlignItems::CENTER,
+            Self::Baseline => taffy::AlignItems::BASELINE,
+            Self::Stretch => taffy::AlignItems::STRETCH,
         }
     }
 }
 
-impl From<AlignContent> for taffy::AlignContent {
+impl AlignContent {
     #[inline]
-    fn from(alignment: AlignContent) -> Self {
-        match alignment {
-            AlignContent::Start => taffy::AlignContent::START,
-            AlignContent::End => taffy::AlignContent::END,
-            AlignContent::FlexStart => taffy::AlignContent::FLEX_START,
-            AlignContent::FlexEnd => taffy::AlignContent::FLEX_END,
-            AlignContent::Center => taffy::AlignContent::CENTER,
-            AlignContent::Stretch => taffy::AlignContent::STRETCH,
-            AlignContent::SpaceBetween => taffy::AlignContent::SPACE_BETWEEN,
-            AlignContent::SpaceAround => taffy::AlignContent::SPACE_AROUND,
-            AlignContent::SpaceEvenly => taffy::AlignContent::SPACE_EVENLY,
+    pub(crate) fn to_taffy(self) -> taffy::AlignContent {
+        match self {
+            Self::Start => taffy::AlignContent::START,
+            Self::End => taffy::AlignContent::END,
+            Self::FlexStart => taffy::AlignContent::FLEX_START,
+            Self::FlexEnd => taffy::AlignContent::FLEX_END,
+            Self::Center => taffy::AlignContent::CENTER,
+            Self::Stretch => taffy::AlignContent::STRETCH,
+            Self::SpaceBetween => taffy::AlignContent::SPACE_BETWEEN,
+            Self::SpaceAround => taffy::AlignContent::SPACE_AROUND,
+            Self::SpaceEvenly => taffy::AlignContent::SPACE_EVENLY,
         }
     }
 }

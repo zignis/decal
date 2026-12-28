@@ -94,6 +94,5 @@ pub mod primitives;
 pub use decal_macros::*;
 //
 // Third party types re-export
-pub use taffy;
 pub use tiny_skia;
 pub use usvg;

@@ -18,13 +18,13 @@ pub enum FlexDirection {
     ColumnReverse,
 }
 
-impl From<FlexDirection> for taffy::FlexDirection {
-    fn from(direction: FlexDirection) -> Self {
-        match direction {
-            FlexDirection::Row => taffy::FlexDirection::Row,
-            FlexDirection::Column => taffy::FlexDirection::Column,
-            FlexDirection::RowReverse => taffy::FlexDirection::RowReverse,
-            FlexDirection::ColumnReverse => taffy::FlexDirection::ColumnReverse,
+impl FlexDirection {
+    pub(crate) fn to_taffy(self) -> taffy::FlexDirection {
+        match self {
+            Self::Row => taffy::FlexDirection::Row,
+            Self::Column => taffy::FlexDirection::Column,
+            Self::RowReverse => taffy::FlexDirection::RowReverse,
+            Self::ColumnReverse => taffy::FlexDirection::ColumnReverse,
         }
     }
 }

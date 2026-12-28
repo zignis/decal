@@ -259,7 +259,7 @@ impl<'a> LaidOutNode<'a> {
             visual.border_style,
             (w, h),
             self.radii,
-            Rect::from(self.layout.border),
+            Rect::from_taffy(self.layout.border),
             visual.border.has_only_colors(),
         )?;
 
@@ -306,7 +306,7 @@ impl<'a> LaidOutNode<'a> {
 
         let taffy::Size { width, height } = self.layout.size;
         let radius = self.radii;
-        let border = Rect::from(self.layout.border);
+        let border = Rect::from_taffy(self.layout.border);
         let clip = ClipPath::from_path(|out| {
             write_clip_path(
                 out,

@@ -15,13 +15,13 @@ pub enum FlexWrap {
     WrapReverse,
 }
 
-impl From<FlexWrap> for taffy::FlexWrap {
+impl FlexWrap {
     #[inline]
-    fn from(wrap: FlexWrap) -> Self {
-        match wrap {
-            FlexWrap::NoWrap => taffy::FlexWrap::NoWrap,
-            FlexWrap::Wrap => taffy::FlexWrap::Wrap,
-            FlexWrap::WrapReverse => taffy::FlexWrap::WrapReverse,
+    pub(crate) fn to_taffy(self) -> taffy::FlexWrap {
+        match self {
+            Self::NoWrap => taffy::FlexWrap::NoWrap,
+            Self::Wrap => taffy::FlexWrap::Wrap,
+            Self::WrapReverse => taffy::FlexWrap::WrapReverse,
         }
     }
 }

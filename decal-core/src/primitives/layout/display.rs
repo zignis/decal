@@ -20,14 +20,14 @@ pub enum Display {
     None,
 }
 
-impl From<Display> for taffy::Display {
-    fn from(display: Display) -> Self {
-        match display {
-            Display::Block => taffy::Display::Block,
-            Display::Flex => taffy::Display::Flex,
+impl Display {
+    pub(crate) fn to_taffy(self) -> taffy::Display {
+        match self {
+            Self::Block => taffy::Display::Block,
+            Self::Flex => taffy::Display::Flex,
             #[cfg(feature = "grid")]
-            Display::Grid => taffy::Display::Grid,
-            Display::None => taffy::Display::None,
+            Self::Grid => taffy::Display::Grid,
+            Self::None => taffy::Display::None,
         }
     }
 }
