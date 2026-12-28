@@ -354,7 +354,7 @@ mod tests {
     }
 
     fn plan_laid_out(scene: &LaidOutScene) -> Option<Backdrops> {
-        let size = Size::from(scene.node(ROOT_ID).layout.size);
+        let size = Size::from_taffy(scene.node(ROOT_ID).layout.size);
         Backdrops::plan(scene, size)
     }
 

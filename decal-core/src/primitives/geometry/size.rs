@@ -1,4 +1,7 @@
-use crate::primitives::Length;
+use crate::primitives::{
+    Length,
+    LengthPercentage,
+};
 
 /// The two-dimensional size expressed as a `width` and `height` pair.
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
@@ -39,14 +42,11 @@ impl<const AUTO: bool, const PERCENT: bool> Default for Size<Length<AUTO, PERCEN
     }
 }
 
-impl<T> From<taffy::geometry::Size<T>> for Size<T>
-where
-    T: Copy,
-{
-    fn from(value: taffy::Size<T>) -> Self {
+impl Size<f32> {
+    pub(crate) fn from_taffy(size: taffy::Size<f32>) -> Self {
         Self {
-            width: value.width,
-            height: value.height,
+            width: size.width,
+            height: size.height,
         }
     }
 }
