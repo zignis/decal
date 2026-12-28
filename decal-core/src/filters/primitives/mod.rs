@@ -10,6 +10,8 @@ mod drop_shadow;
 mod flood;
 mod gaussian_blur;
 mod image;
+#[cfg(feature = "serde")]
+mod json;
 mod merge;
 mod morphology;
 mod offset;
@@ -30,6 +32,11 @@ pub use drop_shadow::*;
 pub use flood::*;
 pub use gaussian_blur::*;
 pub use image::*;
+#[cfg(feature = "serde")]
+pub(super) use json::{
+    Primitives,
+    PrimitivesRef,
+};
 pub use merge::*;
 pub use morphology::*;
 pub use offset::*;
