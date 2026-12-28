@@ -590,7 +590,10 @@ mod tests {
         assert_eq!(schema["required"], json!(["name"]));
         assert_eq!(schema["additionalProperties"], false);
         assert_eq!(schema["properties"]["name"]["description"], "The name.");
-        assert_eq!(schema["properties"]["edges"]["description"], "All edges.");
+        assert_eq!(
+            schema["properties"]["edges"]["description"],
+            "All edges (intentional line break)."
+        );
         assert_eq!(
             schema["not"]["anyOf"].as_array().unwrap().len(),
             1,
