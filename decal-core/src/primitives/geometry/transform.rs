@@ -1,27 +1,29 @@
+use super::matrix3d::Matrix3d;
 use crate::utils::write_floats;
 use std::fmt::Write;
-use usvg::tiny_skia_path;
 
-#[derive(Debug, Clone)]
-enum RotationAnchor {
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum RotationAnchor {
     Center,          // rotate around object's center
     Origin,          // rotate around origin of system coords
     Point(f32, f32), // rotate around a point
 }
 
-#[derive(Debug, Clone)]
-enum TransformOperation {
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum TransformOperation {
     Translate(f32, f32),
     Scale(f32, f32),
     Rotate(f32, RotationAnchor),
+    RotateX(f32),
+    RotateY(f32),
     Skew(f32, f32),
 }
 
 /// The node transformation.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Transform {
-    initial_tf: Option<usvg::Transform>,
-    operations: Vec<TransformOperation>,
+    pub(crate) initial_tf: Option<usvg::Transform>,
+    pub(crate) operations: Vec<TransformOperation>,
 }
 
 impl Transform {
@@ -40,107 +42,113 @@ impl Transform {
         }
     }
 
+    /// Adds an operation that is applied after the current ones.
+    fn with(mut self, operation: TransformOperation) -> Self {
+        self.operations.push(operation);
+        self
+    }
+
     /// Translates the node along both axes.
-    pub fn translate<T>(mut self, value: T) -> Self
+    pub fn translate<T>(self, value: T) -> Self
     where
         T: IntoFloatPair,
     {
         let (x, y) = value.into_float_pair();
-        self.operations.push(TransformOperation::Translate(x, y));
-        self
+        self.with(TransformOperation::Translate(x, y))
     }
 
     /// Translates the node along the x-axis.
-    pub fn translate_x(mut self, value: f32) -> Self {
-        self.operations
-            .push(TransformOperation::Translate(value, 0.0));
-        self
+    pub fn translate_x(self, value: f32) -> Self {
+        self.with(TransformOperation::Translate(value, 0.0))
     }
 
     /// Translates the node along the y-axis.
-    pub fn translate_y(mut self, value: f32) -> Self {
-        self.operations
-            .push(TransformOperation::Translate(0.0, value));
-        self
+    pub fn translate_y(self, value: f32) -> Self {
+        self.with(TransformOperation::Translate(0.0, value))
     }
 
     /// Scales the node along both axes.
-    pub fn scale<T>(mut self, value: T) -> Self
+    pub fn scale<T>(self, value: T) -> Self
     where
         T: IntoFloatPair,
     {
         let (x, y) = value.into_float_pair();
-        self.operations.push(TransformOperation::Scale(x, y));
-        self
+        self.with(TransformOperation::Scale(x, y))
     }
 
     /// Scales the node along the x-axis.
-    pub fn scale_x(mut self, value: f32) -> Self {
-        self.operations.push(TransformOperation::Scale(value, 1.0));
-        self
+    pub fn scale_x(self, value: f32) -> Self {
+        self.with(TransformOperation::Scale(value, 1.0))
     }
 
     /// Scales the node along the y-axis.
-    pub fn scale_y(mut self, value: f32) -> Self {
-        self.operations.push(TransformOperation::Scale(1.0, value));
-        self
+    pub fn scale_y(self, value: f32) -> Self {
+        self.with(TransformOperation::Scale(1.0, value))
     }
 
     /// Rotates the node around its center.
     ///
     /// The angle is in degrees.
-    pub fn rotate(mut self, angle: f32) -> Self {
-        self.operations
-            .push(TransformOperation::Rotate(angle, RotationAnchor::Center));
-        self
+    pub fn rotate(self, angle: f32) -> Self {
+        self.with(TransformOperation::Rotate(angle, RotationAnchor::Center))
     }
 
     /// Rotates the node around the coordinate origin.
     ///
     /// The angle is in degrees.
-    pub fn rotate_origin(mut self, angle: f32) -> Self {
-        self.operations
-            .push(TransformOperation::Rotate(angle, RotationAnchor::Origin));
-        self
+    pub fn rotate_origin(self, angle: f32) -> Self {
+        self.with(TransformOperation::Rotate(angle, RotationAnchor::Origin))
     }
 
     /// Rotates the node around a specific point.
     ///
     /// The angle is in degrees.
-    pub fn rotate_at(mut self, angle: f32, x: f32, y: f32) -> Self {
-        self.operations.push(TransformOperation::Rotate(
+    pub fn rotate_at(self, angle: f32, x: f32, y: f32) -> Self {
+        self.with(TransformOperation::Rotate(
             angle,
             RotationAnchor::Point(x, y),
-        ));
-        self
+        ))
+    }
+
+    /// Rotates the node around the horizontal axis through its center without
+    /// perspective.
+    ///
+    /// The angle is in degrees.
+    pub fn rotate_x(self, angle: f32) -> Self {
+        self.with(TransformOperation::RotateX(angle))
+    }
+
+    /// Rotates the node around the vertical axis through its center without
+    /// perspective.
+    ///
+    /// The angle is in degrees.
+    pub fn rotate_y(self, angle: f32) -> Self {
+        self.with(TransformOperation::RotateY(angle))
     }
 
     /// Skews the node along both axes.
     ///
     /// The angles are in degrees.
-    pub fn skew<T>(mut self, value: T) -> Self
+    pub fn skew<T>(self, value: T) -> Self
     where
         T: IntoFloatPair,
     {
         let (x, y) = value.into_float_pair();
-        self.operations.push(TransformOperation::Skew(x, y));
-        self
+        self.with(TransformOperation::Skew(x, y))
     }
 
     /// Skews the node along the x-axis.
     ///
     /// The angle is in degrees.
-    pub fn skew_x(mut self, angle: f32) -> Self {
-        self.operations.push(TransformOperation::Skew(angle, 0.0));
-        self
+    pub fn skew_x(self, angle: f32) -> Self {
+        self.with(TransformOperation::Skew(angle, 0.0))
     }
 
     /// Skews the node along the y-axis.
     ///
     /// The angle is in degrees.
-    pub fn skew_y(mut self, angle: f32) -> Self {
-        self.operations.push(TransformOperation::Skew(0.0, angle));
-        self
+    pub fn skew_y(self, angle: f32) -> Self {
+        self.with(TransformOperation::Skew(0.0, angle))
     }
 
     /// Resolves the operations into a single matrix.
@@ -153,61 +161,57 @@ impl Transform {
         translate: (f32, f32),
         size: (f32, f32),
     ) -> usvg::Transform {
-        let mut tf = self
+        let initial = self
             .initial_tf
             .unwrap_or_default()
             .post_translate(translate.0, translate.1);
-
-        let center = tiny_skia_path::Point {
-            x: pos.0 + size.0 / 2.0,
-            y: pos.1 + size.1 / 2.0,
-        };
+        let mut tf = Matrix3d::from(initial);
+        let center = [pos.0 + size.0 / 2.0, pos.1 + size.1 / 2.0, 0.0];
 
         for op in &self.operations {
             // center of obj before ops
-            let mut before = center;
-            tf.map_point(&mut before);
-            let mut recenter = true;
+            let before = tf.map_point(center);
 
-            match *op {
-                TransformOperation::Translate(x, y) => {
-                    tf = tf.post_translate(x, y);
-                    recenter = false;
+            let (step, recenter) = match *op {
+                TransformOperation::Translate(x, y) => (Matrix3d::from_translate(x, y, 0.0), false),
+                TransformOperation::Scale(x, y) => (usvg::Transform::from_scale(x, y).into(), true),
+                TransformOperation::Rotate(angle, RotationAnchor::Center) => {
+                    (usvg::Transform::from_rotate(angle).into(), true)
                 }
-
-                TransformOperation::Scale(x, y) => {
-                    tf = tf.post_scale(x, y);
+                TransformOperation::Rotate(angle, RotationAnchor::Origin) => {
+                    (usvg::Transform::from_rotate(angle).into(), false)
                 }
-
-                TransformOperation::Rotate(angle, ref anchor) => match anchor {
-                    RotationAnchor::Center => {
-                        tf = tf.post_rotate(angle);
-                    }
-                    RotationAnchor::Origin => {
-                        tf = tf.post_rotate(angle);
-                        recenter = false;
-                    }
-                    RotationAnchor::Point(x, y) => {
-                        tf = tf.post_rotate_at(angle, *x, *y);
-                        recenter = false;
-                    }
-                },
-
-                TransformOperation::Skew(x, y) => {
-                    tf = tf.post_concat(skew_transform(x, y));
+                TransformOperation::Rotate(angle, RotationAnchor::Point(x, y)) => {
+                    (usvg::Transform::from_rotate_at(angle, x, y).into(), false)
                 }
-            }
+                TransformOperation::RotateX(angle) => (Matrix3d::from_rotate_x(angle), true),
+                TransformOperation::RotateY(angle) => (Matrix3d::from_rotate_y(angle), true),
+                TransformOperation::Skew(x, y) => (skew_transform(x, y).into(), true),
+            };
+
+            tf = tf.then(&step);
 
             if recenter {
-                let mut after = center;
                 // center of obj after ops
-                tf.map_point(&mut after);
-                tf = tf.post_translate(before.x - after.x, before.y - after.y);
+                let after = tf.map_point(center);
+                let shift = Matrix3d::from_translate(
+                    before[0] - after[0],
+                    before[1] - after[1],
+                    before[2] - after[2],
+                );
+                tf = tf.then(&shift);
             }
         }
 
-        tf
+        tf.to_2d()
     }
+}
+
+/// Returns `true` if shapes drawn with the transform can be seen. Transforms
+/// that are not valid count as having no area.
+pub(crate) fn has_area(tf: usvg::Transform) -> bool {
+    let determinant = tf.sx * tf.sy - tf.kx * tf.ky;
+    tf.is_valid() && determinant != 0.0
 }
 
 /// Creates a skew transform from angles in degrees.
@@ -488,6 +492,92 @@ mod tests {
             ),
             r#" transform="matrix(1 1 0 1 0 -5)""#
         );
+    }
+
+    //
+
+    #[test]
+    fn rotates_about_x_axis() {
+        assert_eq!(
+            transform_sink(
+                Transform::new().rotate_x(60.0),
+                (0.0, 0.0),
+                (0.0, 0.0),
+                (10.0, 10.0)
+            ),
+            r#" transform="matrix(1 0 0 0.5 0 2.5)""#
+        );
+    }
+
+    #[test]
+    fn rotates_about_y_axis() {
+        assert_eq!(
+            transform_sink(
+                Transform::new().rotate_y(60.0),
+                (0.0, 0.0),
+                (0.0, 0.0),
+                (10.0, 10.0)
+            ),
+            r#" transform="matrix(0.5 0 0 1 2.5 0)""#
+        );
+    }
+
+    #[test]
+    fn shows_back_face_mirrored() {
+        assert_eq!(
+            transform_sink(
+                Transform::new().rotate_y(180.0),
+                (0.0, 0.0),
+                (0.0, 0.0),
+                (10.0, 10.0)
+            ),
+            r#" transform="matrix(-1 0 0 1 10 0)""#
+        );
+    }
+
+    #[test]
+    fn composes_rotations_in_3d() {
+        // depth of the first rotation becomes a skew after the second
+        assert_eq!(
+            transform_sink(
+                Transform::new().rotate_y(60.0).rotate_x(-45.0),
+                (0.0, 0.0),
+                (0.0, 0.0),
+                (10.0, 10.0)
+            ),
+            r#" transform="matrix(0.5 -0.6124 0 0.7071 2.5 4.5263)""#
+        );
+    }
+
+    #[test]
+    fn rotates_after_other_operations() {
+        assert_eq!(
+            transform_sink(
+                Transform::new().translate_x(5.0).rotate_y(60.0),
+                (0.0, 0.0),
+                (0.0, 0.0),
+                (10.0, 10.0)
+            ),
+            r#" transform="matrix(0.5 0 0 1 7.5 0)""#
+        );
+    }
+
+    #[test]
+    fn collapses_edge_on_nodes() {
+        let resolve = |tf: Transform| tf.resolve((0.0, 0.0), (0.0, 0.0), (10.0, 10.0));
+
+        assert!(!has_area(resolve(Transform::new().rotate_y(90.0))));
+        assert!(!has_area(resolve(Transform::new().rotate_x(-90.0))));
+        assert!(!has_area(resolve(
+            Transform::new().rotate(30.0).rotate_x(270.0)
+        )));
+        assert!(!has_area(resolve(Transform::new().scale(0.0))));
+        assert!(!has_area(resolve(Transform::new().scale_y(1e-8))));
+        assert!(!has_area(resolve(Transform::new().rotate_x(f32::NAN))));
+
+        assert!(has_area(resolve(Transform::new())));
+        assert!(has_area(resolve(Transform::new().rotate_y(89.0))));
+        assert!(has_area(resolve(Transform::new().rotate_y(180.0))));
     }
 
     //
