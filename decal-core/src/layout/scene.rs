@@ -8,10 +8,8 @@ use crate::{
     svg::Resources,
 };
 use hashbrown::HashSet;
-use smallvec::SmallVec;
 
 pub(crate) const ROOT_ID: usize = 0;
-const INLINE_FRAG_CASCADE: usize = 16;
 
 // rough avg len of a node
 const NODE_LEN: usize = 128;
@@ -33,23 +31,34 @@ pub struct Scene {
 impl Scene {
     /// Creates a new scene with the given root node.
     pub fn new(root: Node) -> Self {
-        let mut resources = Resources::default();
-        let mut image_refs = HashSet::new();
-        register_node(&root, &mut resources, &mut image_refs);
+        Self::with_nodes(vec![root])
+    }
 
-        Self {
-            resources,
-            nodes: vec![root],
-            image_refs,
-        }
+    /// Creates a scene from its nodes (first one is the root node).
+    #[cfg(feature = "serde")]
+    fn from_nodes(mut nodes: Vec<Node>) -> Self {
+        cascade_typography(&mut nodes, &Typography::default());
+        Self::with_nodes(nodes)
     }
 
     #[cfg(test)]
     pub(crate) fn empty() -> Self {
+        Self::with_nodes(Vec::new())
+    }
+
+    /// Creates a scene that owns the resources and images of its nodes.
+    fn with_nodes(nodes: Vec<Node>) -> Self {
+        let mut resources = Resources::default();
+        let mut image_refs = HashSet::new();
+
+        for node in &nodes {
+            register_node(node, &mut resources, &mut image_refs);
+        }
+
         Self {
-            resources: Resources::default(),
-            nodes: Vec::new(),
-            image_refs: HashSet::new(),
+            resources,
+            nodes,
+            image_refs,
         }
     }
 
@@ -75,13 +84,7 @@ impl Scene {
     /// If the parent node is atomic and cannot contain children.
     pub fn append_child(&mut self, parent_id: NodeId, mut child: Node) -> NodeId {
         self.assert_non_atomic(parent_id);
-        let parent = self.node(parent_id);
-        child.typography.cascade_from(&parent.typography);
-
-        if let NodeKind::Text(ref mut meta) = child.kind {
-            meta.inherit(&child.typography);
-        }
-
+        child.inherit(&self.node(parent_id).typography);
         register_node(&child, &mut self.resources, &mut self.image_refs);
 
         let child_id = self.nodes.len();
@@ -103,7 +106,7 @@ impl Scene {
         self.assert_non_atomic(parent_id);
 
         let parent_typography = &self.node(parent_id).typography;
-        cascade_typography_subtree(&mut scene.nodes, parent_typography);
+        cascade_typography(&mut scene.nodes, parent_typography);
 
         let root_id = self.nodes.len(); // scene root node
         self.nodes.reserve(scene.nodes.len()); // pre-allocation
@@ -182,24 +185,125 @@ fn register_node(node: &Node, resources: &mut Resources, image_refs: &mut HashSe
 }
 
 /// Cascades typography values through a subtree rooted at the first node.
-fn cascade_typography_subtree(nodes: &mut [Node], parent_typography: &Typography) {
-    let mut stack: SmallVec<[(usize, Typography); INLINE_FRAG_CASCADE]> = SmallVec::new();
-    stack.push((ROOT_ID, parent_typography.clone()));
+///
+/// `parent_typography` is the typography of the parent of the root.
+fn cascade_typography(nodes: &mut [Node], parent_typography: &Typography) {
+    nodes[ROOT_ID].inherit(parent_typography);
 
-    while let Some((idx, mut parent)) = stack.pop() {
-        let node = &mut nodes[idx];
-        node.typography.cascade_from(&parent);
+    // every node comes before its children
+    for id in 0..nodes.len() {
+        let (parents, descendants) = nodes.split_at_mut(id + 1);
+        let parent = &parents[id];
 
-        if let NodeKind::Text(ref mut meta) = node.kind {
-            meta.inherit(&node.typography);
+        for child_id in &parent.children {
+            descendants[child_id - parents.len()].inherit(&parent.typography);
         }
+    }
+}
 
-        if !node.children.is_empty() {
-            parent = node.typography.clone();
+#[cfg(feature = "serde")]
+mod json {
+    use super::Scene;
+    use crate::{
+        json::{
+            schema::impl_schema,
+            with_path,
+        },
+        layout::{
+            NodeSeed,
+            write_nodes,
+        },
+    };
+    use serde::{
+        Deserialize,
+        Deserializer,
+        Serialize,
+        Serializer,
+        de::DeserializeSeed,
+    };
+    use serde_path_to_error::{
+        Segment,
+        Track,
+    };
+
+    /// Writes the scene as a tree of nodes.
+    impl Serialize for Scene {
+        fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+        where
+            S: Serializer,
+        {
+            write_nodes(self.nodes(), serializer)
         }
+    }
 
-        for &child in &node.children {
-            stack.push((child, parent.clone()));
+    /// Reads a scene from a tree of nodes.
+    impl<'de> Deserialize<'de> for Scene {
+        fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+        where
+            D: Deserializer<'de>,
+        {
+            let mut nodes = Vec::new();
+            let mut track = Track::new();
+
+            NodeSeed(&mut nodes)
+                .deserialize(serde_path_to_error::Deserializer::new(
+                    deserializer,
+                    &mut track,
+                ))
+                .map_err(|error| {
+                    let path = track.path();
+                    // errors of the root node and of invalid keys have no path
+                    match path.iter().next_back() {
+                        None | Some(Segment::Unknown) => error,
+                        Some(_) => with_path(&path.to_string(), error),
+                    }
+                })?;
+
+            Ok(Self::from_nodes(nodes))
+        }
+    }
+
+    impl_schema!("Scene" [] Scene, |generator| {
+        generator.subschema_for::<crate::layout::NodeTree>()
+    });
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use hashbrown::HashSet;
+        use serde_json::json;
+
+        // places of all images are known after a scene is read so that the engine can
+        // fetch them.
+        #[test]
+        fn images_of_a_scene_are_known() {
+            let images = HashSet::from(["a.png".to_string()]);
+
+            for json in [
+                json!({ "type": "image", "source": "a.png", "size": 8 }),
+                json!({ "type": "row", "background": { "type": "image", "source": "a.png" } }),
+                json!({ "type": "row", "border": { "type": "image", "source": "a.png" } }),
+                json!({ "type": "row", "color": { "type": "image", "source": "a.png" } }),
+                json!({
+                    "type": "text",
+                    "content": "",
+                    "stencil": { "type": "image", "source": "a.png" },
+                }),
+                json!({
+                    "type": "text",
+                    "content": { "content": "a", "color": { "type": "image", "source": "a.png" } },
+                }),
+                json!({ "type": "path", "data": "", "fill": { "type": "image", "source": "a.png" } }),
+                json!({ "type": "path", "data": "", "stroke": { "type": "image", "source": "a.png" } }),
+                json!({ "type": "row", "fx": { "primitives": [{ "type": "image", "href": "a.png" }] } }),
+                json!({
+                    "type": "row",
+                    "backdrop_fx": { "primitives": [{ "type": "image", "href": "a.png" }] },
+                }),
+            ] {
+                let scene: Scene = serde_json::from_value(json.clone()).unwrap();
+                assert_eq!(scene.image_refs, images, "{json}");
+            }
         }
     }
 }
