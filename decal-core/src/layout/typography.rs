@@ -20,6 +20,8 @@ pub(crate) struct Typography {
     pub(crate) color: Option<Paint>,
     pub(crate) style: Option<FontStyle>,
     pub(crate) letter_spacing: Option<f32>,
+    pub(crate) features: Option<FontFeatures>,
+    pub(crate) tab_size: Option<u16>,
     pub(crate) align: Option<TextAlign>,
     pub(crate) wrap: Option<TextWrap>,
     pub(crate) ellipsize: Option<Ellipsize>,
@@ -47,6 +49,8 @@ impl Typography {
         inherit!(color);
         inherit!(style);
         inherit!(letter_spacing);
+        inherit!(features);
+        inherit!(tab_size);
         inherit!(align);
         inherit!(wrap);
         inherit!(ellipsize);
