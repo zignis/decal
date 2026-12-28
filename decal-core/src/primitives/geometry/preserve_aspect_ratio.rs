@@ -1,39 +1,41 @@
 use crate::utils::IsDefault;
-use enum_display::EnumDisplay;
 use std::fmt::{
     Display,
     Formatter,
 };
 
-#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, EnumDisplay)]
-enum Align {
-    #[display("none")]
+#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, strum::Display)]
+#[strum(serialize_all = "camelCase")]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(rename_all = "snake_case")
+)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
+pub(crate) enum Align {
+    #[cfg_attr(feature = "serde", serde(rename = "align_none"))]
     None,
-    #[display("xMinYMin")]
     XMinYMin,
-    #[display("xMidYMin")]
     XMidYMin,
-    #[display("xMaxYMin")]
     XMaxYMin,
-    #[display("xMinYMid")]
     XMinYMid,
-    #[display("xMidYMid")]
     XMidYMid,
-    #[display("xMaxYMid")]
     XMaxYMid,
-    #[display("xMinYMax")]
     XMinYMax,
-    #[display("xMidYMax")]
     XMidYMax,
-    #[display("xMaxYMax")]
     XMaxYMax,
 }
 
-#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, EnumDisplay)]
-enum MeetOrSlice {
-    #[display("meet")]
+#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, strum::Display)]
+#[strum(serialize_all = "lowercase")]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(rename_all = "snake_case")
+)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
+pub(crate) enum MeetOrSlice {
     Meet,
-    #[display("slice")]
     Slice,
 }
 
@@ -43,7 +45,7 @@ enum MeetOrSlice {
 ///
 /// <https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/preserveAspectRatio>
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone)]
-pub struct PreserveAspectRatio(Align, MeetOrSlice);
+pub struct PreserveAspectRatio(pub(crate) Align, pub(crate) MeetOrSlice);
 
 impl Default for PreserveAspectRatio {
     fn default() -> Self {

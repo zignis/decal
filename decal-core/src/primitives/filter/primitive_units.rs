@@ -1,19 +1,23 @@
 use crate::utils::IsDefault;
-use enum_display::EnumDisplay;
 
 /// The coordinate system used by filter primitives.
 ///
 /// # Reference
 ///
 /// <https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/primitiveUnits>
-#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, EnumDisplay)]
+#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, strum::Display)]
+#[strum(serialize_all = "camelCase")]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(rename_all = "snake_case")
+)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub enum PrimitiveUnits {
     /// Coordinates are relative to the bounding box of the filtered element.
-    #[display("objectBoundingBox")]
     ObjectBoundingBox,
     /// Coordinates are interpreted in the current user coordinate system.
     #[default]
-    #[display("userSpaceOnUse")]
     UserSpaceOnUse,
 }
 

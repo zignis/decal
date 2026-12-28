@@ -1,5 +1,11 @@
 /// Specifies how a node is positioned within its parent layout.
-#[derive(Debug, Copy, Clone, Default)]
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Default)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(rename_all = "snake_case")
+)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[non_exhaustive]
 pub enum Position {
     /// Positions the node relative to its computed layout position.

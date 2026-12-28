@@ -1,12 +1,18 @@
 use crate::utils::IsDefault;
-use enum_display::EnumDisplay;
 
 /// Specifies how a node's pixels are blended with the backdrop (background).
 ///
 /// # Reference
 ///
 /// <https://drafts.csswg.org/compositing-2>
-#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, EnumDisplay)]
+#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, strum::Display)]
+#[strum(serialize_all = "kebab-case")]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(rename_all = "snake_case")
+)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[non_exhaustive]
 pub enum BlendMode {
     /// The node is rendered without any blending.
@@ -15,7 +21,6 @@ pub enum BlendMode {
     ///
     /// <https://drafts.csswg.org/compositing-2/#blendingnormal>
     #[default]
-    #[display("normal")]
     Normal,
     /// Selects the darker of the backdrop and source colors. Areas lighter than
     /// the backdrop remain unchanged.
@@ -23,7 +28,6 @@ pub enum BlendMode {
     /// # Reference
     ///
     /// <https://drafts.csswg.org/compositing-2/#blendingdarken>
-    #[display("darken")]
     Darken,
     /// Multiplies the source and backdrop colors.
     ///
@@ -33,7 +37,6 @@ pub enum BlendMode {
     /// # Reference
     ///
     /// <https://drafts.csswg.org/compositing-2/#blendingmultiply>
-    #[display("multiply")]
     Multiply,
     /// Darkens the backdrop color to reflect the source color.
     ///
@@ -42,7 +45,6 @@ pub enum BlendMode {
     /// # Reference
     ///
     /// <https://drafts.csswg.org/compositing-2/#blendingcolorburn>
-    #[display("color-burn")]
     ColorBurn,
     /// Selects the lighter of the backdrop and source colors.
     ///
@@ -51,7 +53,6 @@ pub enum BlendMode {
     /// # Reference
     ///
     /// <https://drafts.csswg.org/compositing-2/#blendinglighten>
-    #[display("lighten")]
     Lighten,
     /// Multiplies the complements of the source and backdrop colors.
     ///
@@ -61,7 +62,6 @@ pub enum BlendMode {
     /// # Reference
     ///
     /// <https://drafts.csswg.org/compositing-2/#blendingscreen>
-    #[display("screen")]
     Screen,
     /// Brightens the backdrop color based on the source color.
     ///
@@ -70,7 +70,6 @@ pub enum BlendMode {
     /// # Reference
     ///
     /// <https://drafts.csswg.org/compositing-2/#blendingcolordodge>
-    #[display("color-dodge")]
     ColorDodge,
     /// Multiplies or screens colors depending on the backdrop.
     ///
@@ -80,7 +79,6 @@ pub enum BlendMode {
     /// # Reference
     ///
     /// <https://drafts.csswg.org/compositing-2/#blendingoverlay>
-    #[display("overlay")]
     Overlay,
     /// Darkens or lightens colors depending on the source color.
     ///
@@ -92,7 +90,6 @@ pub enum BlendMode {
     /// <https://drafts.csswg.org/compositing-2/#blendingsoftlight>
     ///
     /// [`HardLight`]: Self::HardLight
-    #[display("soft-light")]
     SoftLight,
     /// Multiplies or screens colors depending on the source color.
     ///
@@ -101,7 +98,6 @@ pub enum BlendMode {
     /// # Reference
     ///
     /// <https://drafts.csswg.org/compositing-2/#blendinghardlight>
-    #[display("hard-light")]
     HardLight,
     /// Subtracts the darker color from the lighter one.
     ///
@@ -110,7 +106,6 @@ pub enum BlendMode {
     /// # Reference
     ///
     /// <https://drafts.csswg.org/compositing-2/#blendingdifference>
-    #[display("difference")]
     Difference,
     /// Similar to [`Difference`] but with lower contrast.
     ///
@@ -121,7 +116,6 @@ pub enum BlendMode {
     /// <https://drafts.csswg.org/compositing-2/#blendingexclusion>
     ///
     /// [`Difference`]: Self::Difference
-    #[display("exclusion")]
     Exclusion,
     /// Uses the hue of the source color and the saturation and luminosity of
     /// the backdrop color.
@@ -129,7 +123,6 @@ pub enum BlendMode {
     /// # Reference
     ///
     /// <https://drafts.csswg.org/compositing-2/#blendinghue>
-    #[display("hue")]
     Hue,
     /// Uses the saturation of the source color and the hue and luminosity of
     /// the backdrop color.
@@ -139,7 +132,6 @@ pub enum BlendMode {
     /// # Reference
     ///
     /// <https://drafts.csswg.org/compositing-2/#blendingsaturation>
-    #[display("saturation")]
     Saturation,
     /// Uses the hue and saturation of the source color and the luminosity of
     /// the backdrop color.
@@ -149,7 +141,6 @@ pub enum BlendMode {
     /// # Reference
     ///
     /// <https://drafts.csswg.org/compositing-2/#blendingcolor>
-    #[display("color")]
     Color,
     /// Uses the luminosity of the source color and the hue and saturation of
     /// the backdrop color.
@@ -161,7 +152,6 @@ pub enum BlendMode {
     /// <https://drafts.csswg.org/compositing-2/#blendingluminosity>
     ///
     /// [`Color`]: Self::Color
-    #[display("luminosity")]
     Luminosity,
 }
 

@@ -1,5 +1,11 @@
 /// The weight of the font.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Default)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize),
+    serde(rename_all = "snake_case")
+)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub enum FontWeight {
     /// Thin weight (`100`).
     Thin,
@@ -21,6 +27,7 @@ pub enum FontWeight {
     /// Black weight (`900`).
     Black,
     /// A custom font weight.
+    #[cfg_attr(feature = "serde", serde(untagged))]
     Value(u16),
 }
 

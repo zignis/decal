@@ -2,7 +2,13 @@
 ///
 /// - For flexbox, this aligns items along the cross axis.
 /// - For grid, this aligns items along the block axis.
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, Eq, PartialEq)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(rename_all = "snake_case")
+)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[non_exhaustive]
 pub enum AlignItems {
     /// Items are packed toward the start of the axis.
@@ -38,7 +44,13 @@ pub enum AlignItems {
 ///
 /// - For flexbox, this aligns content along the cross axis.
 /// - For grid, this aligns content along the block axis.
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, Eq, PartialEq)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(rename_all = "snake_case")
+)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[non_exhaustive]
 pub enum AlignContent {
     /// Items are packed toward the start of the axis.
@@ -101,13 +113,13 @@ impl From<AlignItems> for taffy::AlignItems {
     #[inline]
     fn from(alignment: AlignItems) -> Self {
         match alignment {
-            AlignItems::Start => taffy::AlignItems::Start,
-            AlignItems::End => taffy::AlignItems::End,
-            AlignItems::FlexStart => taffy::AlignItems::FlexStart,
-            AlignItems::FlexEnd => taffy::AlignItems::FlexEnd,
-            AlignItems::Center => taffy::AlignItems::Center,
-            AlignItems::Baseline => taffy::AlignItems::Baseline,
-            AlignItems::Stretch => taffy::AlignItems::Stretch,
+            AlignItems::Start => taffy::AlignItems::START,
+            AlignItems::End => taffy::AlignItems::END,
+            AlignItems::FlexStart => taffy::AlignItems::FLEX_START,
+            AlignItems::FlexEnd => taffy::AlignItems::FLEX_END,
+            AlignItems::Center => taffy::AlignItems::CENTER,
+            AlignItems::Baseline => taffy::AlignItems::BASELINE,
+            AlignItems::Stretch => taffy::AlignItems::STRETCH,
         }
     }
 }
@@ -116,15 +128,15 @@ impl From<AlignContent> for taffy::AlignContent {
     #[inline]
     fn from(alignment: AlignContent) -> Self {
         match alignment {
-            AlignContent::Start => taffy::AlignContent::Start,
-            AlignContent::End => taffy::AlignContent::End,
-            AlignContent::FlexStart => taffy::AlignContent::FlexStart,
-            AlignContent::FlexEnd => taffy::AlignContent::FlexEnd,
-            AlignContent::Center => taffy::AlignContent::Center,
-            AlignContent::Stretch => taffy::AlignContent::Stretch,
-            AlignContent::SpaceBetween => taffy::AlignContent::SpaceBetween,
-            AlignContent::SpaceAround => taffy::AlignContent::SpaceAround,
-            AlignContent::SpaceEvenly => taffy::AlignContent::SpaceEvenly,
+            AlignContent::Start => taffy::AlignContent::START,
+            AlignContent::End => taffy::AlignContent::END,
+            AlignContent::FlexStart => taffy::AlignContent::FLEX_START,
+            AlignContent::FlexEnd => taffy::AlignContent::FLEX_END,
+            AlignContent::Center => taffy::AlignContent::CENTER,
+            AlignContent::Stretch => taffy::AlignContent::STRETCH,
+            AlignContent::SpaceBetween => taffy::AlignContent::SPACE_BETWEEN,
+            AlignContent::SpaceAround => taffy::AlignContent::SPACE_AROUND,
+            AlignContent::SpaceEvenly => taffy::AlignContent::SPACE_EVENLY,
         }
     }
 }

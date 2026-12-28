@@ -1,19 +1,23 @@
 use crate::utils::IsDefault;
-use enum_display::EnumDisplay;
 
 /// The coordinate system used to interpret filter region geometry.
 ///
 /// # Reference
 ///
 /// <https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/filterUnits>
-#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, EnumDisplay)]
+#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, strum::Display)]
+#[strum(serialize_all = "camelCase")]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(rename_all = "snake_case")
+)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub enum FilterUnits {
     /// Coordinates are relative to the bounding box of the filtered element.
     #[default]
-    #[display("objectBoundingBox")]
     ObjectBoundingBox,
     /// Coordinates are interpreted in the current user coordinate system.
-    #[display("userSpaceOnUse")]
     UserSpaceOnUse,
 }
 

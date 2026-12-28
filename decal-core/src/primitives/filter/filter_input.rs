@@ -2,25 +2,22 @@ use crate::{
     filters::PrimitiveNode,
     svg::Iri,
 };
-use enum_display::EnumDisplay;
 use std::fmt::{
     Display,
     Formatter,
 };
 
-#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, EnumDisplay)]
-enum FilterInputInner {
-    #[display("SourceGraphic")]
+#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, strum::Display)]
+pub(crate) enum FilterInputInner {
     SourceGraphic,
-    #[display("SourceAlpha")]
     SourceAlpha,
-    #[display("{0}")]
+    #[strum(transparent)]
     Reference(Iri),
 }
 
 /// The input source for a filter primitive.
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone)]
-pub struct FilterInput(FilterInputInner);
+pub struct FilterInput(pub(crate) FilterInputInner);
 
 impl FilterInput {
     /// Uses the original graphic of the filtered element as input.
@@ -34,7 +31,7 @@ impl FilterInput {
     }
 
     /// Creates a filter input referencing the output of another primitive.
-    const fn reference(iri: Iri) -> Self {
+    pub(crate) const fn reference(iri: Iri) -> Self {
         Self(FilterInputInner::Reference(iri))
     }
 }
