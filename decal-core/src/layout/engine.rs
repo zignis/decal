@@ -133,6 +133,8 @@ impl Engine {
     /// provide a custom `href_string_resolver` in [`ImageOptions`].
     ///
     /// Returns the pixmap and the size of the scene before scaling.
+    ///
+    /// [`ImageOptions`]: crate::layout::ImageOptions
     pub fn rasterize(
         &mut self,
         scene: &Scene,
