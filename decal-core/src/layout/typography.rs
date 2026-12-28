@@ -1,10 +1,14 @@
-use crate::primitives::{
-    Ellipsize,
-    FontStyle,
-    FontWeight,
-    Paint,
-    TextAlign,
-    TextWrap,
+use crate::{
+    macros::node_properties,
+    primitives::{
+        Ellipsize,
+        FontFeatures,
+        FontStyle,
+        FontWeight,
+        Paint,
+        TextAlign,
+        TextWrap,
+    },
 };
 
 /// Stores both explicitly specified text properties and values inherited from
@@ -26,6 +30,36 @@ pub(crate) struct Typography {
     pub(crate) wrap: Option<TextWrap>,
     pub(crate) ellipsize: Option<Ellipsize>,
 }
+
+node_properties!(Typography {
+    TextStyle {
+        /// The color of the text.
+        "color" => [color],
+        /// The font family of the text.
+        "font_family" => [family],
+        /// The font size of the text.
+        "font_size" => [size] as Number,
+        /// The line height of the text.
+        "line_height" => [line_height] as Number,
+        /// The font weight of the text.
+        "font_weight" => [weight],
+        /// The font style of the text.
+        "font_style" => [style],
+        /// The space between the letters.
+        "letter_spacing" => [letter_spacing] as Number,
+        /// The OpenType features of the font.
+        "font_features" => [features],
+        /// The distance between tab stops as a number of spaces.
+        "tab_size" => [tab_size],
+        /// The horizontal alignment of the text.
+        "text_align" => [align],
+        /// Where lines of text can wrap.
+        "text_wrap" => [wrap],
+        /// Where text that does not fit is cut off and the number of lines
+        /// that are kept.
+        "ellipsize" => [ellipsize],
+    }
+});
 
 impl Typography {
     /// Cascades typography properties from a parent typography context.
