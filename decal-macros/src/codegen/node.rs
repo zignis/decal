@@ -14,8 +14,8 @@ use proc_macro2::{
     TokenStream,
 };
 use quote::{
-    format_ident,
     quote,
+    quote_spanned,
 };
 use syn::Error as SynError;
 
@@ -34,10 +34,11 @@ impl Tokenize for Node {
             }
         }
 
-        let scene_ident = Ident::new("main_scene", Span::mixed_site());
-        let node_kind_ident = format_ident!("{}", self.name);
+        let mixed_site = Span::mixed_site();
+        let scene_ident = Ident::new("main_scene", mixed_site);
+        let node_kind_ident = &self.name;
         let node_token = ident_gen.uniq(&format!("{}_node", self.name.to_string().to_lowercase()));
-        let ctor_args = &self.args;
+        let args = &self.args;
 
         // chain method calls for the node
         let method_call_tokens = self
@@ -60,19 +61,19 @@ impl Tokenize for Node {
             return quote! { #(#children_tokens)* };
         }
 
-        let node_expr = quote! {
-            #node_kind_ident::new(#ctor_args)
-                #(#method_call_tokens)*
-            .finish()
+        let node_expr = quote_spanned! { mixed_site =>
+            ::decal::capabilities::Drawable::finish(
+                ::decal::builders::#node_kind_ident::new(#args)
+                    #(#method_call_tokens)*
+            )
         };
 
         match parent_token {
             // root node
-            None => quote! {
+            None => quote_spanned! { mixed_site =>
                 {
-                    use decal::prelude::*;
-                    let mut #scene_ident = Scene::new(#node_expr);
-                    let mut #node_token = #scene_ident.root_id();
+                    let mut #scene_ident = ::decal::layout::Scene::new(#node_expr);
+                    let #node_token = #scene_ident.root_id();
                     #(#children_tokens)*
                     #scene_ident
                 }
@@ -80,10 +81,9 @@ impl Tokenize for Node {
             // child node
             Some(parent_id) => {
                 if self.is_scene() {
-                    let args = &self.args;
-                    quote! { #scene_ident.append_scene(#parent_id, #args); }
+                    quote_spanned! { mixed_site => #scene_ident.append_scene(#parent_id, #args); }
                 } else {
-                    quote! {
+                    quote_spanned! { mixed_site =>
                         let #node_token = #scene_ident.append_child(
                             #parent_id,
                             #node_expr
