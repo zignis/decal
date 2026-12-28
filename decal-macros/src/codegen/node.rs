@@ -24,12 +24,12 @@ impl Tokenize for Node {
         // this is a root node
         if parent_token.is_none() {
             if self.is_scene() {
-                return SynError::new_spanned(&self.name, "top-level node most not be a scene")
+                return SynError::new_spanned(&self.name, "top-level node must not be a scene")
                     .to_compile_error();
             }
 
             if self.is_snippet() {
-                return SynError::new_spanned(&self.name, "top-level node most not be a snippet")
+                return SynError::new_spanned(&self.name, "top-level node must not be a snippet")
                     .to_compile_error();
             }
         }
