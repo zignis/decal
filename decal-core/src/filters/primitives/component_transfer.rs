@@ -7,6 +7,7 @@ use crate::{
     macros::{
         ff32,
         nf32,
+        properties,
     },
     primitives::{
         ColorInterpolation,
@@ -31,18 +32,55 @@ use strict_num::{
 };
 
 #[derive(Debug, Hash, Eq, PartialEq, Clone, Default)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(
+        rename_all = "snake_case",
+        deny_unknown_fields,
+        expecting = "an object"
+    )
+)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema), schemars(inline))]
 enum TransferFunctionInner {
+    /// Keeps the values of the channel.
     #[default]
     Identity,
-    Table(Vec<NormalizedF32>),
-    Discrete(Vec<NormalizedF32>),
+    /// Interpolates between the values of a list.
+    Table(
+        #[cfg_attr(
+            feature = "serde",
+            serde(with = "crate::json::Numbers::<NormalizedF32>")
+        )]
+        Vec<NormalizedF32>,
+    ),
+    /// Uses the values of a list as steps.
+    Discrete(
+        #[cfg_attr(
+            feature = "serde",
+            serde(with = "crate::json::Numbers::<NormalizedF32>")
+        )]
+        Vec<NormalizedF32>,
+    ),
+    /// Calculates `slope * value + intercept`.
     Linear {
+        /// The factor of the value.
+        #[cfg_attr(feature = "serde", serde(with = "crate::json::Number::<FiniteF32>"))]
         slope: FiniteF32,
+        /// The number that is added to the result.
+        #[cfg_attr(feature = "serde", serde(with = "crate::json::Number::<FiniteF32>"))]
         intercept: FiniteF32,
     },
+    /// Calculates `amplitude * value^exponent + offset`.
     Gamma {
+        /// The factor of the value.
+        #[cfg_attr(feature = "serde", serde(with = "crate::json::Number::<FiniteF32>"))]
         amplitude: FiniteF32,
+        /// The exponent of the value.
+        #[cfg_attr(feature = "serde", serde(with = "crate::json::Number::<FiniteF32>"))]
         exponent: FiniteF32,
+        /// The number that is added to the result.
+        #[cfg_attr(feature = "serde", serde(with = "crate::json::Number::<FiniteF32>"))]
         offset: FiniteF32,
     },
 }
@@ -93,6 +131,8 @@ impl TransferFunctionInner {
 /// The channel component transfer function for the [`ComponentTransfer`] filter
 /// primitive.
 #[derive(Debug, Hash, Eq, PartialEq, Clone, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct TransferFunction(TransferFunctionInner);
 
 impl TransferFunction {
@@ -144,12 +184,12 @@ impl TransferFunction {
 /// The component transfer filter primitive.
 #[derive(Debug, Hash, Eq, PartialEq, Clone, SmartDefault)]
 pub struct ComponentTransfer {
-    input: Option<FilterInput>,
+    pub(crate) input: Option<FilterInput>,
     func_r: TransferFunction,
     func_g: TransferFunction,
     func_b: TransferFunction,
     func_a: TransferFunction,
-    region: FilterRegion,
+    pub(crate) region: FilterRegion,
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
 }
