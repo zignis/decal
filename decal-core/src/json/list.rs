@@ -285,6 +285,18 @@ where
     }
 }
 
+/// Reads the two fields of an enum value.
+#[cfg(feature = "grid")]
+pub(crate) fn read_pair<'de, D, A, B>(deserializer: D) -> Result<(A, B), D::Error>
+where
+    D: Deserializer<'de>,
+    A: DeserializeOwned,
+    B: DeserializeOwned,
+{
+    let Pair(first, second) = Pair::deserialize(deserializer)?;
+    Ok((first, second))
+}
+
 impl_schema!(inline [A: JsonSchema, B: JsonSchema] Pair<A, B>, |generator| {
     generator.subschema_for::<(A, B)>()
 });
