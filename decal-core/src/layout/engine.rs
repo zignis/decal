@@ -1,16 +1,10 @@
-#[cfg(fetch_async)]
-use crate::layout::fetch_image_async;
-#[cfg(fetch_sync)]
-use crate::layout::fetch_images_sync;
-#[cfg(fetch_any)]
-use crate::layout::is_remote_image;
 use crate::{
     error::{
         RasterizeError,
         VectorizeError,
     },
     layout::{
-        ImageOptions,
+        ImageCache,
         LaidOutScene,
         RasterizeOptions,
         Scene,
@@ -19,49 +13,14 @@ use crate::{
     },
     primitives::Size,
 };
-#[cfg(fetch_async)]
-use futures::future::join_all;
+#[cfg(not(fetch_sync))]
 use hashbrown::HashSet;
-use lru::LruCache;
-use parking_lot::Mutex;
 use smart_default::SmartDefault;
 use std::{
     fmt::Write,
     num::NonZeroUsize,
-    sync::Arc,
 };
 use tiny_skia::Pixmap;
-use usvg::{
-    ImageKind,
-    Tree,
-};
-
-/// Wrapper around the image data (to defer SVG parsing until rasterization).
-#[derive(Clone)]
-pub(crate) enum CachedImage {
-    Resolved(Box<ImageKind>),
-    #[cfg_attr(not(fetch_any), allow(dead_code))]
-    DeferredSvg(Arc<Vec<u8>>),
-}
-
-impl CachedImage {
-    pub(crate) fn into_image_kind(
-        self,
-        usvg_opts: &usvg::Options,
-        resolvers: &usvg::Resolvers,
-    ) -> Option<ImageKind> {
-        match self {
-            CachedImage::Resolved(kind) => Some(*kind),
-            CachedImage::DeferredSvg(data) => Tree::from_data(&data, usvg_opts, resolvers)
-                .ok()
-                .map(ImageKind::SVG),
-        }
-    }
-}
-
-/// Shared image cache type used to deduplicate decoded raster images across
-/// renders.
-pub(crate) type ImageCache = Arc<Mutex<LruCache<String, CachedImage>>>;
 
 /// Default capacity used for the image cache.
 const DEFAULT_IMAGE_CACHE_CAP: NonZeroUsize = NonZeroUsize::new(128).expect("128 is non-zero");
@@ -136,7 +95,7 @@ impl Engine {
     pub fn new(options: EngineOptions) -> Self {
         Self {
             fonts: options.fonts,
-            image_cache: Arc::new(Mutex::new(LruCache::new(options.image_cache_capacity))),
+            image_cache: ImageCache::new(options.image_cache_capacity),
         }
     }
 
@@ -155,7 +114,7 @@ impl Engine {
     /// clones of this engine.
     pub fn clear_caches(&mut self) {
         self.fonts.clear_caches();
-        self.image_cache.lock().clear();
+        self.image_cache.clear();
     }
 
     /// Rasterizes the given scene into a [`Pixmap`].
@@ -164,11 +123,11 @@ impl Engine {
     /// On WASM targets, this synchronous method cannot perform network
     /// requests. If your scene references external images, they will fail to
     #[cfg_attr(
-        fetch_async,
+        feature = "fetch-async",
         doc = " load. You must use [`rasterize_async`](Engine::rasterize_async) instead, or"
     )]
     #[cfg_attr(
-        not(fetch_async),
+        not(feature = "fetch-async"),
         doc = " load. You must use `rasterize_async` instead, or"
     )]
     /// provide a custom `href_string_resolver` in [`ImageOptions`].
@@ -180,13 +139,13 @@ impl Engine {
         options: &RasterizeOptions,
     ) -> Result<(Pixmap, Size<f32>), RasterizeError> {
         #[cfg(fetch_sync)]
-        let failed = self.preload_images(scene, &options.image);
+        let failed = self.image_cache.preload(scene, &options.image);
         #[cfg(not(fetch_sync))]
         let failed = HashSet::new();
         let output = self.render(scene, |scene, fonts, image_cache| {
             scene.rasterize(fonts, image_cache, &failed, options)
         });
-        self.cleanup_cache(&options.image);
+        self.image_cache.cleanup(&options.image);
         output
     }
 
@@ -199,17 +158,17 @@ impl Engine {
     /// Returns the pixmap and the size of the scene before scaling.
     ///
     /// [`rasterize`]: Engine::rasterize
-    #[cfg(fetch_async)]
+    #[cfg(feature = "fetch-async")]
     pub async fn rasterize_async(
         &mut self,
         scene: &Scene,
         options: &RasterizeOptions<'_>,
     ) -> Result<(Pixmap, Size<f32>), RasterizeError> {
-        let failed = self.preload_images_async(scene, &options.image).await;
+        let failed = self.image_cache.preload_async(scene, &options.image).await;
         let output = self.render(scene, |scene, fonts, image_cache| {
             scene.rasterize(fonts, image_cache, &failed, options)
         });
-        self.cleanup_cache(&options.image);
+        self.image_cache.cleanup(&options.image);
         output
     }
 
@@ -240,126 +199,6 @@ impl Engine {
         self.render(scene, |scene, fonts, _| {
             scene.stream_vector(destination, fonts, options)
         })
-    }
-
-    /// Preloads all external images refs in the scene into the cache
-    /// synchronously.
-    ///
-    /// Used on bare-metal with `fetch` feature. Returns the `href`s of images
-    /// that failed to load.
-    #[cfg(fetch_sync)]
-    fn preload_images(&self, scene: &Scene, opts: &ImageOptions) -> HashSet<String> {
-        let uncached = self.uncached_images(scene, opts);
-        let fetched = fetch_images_sync(&uncached, opts.fetch_timeout);
-        self.cache_images(&uncached, fetched)
-    }
-
-    /// Preloads all external images refs in the scene into the cache
-    /// asynchronously.
-    ///
-    /// Used on WASM targets and on bare-metal with `fetch-async` feature.
-    /// Returns the `href`s of images that failed to load.
-    #[cfg(fetch_async)]
-    async fn preload_images_async(
-        &self,
-        scene: &Scene,
-        opts: &ImageOptions<'_>,
-    ) -> HashSet<String> {
-        let uncached = self.uncached_images(scene, opts);
-        let fetches = uncached.iter().map(|&href| async move {
-            #[cfg(not(target_arch = "wasm32"))]
-            let image = fetch_image_async(href, opts.fetch_timeout).await;
-            #[cfg(target_arch = "wasm32")]
-            let image = fetch_image_async(href).await;
-            image.map(|image| (href.clone(), image))
-        });
-        let fetched = join_all(fetches).await.into_iter().flatten().collect();
-
-        self.cache_images(&uncached, fetched)
-    }
-
-    /// Returns the remote images of the scene that must be fetched.
-    ///
-    /// # Note
-    /// Grows the cache so it can hold every image of the scene.
-    #[cfg(fetch_any)]
-    fn uncached_images<'a>(&self, scene: &'a Scene, opts: &ImageOptions<'_>) -> Vec<&'a String> {
-        // the resolver loads images itself
-        if opts.href_string_resolver.is_some() {
-            return Vec::new();
-        }
-
-        let refs = scene.image_refs();
-        let mut cache = self.image_cache.lock();
-
-        if let Some(cap) = NonZeroUsize::new(refs.len())
-            && cap > cache.cap()
-        {
-            cache.resize(cap);
-        }
-
-        // `cache.get` promotes the images to the MRU pos; so they aren't evicted when
-        // fetching new images
-        refs.iter()
-            .filter(|href| is_remote_image(href))
-            .filter(|href| Self::must_refetch_image(href, opts) || cache.get(*href).is_none())
-            .collect()
-    }
-
-    /// Caches the fetched images and returns the `href`s that failed to load.
-    #[cfg(fetch_any)]
-    fn cache_images(
-        &self,
-        requested: &[&String],
-        fetched: Vec<(String, CachedImage)>,
-    ) -> HashSet<String> {
-        let mut failed = requested
-            .iter()
-            .map(|&href| href.clone())
-            .collect::<HashSet<_>>();
-        let mut cache = self.image_cache.lock();
-
-        for (href, image) in fetched {
-            failed.remove(&href);
-            cache.push(href, image);
-        }
-
-        failed
-    }
-
-    /// Returns `true` if the image referenced by `href` must be freshly
-    /// fetched.
-    #[cfg(fetch_any)]
-    fn must_refetch_image(href: &str, opts: &ImageOptions<'_>) -> bool {
-        opts.disable_caching
-            || opts.cache_ignore_list.iter().any(|item| item == href)
-            || opts.cache_ignore_fn.as_ref().is_some_and(|f| f(href))
-    }
-
-    /// Cleans up the image cache post rasterization.
-    fn cleanup_cache(&self, opts: &ImageOptions<'_>) {
-        if opts.disable_caching {
-            self.image_cache.lock().clear();
-            return;
-        }
-
-        let mut cache = self.image_cache.lock();
-
-        for href in &opts.cache_ignore_list {
-            cache.pop(href);
-        }
-
-        if let Some(ignore_fn) = &opts.cache_ignore_fn {
-            let stale = cache
-                .iter()
-                .map(|(key, _)| key.clone())
-                .filter(|key| ignore_fn(key))
-                .collect::<Vec<_>>();
-
-            for image in stale {
-                cache.pop(&image);
-            }
-        }
     }
 
     /// Computes the layout of the scene and renders it with `render`.
