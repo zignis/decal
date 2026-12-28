@@ -2,6 +2,8 @@
 
 mod corner;
 mod length;
+mod matrix3d;
+mod path_data;
 mod point;
 mod positive_f32_pair;
 mod preserve_aspect_ratio;
@@ -12,6 +14,7 @@ mod view_box;
 
 pub use corner::*;
 pub use length::*;
+pub use path_data::*;
 pub use point::*;
 pub use positive_f32_pair::*;
 pub use preserve_aspect_ratio::*;
