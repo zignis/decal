@@ -12,7 +12,7 @@ use std::fmt::{
     serde(rename_all = "snake_case")
 )]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
-pub(crate) enum Align {
+enum Align {
     #[cfg_attr(feature = "serde", serde(rename = "align_none"))]
     None,
     XMinYMin,
@@ -34,7 +34,7 @@ pub(crate) enum Align {
     serde(rename_all = "snake_case")
 )]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
-pub(crate) enum MeetOrSlice {
+enum MeetOrSlice {
     Meet,
     Slice,
 }
@@ -45,7 +45,7 @@ pub(crate) enum MeetOrSlice {
 ///
 /// <https://developer.mozilla.org/en-US/docs/Web/SVG/Reference/Attribute/preserveAspectRatio>
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone)]
-pub struct PreserveAspectRatio(pub(crate) Align, pub(crate) MeetOrSlice);
+pub struct PreserveAspectRatio(Align, MeetOrSlice);
 
 impl Default for PreserveAspectRatio {
     fn default() -> Self {
