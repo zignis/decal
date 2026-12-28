@@ -94,4 +94,4 @@ bench = false
 name = "decal_bench"
 path = "benches/main.rs"
 harness = false
-required-features = ["fetch-async", "helpers"]
+required-features = ["helpers"]
