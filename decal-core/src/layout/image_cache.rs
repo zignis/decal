@@ -68,7 +68,7 @@ impl ImageCache {
     /// Resolves and caches external images referenced by `href`.
     ///
     /// - `failed` holds the `href`s of images that failed to load while
-    /// preloading
+    ///   preloading
     /// - `resolvers` load images nested in SVG images.
     ///
     /// Returns `None` if the image cannot be loaded.
