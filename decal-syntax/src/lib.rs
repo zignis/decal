@@ -4,6 +4,7 @@
 //! and `text!` macros from [`decal`](https://docs.rs/decal).
 
 #![forbid(unsafe_code)]
+#![warn(clippy::expect_used, clippy::unwrap_used)]
 
 mod child;
 mod constants;
