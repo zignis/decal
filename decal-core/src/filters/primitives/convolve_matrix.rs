@@ -79,6 +79,27 @@ pub struct ConvolveMatrix {
     color_interpolation: ColorInterpolation,
 }
 
+properties!(ConvolveMatrix requires ["kernel_matrix"] {
+    /// The number of columns and rows of the matrix.
+    "order" => [order],
+    /// The numbers of the matrix row by row.
+    "kernel_matrix" => [kernel_matrix] as Numbers,
+    /// The number that the result is divided by.
+    "divisor" => [divisor] as Number,
+    /// The number that is added to the result.
+    "bias" => [bias] as Number,
+    /// The column of the matrix that is placed over the pixel.
+    "target_x" => [target_x],
+    /// The row of the matrix that is placed over the pixel.
+    "target_y" => [target_y],
+    /// How the input continues outside its edges.
+    "edge_mode" => [edge_mode],
+    /// Whether the alpha channel stays the same.
+    "preserve_alpha" => [preserve_alpha],
+    /// The color space of the calculations.
+    "color_interpolation" => [color_interpolation],
+});
+
 impl ConvolveMatrix {
     /// Creates a new [`ConvolveMatrix`] primitive with the provided kernel
     /// matrix.
