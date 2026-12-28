@@ -22,10 +22,10 @@ use strict_num::FiniteF32;
 )]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct ViewBox {
-    pub(crate) min_x: FiniteF32,
-    pub(crate) min_y: FiniteF32,
-    pub(crate) width: FiniteF32,
-    pub(crate) height: FiniteF32,
+    min_x: FiniteF32,
+    min_y: FiniteF32,
+    width: FiniteF32,
+    height: FiniteF32,
 }
 
 impl ViewBox {
