@@ -268,6 +268,11 @@ impl PrimitiveBuilder<'_, ComponentTransfer> {
         self
     }
 
+    /// Sets the transfer function of the three color channels.
+    pub(crate) fn func_rgb(self, func: TransferFunction) -> Self {
+        self.func_r(func.clone()).func_g(func.clone()).func_b(func)
+    }
+
     /// Sets the alpha channel transfer function.
     pub fn func_a(mut self, func: TransferFunction) -> Self {
         self.inner.func_a = func;
