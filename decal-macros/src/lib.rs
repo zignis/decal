@@ -1,4 +1,5 @@
-extern crate proc_macro;
+#![warn(clippy::expect_used, clippy::unwrap_used)]
+
 mod codegen;
 mod ident_gen;
 mod text;
