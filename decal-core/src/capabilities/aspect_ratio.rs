@@ -1,4 +1,6 @@
 use super::Drawable;
+#[cfg(feature = "serde")]
+pub(crate) use json::Ratio;
 
 /// Capability for configuring a fixed aspect ratio on node.
 pub trait AspectRatio: Drawable {
@@ -52,4 +54,79 @@ pub trait AspectRatio: Drawable {
     fn aspect_nine_sixteen(self) -> Self {
         self.aspect_ratio(Self::NINE_SIXTEEN)
     }
+}
+
+#[cfg(feature = "serde")]
+mod json {
+    use super::AspectRatio;
+    use crate::{
+        builders::Block,
+        json::{
+            FromJson,
+            Number,
+            from_name,
+            impl_deserialize,
+            schema::impl_schema,
+        },
+    };
+    use serde::{
+        Deserialize,
+        Serialize,
+        Serializer,
+    };
+
+    /// The name of an aspect ratio.
+    #[derive(Deserialize)]
+    #[serde(rename_all = "snake_case")]
+    #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema), schemars(inline))]
+    enum RatioName {
+        /// The aspect ratio 1:1.
+        Square,
+        /// The aspect ratio 3:2.
+        ThreeTwo,
+        /// The aspect ratio 4:3.
+        FourThree,
+        /// The aspect ratio 16:9.
+        SixteenNine,
+        /// The aspect ratio 9:16.
+        NineSixteen,
+    }
+
+    /// An aspect ratio written as a number.
+    pub(crate) struct Ratio(pub(crate) Option<f32>);
+
+    impl_deserialize!([] Ratio);
+
+    impl FromJson for Ratio {
+        const EXPECTED: &'static str = r#"a number or a ratio like "square" / "sixteen_nine""#;
+
+        fn from_number(number: f32) -> Option<Self> {
+            Some(Self(Some(number)))
+        }
+
+        fn from_text(text: &str) -> Option<Self> {
+            let ratio = match from_name(text)? {
+                RatioName::Square => Block::SQUARE,
+                RatioName::ThreeTwo => Block::THREE_TWO,
+                RatioName::FourThree => Block::FOUR_THREE,
+                RatioName::SixteenNine => Block::SIXTEEN_NINE,
+                RatioName::NineSixteen => Block::NINE_SIXTEEN,
+            };
+
+            Some(Self(Some(ratio)))
+        }
+    }
+
+    impl Serialize for Ratio {
+        fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+        where
+            S: Serializer,
+        {
+            Number(self.0).serialize(serializer)
+        }
+    }
+
+    impl_schema!("AspectRatio" [] Ratio, |generator| json_schema!({
+        "anyOf": [{ "type": "number" }, generator.subschema_for::<RatioName>()],
+    }));
 }
