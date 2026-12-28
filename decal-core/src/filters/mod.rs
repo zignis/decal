@@ -10,7 +10,11 @@ mod region;
 pub use context::*;
 pub use filter::*;
 #[cfg(feature = "serde")]
-pub(crate) use presets::Preset;
+use presets::{
+    Effect,
+    Preset,
+    write_preset,
+};
 pub use region::*;
 
 // export primitive properties in prelude
