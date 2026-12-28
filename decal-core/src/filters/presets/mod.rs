@@ -5,10 +5,18 @@ mod drop_shadow;
 mod grayscale;
 mod hue_rotate;
 mod invert;
+#[cfg(feature = "serde")]
+mod json;
 mod opacity;
 mod posterize;
 mod saturate;
 mod sepia;
+
+#[cfg(feature = "serde")]
+pub(super) use json::{
+    Effect,
+    write_preset,
+};
 
 use crate::primitives::Color;
 use strict_num::FiniteF32;
