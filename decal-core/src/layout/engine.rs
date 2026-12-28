@@ -531,7 +531,7 @@ mod tests {
     fn skips_unpainted_path() {
         let mut engine = Engine::new(EngineOptions::default());
         let scene = Scene::new(Path::new(triangle()).finish());
-      
+
         let (svg, _) = engine
             .vectorize(&scene, &VectorizeOptions::default())
             .unwrap();
