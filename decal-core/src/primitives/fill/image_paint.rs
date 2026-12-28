@@ -21,9 +21,9 @@ use strict_num::NormalizedF32;
 pub struct ImagePaint {
     source: ImageSource,
     #[default(nf32!(0.5))]
-    pub(crate) x: NormalizedF32,
+    x: NormalizedF32,
     #[default(nf32!(0.5))]
-    pub(crate) y: NormalizedF32,
+    y: NormalizedF32,
     #[default(NormalizedF32::ONE)]
     width: NormalizedF32,
     #[default(NormalizedF32::ONE)]
