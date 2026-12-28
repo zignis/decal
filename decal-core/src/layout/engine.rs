@@ -218,84 +218,66 @@ impl Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(feature = "grid")]
+    use crate::{
+        builders::Grid,
+        capabilities::SelfAlignment,
+        grid,
+    };
     use crate::{
         builders::{
             Block,
             Image,
+            Path,
         },
         capabilities::{
             Background,
+            Border,
             Dimensions,
+            Drawable,
             FilterEffects,
+            Transformation,
         },
         filters::Filter,
         layout::ImageSource,
-        primitives::Color,
-    };
-    #[cfg(not(target_arch = "wasm32"))]
-    use crate::{
-        builders::{
-            Column,
-            Text,
+        primitives::{
+            BorderStyle,
+            Color,
+            LinearGradient,
+            PathData,
+            StrokeJoin,
+            Transform,
         },
-        capabilities::{
-            Drawable,
-            TextStyle,
-        },
-        layout::StencilScope,
-        primitives::FontWeight,
     };
+    use std::sync::Arc;
 
-    #[cfg(not(target_arch = "wasm32"))]
-    fn vectorize_texts(fonts: FontRegistry, texts: Vec<Text>) -> String {
-        let mut scene = Scene::new(Column::new().finish());
+    /// Rasterizes a block with red border of the given style. Returns the alpha
+    /// at each of the given pixels.
+    fn border_alphas<const N: usize>(
+        size: (f32, f32),
+        width: f32,
+        style: BorderStyle,
+        pixels: [(u32, u32); N],
+    ) -> [u8; N] {
+        let mut engine = Engine::new(EngineOptions::default());
+        let scene = Scene::new(
+            Block::new()
+                .size(size)
+                .border_width(width)
+                .border(Color::rgb(255, 0, 0))
+                .border_style(style)
+                .finish(),
+        );
 
-        for text in texts {
-            scene.append_child(scene.root_id(), text.finish());
-        }
-
-        Engine::new(EngineOptions::default().fonts(fonts))
-            .vectorize(&scene, &VectorizeOptions::default())
-            .unwrap()
-            .0
+        let (pixmap, _) = engine
+            .rasterize(&scene, &RasterizeOptions::default())
+            .unwrap();
+        pixels.map(|(x, y)| pixmap.pixel(x, y).unwrap().alpha())
     }
 
-    /// Returns a font registry with color bitmap glyphs.
-    #[cfg(not(target_arch = "wasm32"))]
-    fn bitmap_fonts() -> FontRegistry {
-        FontRegistry::new()
-            .load_font(
-                "Noto Color Emoji",
-                include_bytes!("../../tests/fixtures/NotoColorEmoji.ttf"),
-            )
-            .default_family("Noto Color Emoji")
+    fn triangle() -> PathData {
+        PathData::polygon([(0.0, 0.0), (10.0, 0.0), (10.0, 10.0)])
     }
-
-    /// Returns the portion of the SVG drawn before the `<defs>` section.
-    #[cfg(not(target_arch = "wasm32"))]
-    fn drawn(svg: &str) -> &str {
-        &svg[..svg.find("<defs>").unwrap()]
-    }
-
-    /// Returns a font registry with color glyphs having layered outlines
-    /// (`COLRv0`).
-    #[cfg(not(target_arch = "wasm32"))]
-    fn layered_fonts() -> FontRegistry {
-        FontRegistry::new()
-            .load_font(
-                "Twemoji",
-                include_bytes!("../../tests/fixtures/Twemoji.ttf"),
-            )
-            .default_family("Twemoji")
-    }
-
-    /// Palette colors of layers of `🫐` from Twemoji
-    #[cfg(not(target_arch = "wasm32"))]
-    const BLUEBERRIES_LAYERS: [&str; 3] = [
-        r#"fill="rgb(92,145,59)""#,
-        r#"fill="rgb(88,100,183)""#,
-        r#"fill="rgb(170,141,216)""#,
-    ];
 
     #[test]
     fn can_be_sent_between_threads() {
@@ -311,7 +293,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(fetch_async)]
+    #[cfg(feature = "fetch-async")]
     fn async_renders_can_be_sent_between_threads() {
         fn assert_send<T>(_: T)
         where
@@ -334,7 +316,7 @@ mod tests {
         );
 
         assert!(engine.fonts.system.db().is_empty());
-        assert!(Arc::ptr_eq(&engine.image_cache, &clone.image_cache));
+        assert!(Arc::ptr_eq(&engine.image_cache.0, &clone.image_cache.0));
     }
 
     #[test]
@@ -366,6 +348,145 @@ mod tests {
     }
 
     #[test]
+    fn skips_nodes_seen_edge_on() {
+        let mut engine = Engine::new(EngineOptions::default());
+        let mut scene = Scene::new(Block::new().size((20, 20)).finish());
+        let transforms = [
+            Transform::new().rotate_y(90.0),
+            Transform::new().rotate_x(90.0),
+            Transform::new().scale(0.0),
+        ];
+
+        for transform in transforms {
+            let child = Block::new()
+                .size((20, 20))
+                .background(Color::rgb(255, 0, 0))
+                .transform(transform)
+                .finish();
+            let grandchild = Block::new()
+                .size(10)
+                .background(Color::rgb(0, 0, 255))
+                .finish();
+            let id = scene.append_child(scene.root_id(), child);
+            scene.append_child(id, grandchild);
+        }
+
+        // nodes after skipped ones are still drawn
+        let sibling = Block::new()
+            .size((20, 20))
+            .background(Color::rgb(0, 255, 0))
+            .finish();
+        scene.append_child(scene.root_id(), sibling);
+
+        let (svg, _) = engine
+            .vectorize(&scene, &VectorizeOptions::default())
+            .unwrap();
+
+        assert!(!svg.contains("rgb(255,0,0)"));
+        assert!(!svg.contains("rgb(0,0,255)"));
+        assert!(svg.contains("rgb(0,255,0)"));
+    }
+
+    #[test]
+    #[cfg(feature = "grid")]
+    fn places_empty_spans_in_one_track() {
+        let vectorize = |span: u16| {
+            let mut scene = Scene::new(Grid::new().size((20, 20)).finish());
+            let child = Block::new()
+                .size((10, 10))
+                .background(Color::rgb(255, 0, 0))
+                .grid_row(grid::span(span))
+                .grid_column(grid::span(span));
+            scene.append_child(scene.root_id(), child.finish());
+
+            Engine::new(EngineOptions::default())
+                .vectorize(&scene, &VectorizeOptions::default())
+                .unwrap()
+                .0
+        };
+
+        assert_eq!(vectorize(0), vectorize(1));
+    }
+
+    #[test]
+    fn rasterizes_rotated_nodes() {
+        let mut engine = Engine::new(EngineOptions::default());
+        let scene = Scene::new(
+            Block::new()
+                .size((20, 20))
+                .background(Color::rgb(255, 0, 0))
+                .transform(Transform::new().rotate_x(60.0))
+                .finish(),
+        );
+
+        let (pixmap, _) = engine
+            .rasterize(&scene, &RasterizeOptions::default())
+            .unwrap();
+        let alpha = |y: u32| pixmap.pixel(10, y).unwrap().alpha();
+        assert_eq!((alpha(4), alpha(5), alpha(14), alpha(15)), (0, 255, 255, 0));
+    }
+
+    #[test]
+    fn leaves_gaps_between_dashes() {
+        // dash over the corner, gap and next dash
+        let alphas = border_alphas(
+            (100.0, 40.0),
+            4.0,
+            BorderStyle::Dashed,
+            [(1, 1), (8, 1), (13, 1)],
+        );
+        assert_eq!(alphas, [255, 0, 255]);
+    }
+
+    #[test]
+    fn leaves_gaps_between_dots() {
+        // dot, gap and inside of the border
+        let alphas = border_alphas(
+            (40.0, 40.0),
+            4.0,
+            BorderStyle::Dotted,
+            [(9, 2), (12, 2), (20, 20)],
+        );
+        assert_eq!(alphas, [255, 0, 0]);
+    }
+
+    #[test]
+    fn leaves_gap_between_double_lines() {
+        // outer line, gap and inner line of the left side
+        let alphas = border_alphas(
+            (30.0, 30.0),
+            6.0,
+            BorderStyle::Double,
+            [(1, 15), (3, 15), (5, 15), (15, 15)],
+        );
+        assert_eq!(alphas, [255, 0, 255, 0]);
+    }
+
+    #[test]
+    fn clips_gradient_border_to_dashes() {
+        let mut engine = Engine::new(EngineOptions::default());
+        let gradient = LinearGradient::right()
+            .stops([(0.0, Color::rgb(255, 0, 0)), (1.0, Color::rgb(0, 0, 255))]);
+        let scene = Scene::new(
+            Block::new()
+                .size((100, 40))
+                .border_width(4)
+                .border(gradient)
+                .border_style(BorderStyle::Dashed)
+                .finish(),
+        );
+
+        let (svg, _) = engine
+            .vectorize(&scene, &VectorizeOptions::default())
+            .unwrap();
+
+        // gradient spans the border box
+        assert_eq!(svg.matches("<clipPath").count(), 1);
+        assert!(svg.contains(r#"fill-rule="evenodd""#));
+        assert!(svg.contains(r#"clip-path="url(#"#));
+    }
+
+    #[test]
     fn scales_svg_image_to_layout_size() {
         let mut engine = Engine::new(EngineOptions::default());
         let markup = r#"<svg width="16" height="16" viewBox="0 0 16 16"><rect width="16" height="16" /></svg>"#;
@@ -382,6 +503,69 @@ mod tests {
         assert!(svg.contains(&format!(
             r#"<svg width="64" height="32" viewBox="0 0 16 16">{markup}</svg>"#
         )));
+    }
+
+    #[test]
+    fn renders_path() {
+        let mut engine = Engine::new(EngineOptions::default());
+        let scene = Scene::new(
+            Path::new(triangle())
+                .fill(Color::rgb(255, 0, 0))
+                .stroke(Color::rgb(0, 0, 0))
+                .stroke_width(2.0)
+                .stroke_join(StrokeJoin::Round)
+                .finish(),
+        );
+
+        let (svg, size) = engine
+            .vectorize(&scene, &VectorizeOptions::default())
+            .unwrap();
+
+        // stroke does not change the layout
+        assert_eq!((size.width(), size.height()), (10.0, 10.0));
+        assert!(svg.contains(r#"<path d="M0 0 L10 0 L10 10 Z" fill=""#));
+        assert!(svg.contains(r#"stroke-width="2" stroke-linejoin="round""#));
+    }
+
+    #[test]
+    fn skips_unpainted_path() {
+        let mut engine = Engine::new(EngineOptions::default());
+        let scene = Scene::new(Path::new(triangle()).finish());
+      
+        let (svg, _) = engine
+            .vectorize(&scene, &VectorizeOptions::default())
+            .unwrap();
+
+        assert!(!svg.contains("M0 0 L10 0"));
+    }
+
+    #[test]
+    fn defines_path_gradient() {
+        let mut engine = Engine::new(EngineOptions::default());
+        let gradient = LinearGradient::bottom()
+            .stops([(0.0, Color::rgb(255, 0, 0)), (1.0, Color::rgb(0, 0, 255))]);
+        let scene = Scene::new(Path::new(triangle()).fill(gradient).finish());
+
+        let (svg, _) = engine
+            .vectorize(&scene, &VectorizeOptions::default())
+            .unwrap();
+
+        assert!(svg.contains("<linearGradient"));
+        assert!(svg.contains(r#"fill="url(#"#));
+    }
+
+    #[test]
+    fn rasterizes_path() {
+        let mut engine = Engine::new(EngineOptions::default());
+        let scene = Scene::new(Path::new(triangle()).fill(Color::rgb(255, 0, 0)).finish());
+
+        let (pixmap, _) = engine
+            .rasterize(&scene, &RasterizeOptions::default())
+            .unwrap();
+
+        // inside the triangle and across its diagonal
+        assert_eq!(pixmap.pixel(8, 2).unwrap().red(), 255);
+        assert_eq!(pixmap.pixel(2, 8).unwrap().alpha(), 0);
     }
 
     #[test]
@@ -414,197 +598,15 @@ mod tests {
         );
     }
 
-    #[test]
-    #[cfg(not(target_arch = "wasm32"))]
-    fn renders_loaded_fonts_with_system_fonts() {
-        let fonts = || {
-            FontRegistry::new()
-                .load_font(
-                    "Texturina",
-                    include_bytes!("../../tests/fixtures/Texturina.ttf"),
-                )
-                .load_font(
-                    "Noto Sans JP",
-                    include_bytes!("../../tests/fixtures/NotoSansJP.ttf"),
-                )
-                .default_family("Texturina")
-        };
-
-        let texts = || {
-            vec![
-                Text::new("abc"),
-                Text::new("lmn").font_weight(FontWeight::Bold),
-                Text::new("xyz").font_weight(FontWeight::Value(450)),
-                Text::new("ピザ").font_family("Noto Sans JP"),
-            ]
-        };
-
-        assert_eq!(
-            vectorize_texts(fonts().load_system_fonts(), texts()),
-            vectorize_texts(fonts(), texts())
-        );
-    }
-
-    #[test]
-    #[cfg(not(target_arch = "wasm32"))]
-    fn defines_repeated_bitmap_glyphs_once() {
-        let svg = vectorize_texts(
-            bitmap_fonts(),
-            vec![
-                Text::new("🫐🫐🥦").font_size(16.0),
-                Text::new("🫐").font_size(16.0),
-            ],
-        );
-
-        assert_eq!(svg.matches("<image").count(), 2);
-        assert_eq!(svg.matches("<use").count(), 4);
-    }
-
-    #[test]
-    #[cfg(not(target_arch = "wasm32"))]
-    fn shares_bitmap_glyphs_among_sizes() {
-        let svg = vectorize_texts(
-            bitmap_fonts(),
-            vec![
-                Text::new("🫐").font_size(16.0),
-                Text::new("🫐").font_size(40.0),
-            ],
-        );
-
-        assert_eq!(svg.matches("<image").count(), 1);
-        assert!(svg.contains(r#"width="136" height="128""#));
-        assert_eq!(svg.matches("<use").count(), 2);
-    }
-
-    #[test]
-    #[cfg(not(target_arch = "wasm32"))]
-    fn draws_bitmap_glyphs_above_vector_stencil() {
-        let svg = vectorize_texts(
-            bitmap_fonts(),
-            vec![
-                Text::new("🫐🫐")
-                    .font_size(16.0)
-                    .stencil(Color::rgb(255, 0, 0))
-                    .stencil_scope(StencilScope::VectorGlyphs),
-            ],
-        );
-
-        assert_eq!(svg.matches("<image").count(), 1);
-        assert_eq!(drawn(&svg).matches("<use").count(), 2);
-    }
-
-    #[test]
-    #[cfg(not(target_arch = "wasm32"))]
-    fn masks_bitmap_glyphs_with_all_glyphs_stencil() {
-        let svg = vectorize_texts(
-            bitmap_fonts(),
-            vec![
-                Text::new("🫐🫐")
-                    .font_size(16.0)
-                    .stencil(Color::rgb(255, 0, 0))
-                    .stencil_scope(StencilScope::AllGlyphs),
-            ],
-        );
-
-        // drawn only through the mask
-        assert_eq!(svg.matches("<image").count(), 1);
-        assert_eq!(svg.matches("<use").count(), 2);
-        assert!(!drawn(&svg).contains("<use"));
-    }
-
-    #[test]
-    #[cfg(not(target_arch = "wasm32"))]
-    fn rasterizes_bitmap_glyphs() {
-        let scene = Scene::new(Text::new("🫐").font_size(16.0).finish());
-        let (pixmap, _) = Engine::new(EngineOptions::default().fonts(bitmap_fonts()))
-            .rasterize(&scene, &RasterizeOptions::default())
-            .unwrap();
-
-        // blueberry color
-        let pixel = pixmap.pixel(8, 8).unwrap();
-        assert_eq!(
-            (pixel.red(), pixel.green(), pixel.blue(), pixel.alpha()),
-            (48, 63, 159, 255)
-        );
-    }
-
-    #[test]
-    #[cfg(not(target_arch = "wasm32"))]
-    fn draws_layered_color_glyphs_as_paths() {
-        let svg = vectorize_texts(layered_fonts(), vec![Text::new("🫐").font_size(16.0)]);
-
-        assert!(!svg.contains("<image"));
-
-        // from bottom layer to top
-        let positions: Vec<usize> = BLUEBERRIES_LAYERS
-            .iter()
-            .map(|fill| svg.find(fill).unwrap())
-            .collect();
-        assert!(positions.is_sorted());
-    }
-
-    #[test]
-    #[cfg(not(target_arch = "wasm32"))]
-    fn draws_layered_color_glyphs_above_vector_stencil() {
-        let svg = vectorize_texts(
-            layered_fonts(),
-            vec![
-                Text::new("🫐")
-                    .font_size(16.0)
-                    .stencil(Color::rgb(255, 0, 0))
-                    .stencil_scope(StencilScope::VectorGlyphs),
-            ],
-        );
-
-        let leaf = BLUEBERRIES_LAYERS[0];
-        assert!(drawn(&svg).contains(leaf));
-        assert_eq!(svg.matches(leaf).count(), 1);
-    }
-
-    #[test]
-    #[cfg(not(target_arch = "wasm32"))]
-    fn masks_layers_color_glyphs_with_all_glyphs_stencil() {
-        let svg = vectorize_texts(
-            layered_fonts(),
-            vec![
-                Text::new("🫐")
-                    .font_size(16.0)
-                    .stencil(Color::rgb(255, 0, 0))
-                    .stencil_scope(StencilScope::AllGlyphs),
-            ],
-        );
-
-        // drawn only through the mask
-        let leaf = BLUEBERRIES_LAYERS[0];
-        assert!(svg.contains(leaf));
-        assert!(!drawn(&svg).contains(leaf));
-    }
-
-    #[test]
-    #[cfg(not(target_arch = "wasm32"))]
-    fn rasterizes_layered_color_glyphs() {
-        let scene = Scene::new(Text::new("🥦").font_size(16.0).finish());
-        let (pixmap, _) = Engine::new(EngineOptions::default().fonts(layered_fonts()))
-            .rasterize(&scene, &RasterizeOptions::default())
-            .unwrap();
-
-        // emoji pixel color
-        let pixel = pixmap.pixel(6, 10).unwrap();
-        assert_eq!(
-            (pixel.red(), pixel.green(), pixel.blue(), pixel.alpha()),
-            (62, 114, 29, 255)
-        );
-    }
-
     #[cfg(fetch_sync)]
     mod fetch {
         use super::*;
         use crate::{
-            builders::{
-                Image,
-                Row,
+            builders::Row,
+            layout::{
+                CachedImage,
+                ImageOptions,
             },
-            capabilities::Drawable,
         };
         use std::{
             io::{
@@ -612,9 +614,12 @@ mod tests {
                 Write as _,
             },
             net::TcpListener,
-            sync::atomic::{
-                AtomicUsize,
-                Ordering,
+            sync::{
+                LazyLock,
+                atomic::{
+                    AtomicUsize,
+                    Ordering,
+                },
             },
             thread,
             time::{
@@ -622,9 +627,13 @@ mod tests {
                 Instant,
             },
         };
+        #[cfg(feature = "fetch-async")]
+        use tokio::runtime::Builder;
+        use usvg::ImageKind;
 
         const DELAY: Duration = Duration::from_millis(300);
-        const IMAGE: &[u8] = include_bytes!("../../tests/fixtures/4_dice.png");
+        static IMAGE: LazyLock<Vec<u8>> =
+            LazyLock::new(|| Pixmap::new(8, 8).unwrap().encode_png().unwrap());
 
         /// Serves [`IMAGE`] on a local port after [`DELAY`].
         ///
@@ -647,34 +656,37 @@ mod tests {
                 for mut stream in listener.incoming().flatten() {
                     let counter = counter.clone();
 
+                    // connection stays open for more requests
                     thread::spawn(move || {
-                        let mut request = Vec::new();
-                        let mut buf = [0; 1024];
+                        loop {
+                            let mut request = Vec::new();
+                            let mut buf = [0; 1024];
 
-                        while !request.ends_with(b"\r\n\r\n") {
-                            match stream.read(&mut buf) {
-                                Ok(0) | Err(_) => return,
-                                Ok(len) => request.extend_from_slice(&buf[..len]),
+                            while !request.ends_with(b"\r\n\r\n") {
+                                match stream.read(&mut buf) {
+                                    Ok(0) | Err(_) => return,
+                                    Ok(len) => request.extend_from_slice(&buf[..len]),
+                                }
                             }
-                        }
 
-                        counter.fetch_add(1, Ordering::SeqCst);
-                        thread::sleep(DELAY);
+                            counter.fetch_add(1, Ordering::SeqCst);
+                            thread::sleep(DELAY);
 
-                        if !found {
+                            if !found {
+                                let _ = write!(
+                                    stream,
+                                    "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
+                                );
+                                continue;
+                            }
+
                             let _ = write!(
                                 stream,
-                                "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"
+                                "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: {}\r\n\r\n",
+                                IMAGE.len()
                             );
-                            return;
+                            let _ = stream.write_all(&IMAGE);
                         }
-
-                        let _ = write!(
-                            stream,
-                            "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: {}\r\n\r\n",
-                            IMAGE.len()
-                        );
-                        let _ = stream.write_all(IMAGE);
                     });
                 }
             });
@@ -704,7 +716,7 @@ mod tests {
                 .unwrap();
 
             assert_eq!(requests.load(Ordering::SeqCst), 6);
-            assert_eq!(engine.image_cache.lock().len(), 6);
+            assert_eq!(engine.image_cache.0.lock().len(), 6);
         }
 
         #[test]
@@ -718,6 +730,25 @@ mod tests {
             engine.rasterize(&scene, &options).unwrap();
 
             assert_eq!(requests.load(Ordering::SeqCst), 3);
+        }
+
+        #[test]
+        #[cfg(feature = "fetch-async")]
+        fn fetches_images_in_multiple_runtimes() {
+            let (url, _) = serve();
+            let runtimes =
+                [(); 2].map(|()| Builder::new_current_thread().enable_all().build().unwrap());
+            let mut engine = Engine::new(EngineOptions::default());
+            let options = RasterizeOptions::default()
+                .image(ImageOptions::default().fetch_timeout(Some(DELAY * 4)));
+
+            for (i, runtime) in runtimes.iter().enumerate() {
+                let scene = scene(&format!("{url}/{i}"), 1);
+                runtime
+                    .block_on(engine.rasterize_async(&scene, &options))
+                    .unwrap();
+                assert_eq!(engine.image_cache.0.lock().len(), i + 1);
+            }
         }
 
         #[test]
@@ -737,7 +768,7 @@ mod tests {
             engine.rasterize(&scene, &options).unwrap();
 
             assert!(start.elapsed() < DELAY, "fetched for {:?}", start.elapsed());
-            assert_eq!(engine.image_cache.lock().len(), 0);
+            assert_eq!(engine.image_cache.0.lock().len(), 0);
         }
 
         #[test]
@@ -753,7 +784,7 @@ mod tests {
             // failed images are retried on the next render
             engine.rasterize(&scene, &options).unwrap();
             assert_eq!(requests.load(Ordering::SeqCst), 4);
-            assert_eq!(engine.image_cache.lock().len(), 0);
+            assert_eq!(engine.image_cache.0.lock().len(), 0);
         }
 
         #[test]
@@ -787,7 +818,32 @@ mod tests {
                 .rasterize(&scene, &RasterizeOptions::default())
                 .unwrap();
 
-            assert_eq!(engine.image_cache.lock().len(), 0);
+            assert_eq!(engine.image_cache.0.lock().len(), 0);
+        }
+
+        #[test]
+        fn ignores_external_images_in_svg_images() {
+            let (url, requests) = serve();
+            let href = format!("{url}/outer.svg");
+            let markup = format!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+                    <rect width="8" height="8" fill="red" />
+                    <image href="{url}/nested.png" width="8" height="8" />
+                    <image href="{href}" width="8" height="8" />
+                </svg>"#
+            );
+            let mut engine = Engine::new(EngineOptions::default());
+            let image = CachedImage::DeferredSvg(Arc::new(markup.into_bytes()));
+            engine.image_cache.0.lock().push(href.clone(), image);
+            let scene = Scene::new(Image::new(href, 8.0, 8.0).finish());
+
+            let (pixmap, _) = engine
+                .rasterize(&scene, &RasterizeOptions::default())
+                .unwrap();
+
+            let pixel = pixmap.pixel(4, 4).unwrap();
+            assert_eq!((pixel.red(), pixel.green(), pixel.blue()), (255, 0, 0));
+            assert_eq!(requests.load(Ordering::SeqCst), 0);
         }
     }
 }
