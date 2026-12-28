@@ -1,6 +1,7 @@
 use crate::primitives::IntoFloatPair;
 
-/// The geometry of a [`Path`] node with `(0, 0)` at its top-left corner.
+/// The geometry of a [`Path`](crate::builders::Path) node with `(0, 0)` at its
+/// top-left corner.
 ///
 /// # Panics
 ///
@@ -93,6 +94,134 @@ fn assert_finite(values: &[f32]) {
         values.iter().all(|value| value.is_finite()),
         "path coordinates must be finite"
     );
+}
+
+#[cfg(feature = "serde")]
+mod json {
+    use super::PathData;
+    use crate::json::{
+        Number,
+        Values,
+        read_variant,
+        schema::impl_schema,
+    };
+    use serde::{
+        Deserialize,
+        Deserializer,
+        de::{
+            Error,
+            MapAccess,
+            Visitor,
+        },
+    };
+    use std::fmt::Formatter;
+    use svgtypes::{
+        SimplePathSegment,
+        SimplifyingPathParser,
+    };
+
+    type Point = Values<Number<f32>, 2>;
+
+    /// The points of a path that has only lines.
+    #[derive(Deserialize)]
+    #[serde(rename_all = "snake_case")]
+    #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema), schemars(inline))]
+    enum Points {
+        /// An open path through the points.
+        Polyline(Vec<Point>),
+        /// A closed path through the points.
+        Polygon(Vec<Point>),
+    }
+
+    /// Reads the commands of an SVG path or the points of a path.
+    impl<'de> Deserialize<'de> for PathData {
+        fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+        where
+            D: Deserializer<'de>,
+        {
+            deserializer.deserialize_any(PathVisitor)
+        }
+    }
+
+    struct PathVisitor;
+
+    impl<'de> Visitor<'de> for PathVisitor {
+        type Value = PathData;
+
+        fn expecting(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+            f.write_str(r#"SVG path data like "M0 0 L10 0" or points like { "polygon": [[0, 0]] }"#)
+        }
+
+        fn visit_str<E>(self, commands: &str) -> Result<PathData, E>
+        where
+            E: Error,
+        {
+            let mut data = PathData::new();
+
+            for segment in SimplifyingPathParser::from(commands) {
+                let segment = segment
+                    .map_err(|error| E::custom(format_args!("invalid path data: {error}")))?;
+                data = append(data, segment)
+                    .ok_or_else(|| E::custom("path data has a number that is too large"))?;
+            }
+
+            Ok(data)
+        }
+
+        fn visit_map<A>(self, object: A) -> Result<PathData, A::Error>
+        where
+            A: MapAccess<'de>,
+        {
+            Ok(match read_variant(object)? {
+                Points::Polyline(line) => PathData::polyline(coordinates(line)),
+                Points::Polygon(polygon) => PathData::polygon(coordinates(polygon)),
+            })
+        }
+    }
+
+    impl_schema!("PathData" [] PathData, |generator| json_schema!({
+        "examples": ["M0 0 L10 10"],
+        "anyOf": [{ "type": "string" }, generator.subschema_for::<Points>()],
+    }));
+
+    fn coordinates(points: Vec<Point>) -> impl Iterator<Item = (f32, f32)> {
+        points
+            .into_iter()
+            .map(|Values([Number(x), Number(y)])| (x, y))
+    }
+
+    /// Appends a segment to the path. Returns [`None`] if a number does not fit
+    /// into a finite [`f32`].
+    fn append(data: PathData, segment: SimplePathSegment) -> Option<PathData> {
+        Some(match segment {
+            SimplePathSegment::MoveTo { x, y } => data.move_to(finite(x)?, finite(y)?),
+            SimplePathSegment::LineTo { x, y } => data.line_to(finite(x)?, finite(y)?),
+            SimplePathSegment::Quadratic { x1, y1, x, y } => {
+                data.quad_to(finite(x1)?, finite(y1)?, finite(x)?, finite(y)?)
+            }
+            SimplePathSegment::CurveTo {
+                x1,
+                y1,
+                x2,
+                y2,
+                x,
+                y,
+            } => data.cubic_to(
+                finite(x1)?,
+                finite(y1)?,
+                finite(x2)?,
+                finite(y2)?,
+                finite(x)?,
+                finite(y)?,
+            ),
+            SimplePathSegment::ClosePath => data.close(),
+        })
+    }
+
+    fn finite(value: f64) -> Option<f32> {
+        let value = value as f32;
+        value.is_finite().then_some(value)
+    }
 }
 
 #[cfg(test)]
