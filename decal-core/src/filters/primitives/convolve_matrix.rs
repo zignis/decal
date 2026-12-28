@@ -4,7 +4,10 @@ use crate::{
         HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
-    macros::ff32,
+    macros::{
+        ff32,
+        properties,
+    },
     primitives::{
         ColorInterpolation,
         EdgeMode,
@@ -26,6 +29,15 @@ use strict_num::FiniteF32;
 
 /// The kernel order for the [`ConvolveMatrix`] filter primitive.
 #[derive(Debug, Hash, Eq, PartialEq, Clone)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(
+        from = "crate::json::Shorthand<u32, 2>",
+        into = "crate::json::Shorthand<u32, 2>"
+    )
+)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct Order(u32, u32);
 
 impl Default for Order {
@@ -210,6 +222,24 @@ impl PrimitiveBuilder<'_, ConvolveMatrix> {
     pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
         self.inner.color_interpolation = value;
         self
+    }
+}
+
+#[cfg(feature = "serde")]
+mod json {
+    use super::Order;
+    use crate::json::Shorthand;
+
+    impl From<Shorthand<u32, 2>> for Order {
+        fn from(Shorthand([x, y]): Shorthand<u32, 2>) -> Self {
+            Self(x, y)
+        }
+    }
+
+    impl From<Order> for Shorthand<u32, 2> {
+        fn from(Order(x, y): Order) -> Self {
+            Self([x, y])
+        }
     }
 }
 
