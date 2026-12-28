@@ -60,11 +60,13 @@ impl Display for Merge {
             .attrs(self.color_interpolation.filter_attr())?
             .attr("result", (self.iri(),))?
             .content(|out| {
-                self.inputs.iter().try_for_each(|node| {
+                for input in &self.inputs {
                     ElementWriter::new(out, "feMergeNode")?
-                        .attr("in", (node,))?
-                        .close()
-                })
+                        .attr("in", (input,))?
+                        .close()?;
+                }
+
+                Ok(())
             })?
             .close()
     }
