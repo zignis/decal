@@ -11,6 +11,14 @@ use strict_num::PositiveF32;
 
 /// The pair of non-negative float values.
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(
+        from = "crate::json::Shorthand<crate::json::Number<PositiveF32>, 2>",
+        into = "crate::json::Shorthand<crate::json::Number<PositiveF32>, 2>"
+    )
+)]
 pub struct PositiveF32Pair(PositiveF32, PositiveF32);
 
 impl PositiveF32Pair {
