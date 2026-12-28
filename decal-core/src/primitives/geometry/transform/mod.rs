@@ -1,16 +1,27 @@
+#[cfg(feature = "serde")]
+mod json;
+
+#[cfg(feature = "serde")]
+pub(crate) use json::{
+    Axes,
+    MATRIX_NOT_FIRST,
+    Matrix,
+    matrix,
+};
+
 use super::matrix3d::Matrix3d;
 use crate::utils::write_floats;
 use std::fmt::Write;
 
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) enum RotationAnchor {
+enum RotationAnchor {
     Center,          // rotate around object's center
     Origin,          // rotate around origin of system coords
     Point(f32, f32), // rotate around a point
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) enum TransformOperation {
+enum TransformOperation {
     Translate(f32, f32),
     Scale(f32, f32),
     Rotate(f32, RotationAnchor),
@@ -22,8 +33,8 @@ pub(crate) enum TransformOperation {
 /// The node transformation.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Transform {
-    pub(crate) initial_tf: Option<usvg::Transform>,
-    pub(crate) operations: Vec<TransformOperation>,
+    initial_tf: Option<usvg::Transform>,
+    operations: Vec<TransformOperation>,
 }
 
 impl Transform {
