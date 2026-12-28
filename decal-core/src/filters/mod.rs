@@ -9,6 +9,8 @@ mod region;
 
 pub use context::*;
 pub use filter::*;
+#[cfg(feature = "serde")]
+pub(crate) use presets::Preset;
 pub use region::*;
 
 // export primitive properties in prelude
