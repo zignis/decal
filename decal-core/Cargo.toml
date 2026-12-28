@@ -24,7 +24,14 @@ all-features = true
 default = ["helpers", "fetch"]
 helpers = []
 fetch = ["dep:ureq"]
-fetch-async = ["dep:reqwest", "dep:futures"]
+fetch-async = [
+    "dep:futures",
+    "dep:js-sys",
+    "dep:reqwest",
+    "dep:wasm-bindgen",
+    "dep:wasm-bindgen-futures",
+    "dep:web-sys",
+]
 grid = ["taffy/grid"]
 
 [dependencies]
