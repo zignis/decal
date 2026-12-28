@@ -109,7 +109,7 @@ impl ColorGlyph {
             };
 
             let color = match (palette, layer.color_index()) {
-                (Some(palette), Some(index)) => Some(palette_color(palette.get(index))),
+                (Some(palette), Some(idx)) => Some(palette_color(palette.get(idx))),
                 _ => None,
             };
 
