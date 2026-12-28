@@ -1,14 +1,13 @@
-#[cfg(all(feature = "serde", feature = "grid"))]
-mod json;
-
 #[cfg(feature = "serde")]
 use crate::capabilities::Ratio;
 #[cfg(feature = "grid")]
 use crate::{
-    layout::{
+    grid::{
+        GridAutoFlow,
+        GridTemplateArea,
+        Line,
         TemplateTrack,
         TrackSize,
-        to_taffy_tracks,
     },
     primitives::{
         JustifyItems,
@@ -34,21 +33,7 @@ use crate::{
         Size,
     },
 };
-#[cfg(all(feature = "serde", feature = "grid"))]
-use json::{
-    Areas,
-    AutoFlow,
-    Placements,
-};
 use smart_default::SmartDefault;
-#[cfg(feature = "grid")]
-use taffy::{
-    GridAutoFlow,
-    GridPlacement,
-    GridTemplateArea,
-    GridTemplateAreas,
-    Line,
-};
 
 /// The layout properties of a node.
 ///
@@ -100,15 +85,15 @@ pub(crate) struct LayoutStyle {
     #[cfg(feature = "grid")]
     pub(crate) grid_auto_flow: GridAutoFlow,
     #[cfg(feature = "grid")]
-    pub(crate) grid_template_areas: Vec<GridTemplateArea<String>>,
+    pub(crate) grid_template_areas: Vec<GridTemplateArea>,
     #[cfg(feature = "grid")]
     pub(crate) grid_template_column_names: Vec<Vec<String>>,
     #[cfg(feature = "grid")]
     pub(crate) grid_template_row_names: Vec<Vec<String>>,
     #[cfg(feature = "grid")]
-    pub(crate) grid_row: Line<GridPlacement<String>>,
+    pub(crate) grid_row: Line,
     #[cfg(feature = "grid")]
-    pub(crate) grid_column: Line<GridPlacement<String>>,
+    pub(crate) grid_column: Line,
 }
 
 node_properties!(LayoutStyle {
@@ -238,11 +223,11 @@ node_properties!(LayoutStyle {
         /// The start of the node in the rows of a grid or its start and
         /// end.
         #[cfg(feature = "grid")]
-        "grid_row" => [grid_row] as Placements,
+        "grid_row" => [grid_row],
         /// The start of the node in the columns of a grid or its start and
         /// end.
         #[cfg(feature = "grid")]
-        "grid_column" => [grid_column] as Placements,
+        "grid_column" => [grid_column],
     }
     GridContainer {
         /// The heights of the rows.
@@ -259,10 +244,10 @@ node_properties!(LayoutStyle {
         "grid_auto_columns" => [grid_auto_columns] as List,
         /// How children without a position are placed in the grid.
         #[cfg(feature = "grid")]
-        "grid_auto_flow" => [grid_auto_flow] as AutoFlow,
+        "grid_auto_flow" => [grid_auto_flow],
         /// The named areas of the grid.
         #[cfg(feature = "grid")]
-        "grid_template_areas" => [grid_template_areas] as Areas,
+        "grid_template_areas" => [grid_template_areas] as List,
         /// The names of the lines between the columns.
         #[cfg(feature = "grid")]
         "grid_template_column_names" => [grid_template_column_names],
@@ -301,40 +286,68 @@ impl LayoutStyle {
     /// Returns the taffy style of the node.
     pub(crate) fn to_taffy(&self) -> taffy::Style {
         taffy::Style {
-            display: self.display.into(),
-            position: self.position.into(),
-            overflow: self.overflow.into(),
-            size: self.size.into(),
-            min_size: self.min_size.into(),
-            max_size: self.max_size.into(),
+            display: self.display.to_taffy(),
+            position: self.position.to_taffy(),
+            overflow: self.overflow.to_taffy(),
+            size: self.size.to_taffy().map(Into::into),
+            min_size: self.min_size.to_taffy(),
+            max_size: self.max_size.to_taffy(),
             aspect_ratio: self.aspect_ratio,
-            margin: self.margin.into(),
-            padding: self.padding.into(),
-            border: self.border.into(),
-            gap: self.gap.into(),
-            align_items: self.align_items.map(Into::into).unwrap_or_default(),
-            align_self: self.align_self.map(Into::into),
-            align_content: self.align_content.map(Into::into).unwrap_or_default(),
-            justify_content: self.justify_content.map(Into::into).unwrap_or_default(),
-            flex_direction: self.flex_direction.into(),
-            flex_wrap: self.flex_wrap.into(),
-            flex_basis: self.flex_basis.into(),
+            margin: self.margin.to_taffy(),
+            padding: self.padding.to_taffy(),
+            border: self.border.to_taffy(),
+            gap: self.gap.to_taffy(),
+            align_items: self
+                .align_items
+                .map(AlignItems::to_taffy)
+                .unwrap_or_default(),
+            align_self: self.align_self.map(AlignSelf::to_taffy),
+            align_content: self
+                .align_content
+                .map(AlignContent::to_taffy)
+                .unwrap_or_default(),
+            justify_content: self
+                .justify_content
+                .map(JustifyContent::to_taffy)
+                .unwrap_or_default(),
+            flex_direction: self.flex_direction.to_taffy(),
+            flex_wrap: self.flex_wrap.to_taffy(),
+            flex_basis: self.flex_basis.to_taffy().into(),
             flex_grow: self.flex_grow,
             flex_shrink: self.flex_shrink,
             #[cfg(feature = "grid")]
-            justify_items: self.justify_items.map(Into::into).unwrap_or_default(),
+            justify_items: self
+                .justify_items
+                .map(JustifyItems::to_taffy)
+                .unwrap_or_default(),
             #[cfg(feature = "grid")]
-            justify_self: self.justify_self.map(Into::into),
+            justify_self: self.justify_self.map(JustifySelf::to_taffy),
             #[cfg(feature = "grid")]
-            grid_template_rows: to_taffy_tracks(&self.grid_template_rows),
+            grid_template_rows: self
+                .grid_template_rows
+                .iter()
+                .map(TemplateTrack::to_taffy)
+                .collect(),
             #[cfg(feature = "grid")]
-            grid_template_columns: to_taffy_tracks(&self.grid_template_columns),
+            grid_template_columns: self
+                .grid_template_columns
+                .iter()
+                .map(TemplateTrack::to_taffy)
+                .collect(),
             #[cfg(feature = "grid")]
-            grid_auto_rows: to_taffy_tracks(&self.grid_auto_rows),
+            grid_auto_rows: self
+                .grid_auto_rows
+                .iter()
+                .map(|track| track.to_taffy())
+                .collect(),
             #[cfg(feature = "grid")]
-            grid_auto_columns: to_taffy_tracks(&self.grid_auto_columns),
+            grid_auto_columns: self
+                .grid_auto_columns
+                .iter()
+                .map(|track| track.to_taffy())
+                .collect(),
             #[cfg(feature = "grid")]
-            grid_auto_flow: self.grid_auto_flow,
+            grid_auto_flow: self.grid_auto_flow.to_taffy(),
             #[cfg(feature = "grid")]
             grid_template_areas: to_taffy_areas(&self.grid_template_areas),
             #[cfg(feature = "grid")]
@@ -342,9 +355,9 @@ impl LayoutStyle {
             #[cfg(feature = "grid")]
             grid_template_row_names: self.grid_template_row_names.clone(),
             #[cfg(feature = "grid")]
-            grid_row: self.grid_row.clone(),
+            grid_row: self.grid_row.to_taffy(),
             #[cfg(feature = "grid")]
-            grid_column: self.grid_column.clone(),
+            grid_column: self.grid_column.to_taffy(),
             ..taffy::Style::default()
         }
     }
@@ -352,12 +365,12 @@ impl LayoutStyle {
 
 /// Returns the areas with the size of the grid that they need.
 #[cfg(feature = "grid")]
-fn to_taffy_areas(areas: &[GridTemplateArea<String>]) -> Option<GridTemplateAreas<String>> {
+fn to_taffy_areas(areas: &[GridTemplateArea]) -> Option<taffy::GridTemplateAreas<String>> {
     let last_row_line = areas.iter().map(|area| area.row_end).max()?;
     let last_column_line = areas.iter().map(|area| area.column_end).max()?;
 
-    Some(GridTemplateAreas {
-        areas: areas.to_vec(),
+    Some(taffy::GridTemplateAreas {
+        areas: areas.iter().map(GridTemplateArea::to_taffy).collect(),
         // lines are also after the last track
         row_count: last_row_line.saturating_sub(1),
         column_count: last_column_line.saturating_sub(1),
