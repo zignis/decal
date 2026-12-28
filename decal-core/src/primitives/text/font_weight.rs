@@ -47,3 +47,38 @@ impl From<FontWeight> for cosmic_text::Weight {
         }
     }
 }
+
+#[cfg(feature = "serde")]
+mod json {
+    use super::FontWeight;
+    use crate::json::{
+        FromJson,
+        impl_deserialize,
+        integer,
+    };
+
+    impl_deserialize!([] FontWeight);
+
+    impl FromJson for FontWeight {
+        const EXPECTED: &'static str = r#"a number or a font weight like "bold""#;
+
+        fn from_number(number: f32) -> Option<Self> {
+            integer(number).map(Self::Value)
+        }
+
+        fn from_text(text: &str) -> Option<Self> {
+            Some(match text {
+                "thin" => Self::Thin,
+                "extra_light" => Self::ExtraLight,
+                "light" => Self::Light,
+                "normal" => Self::Normal,
+                "medium" => Self::Medium,
+                "semi_bold" => Self::SemiBold,
+                "bold" => Self::Bold,
+                "extra_bold" => Self::ExtraBold,
+                "black" => Self::Black,
+                _ => return None,
+            })
+        }
+    }
+}
