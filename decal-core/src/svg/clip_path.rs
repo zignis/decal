@@ -21,6 +21,18 @@ impl ClipPath {
         write_fn(&mut data)?;
         Ok(ClipPath(data))
     }
+
+    /// Builds a [`ClipPath`] from the data of a path.
+    pub(crate) fn from_path<F>(write_data: F) -> Result<Self, std::fmt::Error>
+    where
+        F: FnOnce(&mut String) -> std::fmt::Result,
+    {
+        Self::build(|out| {
+            ElementWriter::new(out, "path")?
+                .write_attr("d", write_data)?
+                .close()
+        })
+    }
 }
 
 impl ResourceIri for ClipPath {}
@@ -60,6 +72,18 @@ mod tests {
         assert_xml(
             clip_path.to_string(),
             format!(r#"<clipPath id="{}" />"#, clip_path.iri()),
+        );
+    }
+
+    #[test]
+    fn renders_path() {
+        let clip_path = ClipPath::from_path(|out| out.write_str("data")).unwrap();
+        assert_xml(
+            clip_path.to_string(),
+            format!(
+                r#"<clipPath id="{}"><path d="data" /></clipPath>"#,
+                clip_path.iri()
+            ),
         );
     }
 }
