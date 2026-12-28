@@ -23,7 +23,7 @@ const TEXT_BYTE_LEN: usize = 512;
 /// # Note
 /// Scenes are stateless; so they can be rendered multiple times by many
 /// engines, and can shared between threads.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Scene {
     pub(crate) resources: Resources,
     image_refs: HashSet<String>,
