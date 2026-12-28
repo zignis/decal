@@ -9,13 +9,13 @@ type OverflowXY = Point<Overflow>;
 
 /// Converts an internal overflow point into the corresponding Taffy overflow
 /// representation.
-impl From<OverflowXY> for taffy::Point<taffy::Overflow> {
+impl OverflowXY {
     /// Maps each axis overflow value into its Taffy equivalent.
     #[inline]
-    fn from(point: OverflowXY) -> Self {
+    pub(crate) fn to_taffy(self) -> taffy::Point<taffy::Overflow> {
         taffy::Point {
-            x: point.x.into(),
-            y: point.y.into(),
+            x: self.x.to_taffy(),
+            y: self.y.to_taffy(),
         }
     }
 }
