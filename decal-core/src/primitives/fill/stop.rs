@@ -1,8 +1,13 @@
 use crate::{
-    macros::nf32,
+    macros::{
+        nf32,
+        properties,
+    },
     primitives::Color,
     utils::ElementWriter,
 };
+#[cfg(feature = "serde")]
+use json::OffsetPct;
 use smart_default::SmartDefault;
 use std::fmt::{
     Display,
@@ -19,6 +24,19 @@ pub struct Stop {
     #[default(NormalizedF32::ONE)]
     opacity: NormalizedF32,
 }
+
+properties!(Stop {
+    /// The position in the gradient.
+    "offset" => [offset] as Number,
+    /// The color.
+    "color" => [color],
+    /// The opacity of the color.
+    "opacity" => [opacity] as Number,
+    input {
+        /// The position in the gradient as a percentage.
+        "offset_pct" => [offset] as OffsetPct,
+    }
+});
 
 impl Stop {
     /// Creates a new [`Stop`] instance.
