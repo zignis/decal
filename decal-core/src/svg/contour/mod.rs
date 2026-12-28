@@ -112,7 +112,7 @@ impl Contour {
 
         let mut starts = [0.0; PIECES];
         let mut length = 0.0;
-        
+
         for (start, piece) in starts.iter_mut().zip(&chained) {
             *start = length;
             length += piece.length();
