@@ -30,11 +30,11 @@ use std::fmt::{
 /// The linear gradient element.
 #[derive(Debug, Hash, Eq, PartialEq, Clone, SmartDefault)]
 pub struct LinearGradient {
-    pub(crate) x1: LengthPercentage,
-    pub(crate) y1: LengthPercentage,
+    x1: LengthPercentage,
+    y1: LengthPercentage,
     #[default(LengthPercentage::percent(100.0))]
-    pub(crate) x2: LengthPercentage,
-    pub(crate) y2: LengthPercentage,
+    x2: LengthPercentage,
+    y2: LengthPercentage,
     settings: GradientSettings,
 }
 
