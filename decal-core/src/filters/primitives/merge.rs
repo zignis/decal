@@ -21,8 +21,8 @@ use std::fmt::{
 /// The merge filter primitive.
 #[derive(Debug, Hash, Eq, PartialEq, Clone, SmartDefault)]
 pub struct Merge {
-    inputs: Vec<FilterInput>,
-    region: FilterRegion,
+    pub(crate) inputs: Vec<FilterInput>,
+    pub(crate) region: FilterRegion,
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
 }

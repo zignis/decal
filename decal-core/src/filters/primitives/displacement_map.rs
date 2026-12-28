@@ -50,12 +50,12 @@ impl IsDefault for ChannelSelector {}
 /// The displacement map filter primitive.
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, SmartDefault)]
 pub struct DisplacementMap {
-    input: Option<FilterInput>,
-    map: Option<FilterInput>,
+    pub(crate) input: Option<FilterInput>,
+    pub(crate) map: Option<FilterInput>,
     scale: FiniteF32,
     x_channel_selector: ChannelSelector,
     y_channel_selector: ChannelSelector,
-    region: FilterRegion,
+    pub(crate) region: FilterRegion,
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
 }

@@ -31,13 +31,13 @@ use strict_num::{
 /// The diffuse lighting filter primitive.
 #[derive(Debug, Hash, Eq, PartialEq, Clone)]
 pub struct DiffuseLighting {
-    input: Option<FilterInput>,
+    pub(crate) input: Option<FilterInput>,
     light_source: LightSource,
     lighting_color: Option<Color>,
     surface_scale: FiniteF32,
     diffuse_constant: PositiveF32,
     kernel_unit_length: Option<PositiveF32Pair>,
-    region: FilterRegion,
+    pub(crate) region: FilterRegion,
     color_interpolation: ColorInterpolation,
 }
 

@@ -45,7 +45,7 @@ pub struct Turbulence {
     num_octaves: u64,
     seed: u64,
     kind: TurbulenceType,
-    region: FilterRegion,
+    pub(crate) region: FilterRegion,
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
 }

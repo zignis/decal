@@ -25,10 +25,10 @@ use std::fmt::{
 /// The blend filter primitive.
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, SmartDefault)]
 pub struct Blend {
-    input: Option<FilterInput>,
-    input2: Option<FilterInput>,
+    pub(crate) input: Option<FilterInput>,
+    pub(crate) input2: Option<FilterInput>,
     mode: BlendMode,
-    region: FilterRegion,
+    pub(crate) region: FilterRegion,
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
 }

@@ -13,7 +13,7 @@ use strict_num::NormalizedF32;
 
 /// The visual appearance of a node.
 #[derive(Debug, Clone, PartialEq, SmartDefault)]
-pub struct Appearance {
+pub(crate) struct Appearance {
     pub(crate) background: PaintStack,
     pub(crate) blend_mode: BlendMode,
     pub(crate) border: PaintStack,

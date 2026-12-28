@@ -27,7 +27,7 @@ pub struct Image {
     href: String,
     cross_origin: Option<CrossOrigin>,
     preserve_aspect_ratio: PreserveAspectRatio,
-    region: FilterRegion,
+    pub(crate) region: FilterRegion,
 }
 
 properties!(Image requires ["href"] {

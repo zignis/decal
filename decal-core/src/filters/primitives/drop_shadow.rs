@@ -31,7 +31,7 @@ use strict_num::{
 /// The drop shadow filter primitive.
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, SmartDefault)]
 pub struct DropShadow {
-    input: Option<FilterInput>,
+    pub(crate) input: Option<FilterInput>,
     #[default(ff32!(2.0))]
     dx: FiniteF32,
     #[default(ff32!(2.0))]
@@ -40,7 +40,7 @@ pub struct DropShadow {
     std_deviation: PositiveF32Pair,
     flood_color: Option<Color>,
     flood_opacity: Option<NormalizedF32>,
-    region: FilterRegion,
+    pub(crate) region: FilterRegion,
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
 }

@@ -21,10 +21,10 @@ use strict_num::FiniteF32;
 /// The offset filter primitive.
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default)]
 pub struct Offset {
-    input: Option<FilterInput>,
+    pub(crate) input: Option<FilterInput>,
     dx: FiniteF32,
     dy: FiniteF32,
-    region: FilterRegion,
+    pub(crate) region: FilterRegion,
 }
 
 properties!(Offset {

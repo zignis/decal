@@ -26,7 +26,7 @@ pub struct Flood {
     color: Color,
     #[default(NormalizedF32::ONE)]
     opacity: NormalizedF32,
-    region: FilterRegion,
+    pub(crate) region: FilterRegion,
 }
 
 properties!(Flood {

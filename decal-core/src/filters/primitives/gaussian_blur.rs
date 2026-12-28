@@ -26,10 +26,10 @@ use std::fmt::{
 /// The gaussian blur filter primitive.
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, SmartDefault)]
 pub struct GaussianBlur {
-    input: Option<FilterInput>,
+    pub(crate) input: Option<FilterInput>,
     std_deviation: PositiveF32Pair,
     edge_mode: EdgeMode,
-    region: FilterRegion,
+    pub(crate) region: FilterRegion,
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
 }

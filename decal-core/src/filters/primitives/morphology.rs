@@ -40,10 +40,10 @@ impl IsDefault for MorphologyOperator {}
 /// The morphology filter primitive.
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, SmartDefault)]
 pub struct Morphology {
-    input: Option<FilterInput>,
+    pub(crate) input: Option<FilterInput>,
     operator: MorphologyOperator,
     radius: PositiveF32Pair,
-    region: FilterRegion,
+    pub(crate) region: FilterRegion,
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
 }

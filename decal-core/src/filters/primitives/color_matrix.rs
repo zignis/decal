@@ -65,9 +65,9 @@ impl ColorMatrixType {
 /// The color matrix filter primitive.
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, SmartDefault)]
 pub struct ColorMatrix {
-    input: Option<FilterInput>,
-    kind: ColorMatrixType,
-    region: FilterRegion,
+    pub(crate) input: Option<FilterInput>,
+    pub(crate) kind: ColorMatrixType,
+    pub(crate) region: FilterRegion,
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
 }

@@ -17,8 +17,8 @@ use std::fmt::{
 /// The tile filter primitive.
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default)]
 pub struct Tile {
-    input: Option<FilterInput>,
-    region: FilterRegion,
+    pub(crate) input: Option<FilterInput>,
+    pub(crate) region: FilterRegion,
 }
 
 properties!(Tile {});
