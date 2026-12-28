@@ -20,6 +20,6 @@ impl IdentGen {
     pub(crate) fn uniq(&mut self, base: &str) -> Ident {
         let count = self.counters.entry(base.to_string()).or_insert(0);
         *count += 1;
-        format_ident!("{}_{}", base, count, span = Span::call_site())
+        format_ident!("{}_{}", base, count, span = Span::mixed_site())
     }
 }
