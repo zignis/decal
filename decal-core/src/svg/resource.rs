@@ -117,72 +117,26 @@ impl IntoResources for Filter {
 
 //
 
-impl From<LinearGradient> for Resource {
-    #[inline]
-    fn from(value: LinearGradient) -> Self {
-        Self::LinearGradient(value)
-    }
+macro_rules! impl_from_resource {
+    ($($resource:ident),+ $(,)?) => {
+        $(impl From<$resource> for Resource {
+            #[inline]
+            fn from(value: $resource) -> Self {
+                Self::$resource(value)
+            }
+        })+
+    };
 }
 
-impl From<RadialGradient> for Resource {
-    #[inline]
-    fn from(value: RadialGradient) -> Self {
-        Self::RadialGradient(value)
-    }
-}
-
-impl From<Pattern> for Resource {
-    #[inline]
-    fn from(value: Pattern) -> Self {
-        Self::Pattern(value)
-    }
-}
-
-impl From<ImagePaint> for Resource {
-    #[inline]
-    fn from(value: ImagePaint) -> Self {
-        Self::ImagePaint(value)
-    }
-}
-
-impl From<Filter> for Resource {
-    #[inline]
-    fn from(value: Filter) -> Self {
-        Self::Filter(value)
-    }
-}
-
-impl From<ClipPath> for Resource {
-    #[inline]
-    fn from(value: ClipPath) -> Self {
-        Self::ClipPath(value)
-    }
-}
-
-impl From<Mask> for Resource {
-    #[inline]
-    fn from(value: Mask) -> Self {
-        Self::Mask(value)
-    }
-}
-
-impl From<Path> for Resource {
-    #[inline]
-    fn from(value: Path) -> Self {
-        Self::Path(value)
-    }
-}
-
-impl From<Fragment> for Resource {
-    #[inline]
-    fn from(value: Fragment) -> Self {
-        Self::Fragment(value)
-    }
-}
-
-impl From<GlyphImage> for Resource {
-    #[inline]
-    fn from(value: GlyphImage) -> Self {
-        Self::GlyphImage(value)
-    }
-}
+impl_from_resource!(
+    LinearGradient,
+    RadialGradient,
+    Pattern,
+    ImagePaint,
+    Filter,
+    ClipPath,
+    Mask,
+    Path,
+    Fragment,
+    GlyphImage,
+);
