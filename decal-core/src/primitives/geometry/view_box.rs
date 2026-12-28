@@ -12,6 +12,15 @@ use strict_num::FiniteF32;
 /// The SVG `viewBox`, specifying the position and dimensions of the internal
 /// coordinate system.
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(
+        from = "crate::json::Values<crate::json::Number<FiniteF32>, 4>",
+        into = "crate::json::Values<crate::json::Number<FiniteF32>, 4>"
+    )
+)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct ViewBox {
     pub(crate) min_x: FiniteF32,
     pub(crate) min_y: FiniteF32,
