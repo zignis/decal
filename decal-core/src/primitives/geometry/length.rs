@@ -293,6 +293,72 @@ pub(super) mod helpers {
     impl_length_ext!(u8, u16, u32, u64, usize, i8, i16, i32, i64, isize, f32, f64);
 }
 
+#[cfg(feature = "serde")]
+mod json {
+    use super::{
+        Length,
+        LengthInner,
+    };
+    use crate::json::{
+        FromJson,
+        Number,
+        impl_deserialize,
+        parse_percent,
+        percent,
+        schema::impl_schema,
+    };
+    use serde::{
+        Serialize,
+        Serializer,
+    };
+    use strict_num::FiniteF32;
+
+    impl<const AUTO: bool> Serialize for Length<AUTO, true> {
+        fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+        where
+            S: Serializer,
+        {
+            match self.0 {
+                LengthInner::Zero => serializer.serialize_u8(0),
+                LengthInner::Auto => serializer.serialize_str("auto"),
+                LengthInner::Absolute(value) => Number(value).serialize(serializer),
+                LengthInner::Percent(value) => serializer.serialize_str(&percent(value.get())),
+            }
+        }
+    }
+
+    impl_deserialize!([const AUTO: bool] Length<AUTO, true>);
+
+    impl<const AUTO: bool> FromJson for Length<AUTO, true> {
+        const EXPECTED: &'static str = if AUTO {
+            r#"a number, a percentage like "50%" or "auto""#
+        } else {
+            r#"a number or a percentage like "50%""#
+        };
+
+        fn from_number(number: f32) -> Option<Self> {
+            FiniteF32::new(number).map(|value| Self::units(value.get()))
+        }
+
+        fn from_text(text: &str) -> Option<Self> {
+            if AUTO && text == "auto" {
+                return Some(Self(LengthInner::Auto));
+            }
+
+            parse_percent(text).map(|value| Self(LengthInner::Percent(value)))
+        }
+    }
+
+    impl_schema!("LengthPercentage" [] Length<false, true>, |_| json_schema!({
+        "examples": [24, "50%"],
+        "anyOf": [{ "type": "number" }, unit_schema("%")],
+    }));
+
+    impl_schema!("Length" [] Length<true, true>, |generator| json_schema!({
+        "anyOf": [generator.subschema_for::<Length<false, true>>(), { "const": "auto" }],
+    }));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
