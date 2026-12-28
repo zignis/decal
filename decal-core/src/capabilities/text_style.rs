@@ -1,6 +1,7 @@
 use super::Drawable;
 use crate::primitives::{
     Ellipsize,
+    FontFeature,
     FontStyle,
     FontWeight,
     Paint,
@@ -64,6 +65,25 @@ pub trait TextStyle: Drawable {
         T: Into<Option<f32>>,
     {
         self.typography_mut().letter_spacing = letter_spacing.into();
+        self
+    }
+
+    /// Sets the OpenType features of the font (replaces the inherited ones).
+    fn font_features<T>(mut self, features: T) -> Self
+    where
+        T: IntoIterator<Item = FontFeature>,
+    {
+        self.typography_mut().features = Some(features.into_iter().collect());
+        self
+    }
+
+    /// Sets the distance between tab stops as a number of spaces (8 by
+    /// default).
+    fn tab_size<T>(mut self, tab_size: T) -> Self
+    where
+        T: Into<Option<u16>>,
+    {
+        self.typography_mut().tab_size = tab_size.into();
         self
     }
 
