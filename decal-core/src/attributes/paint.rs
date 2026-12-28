@@ -83,6 +83,13 @@ where
     }
 }
 
+impl IntoPaintStack for PaintStack {
+    #[inline]
+    fn into_paint_stack(self) -> PaintStack {
+        self
+    }
+}
+
 /// Allows `None` to represent a default paint stack.
 impl IntoPaintStack for Option<()> {
     /// Returns the default paint stack.
