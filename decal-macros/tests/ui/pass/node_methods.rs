@@ -1,4 +1,4 @@
-use decal::decal;
+use decal::prelude::*;
 
 fn main() {
     let _ = decal! {
