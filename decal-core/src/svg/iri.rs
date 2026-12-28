@@ -16,6 +16,23 @@ const PREFIX: &str = "decal";
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone)]
 pub(crate) struct Iri(u64);
 
+impl Iri {
+    /// Returns the value of an attribute that refers to the resource.
+    pub(crate) fn url(self) -> Url {
+        Url(self)
+    }
+}
+
+/// A reference to a resource written as `url(#id)`.
+#[derive(Debug, Copy, Clone)]
+pub(crate) struct Url(Iri);
+
+impl Display for Url {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(f, "url(#{})", self.0)
+    }
+}
+
 /// Trait for types that can be deterministically mapped to a resource IRI.
 pub(crate) trait ResourceIri: Hash {
     /// Computes a stable IRI for the value based on its hash.
@@ -47,6 +64,11 @@ mod tests {
     #[test]
     fn renders_iri() {
         assert_eq!(Iri(0xdeadbeef).to_string(), "decal-deadbeef");
+    }
+
+    #[test]
+    fn renders_url() {
+        assert_eq!(Iri(0xdeadbeef).url().to_string(), "url(#decal-deadbeef)");
     }
 
     #[test]
