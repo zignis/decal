@@ -210,6 +210,50 @@ pub(super) mod helpers {
     }
 }
 
+#[cfg(feature = "serde")]
+mod json {
+    use super::Color;
+    use crate::json::{
+        FromJson,
+        impl_deserialize,
+        schema::impl_schema,
+    };
+    use serde::{
+        Serialize,
+        Serializer,
+    };
+
+    impl Serialize for Color {
+        fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+        where
+            S: Serializer,
+        {
+            let Self { r, g, b, a } = self;
+
+            if self.is_opaque() {
+                serializer.collect_str(&format_args!("#{r:02x}{g:02x}{b:02x}"))
+            } else {
+                serializer.collect_str(&format_args!("#{r:02x}{g:02x}{b:02x}{a:02x}"))
+            }
+        }
+    }
+
+    impl_deserialize!([] Color);
+
+    impl FromJson for Color {
+        const EXPECTED: &'static str = "a CSS color";
+
+        fn from_text(text: &str) -> Option<Self> {
+            Self::try_parse(text)
+        }
+    }
+
+    impl_schema!("Color" [] Color, |_| json_schema!({
+        "examples": ["red", "#ff0000", "rgb(255 0 0 / 50%)"],
+        "type": "string",
+    }));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
