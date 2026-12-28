@@ -70,6 +70,8 @@
 #![warn(clippy::expect_used, clippy::unwrap_used)]
 //
 // Private
+#[cfg(feature = "serde")]
+mod json;
 mod macros;
 mod svg;
 #[cfg(test)]
