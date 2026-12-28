@@ -1,0 +1,15 @@
+[package]
+name = "decal-schema"
+description = "Writes the JSON schema spec of Decal scenes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+
+[dependencies]
+decal = { path = "../decal-core", default-features = false, features = ["grid", "schemars"] }
+schemars.workspace = true
+serde_json.workspace = true
