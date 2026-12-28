@@ -8,6 +8,9 @@ use std::fmt::{
 };
 use strict_num::FiniteF32;
 
+/// The focus of a spotlight that does not set it.
+const DEFAULT_SPECULAR_EXPONENT: f32 = 1.0;
+
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone)]
 enum LightSourceInner {
     Distant {
@@ -61,7 +64,7 @@ impl Display for LightSourceInner {
                 .attr_if(
                     "specularExponent",
                     specular_exponent,
-                    specular_exponent.get() != 1.0,
+                    specular_exponent.get() != DEFAULT_SPECULAR_EXPONENT,
                 )?
                 .attr("limitingConeAngle", limiting_cone_angle)?
                 .close(),
