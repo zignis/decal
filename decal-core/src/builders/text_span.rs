@@ -1,3 +1,6 @@
+#[cfg(feature = "serde")]
+pub(crate) use json::SpanRef;
+
 use crate::{
     layout::Typography,
     macros::properties,
@@ -217,4 +220,74 @@ where
     fn into_text_spans(self) -> Vec<TextSpan> {
         self.into_iter().map(IntoTextSpan::into_text_span).collect()
     }
+}
+
+#[cfg(feature = "serde")]
+mod json {
+    use super::TextSpan;
+    use crate::{
+        json::{
+            FromJson,
+            Keys,
+            impl_deserialize,
+            read_object,
+            schema::impl_schema,
+            write_object,
+        },
+        layout::Typography,
+    };
+    use serde::{
+        Serialize,
+        Serializer,
+        de::MapAccess,
+    };
+
+    /// A span of a text node with the typography of the node.
+    pub(crate) struct SpanRef<'a> {
+        pub(crate) span: &'a TextSpan,
+        pub(crate) typography: &'a Typography,
+    }
+
+    impl Serialize for SpanRef<'_> {
+        fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+        where
+            S: Serializer,
+        {
+            // a span without a style is just its content
+            if self.span.typography == *self.typography && !self.span.hidden {
+                return serializer.serialize_str(&self.span.content);
+            }
+
+            let inherited = TextSpan {
+                typography: self.typography.clone(),
+                ..TextSpan::new(String::new())
+            };
+
+            write_object(self.span, &inherited, serializer)
+        }
+    }
+
+    impl_deserialize!([] TextSpan);
+
+    impl FromJson for TextSpan {
+        const EXPECTED: &'static str = "a string or a span object";
+
+        fn from_text(content: &str) -> Option<Self> {
+            Some(Self::new(content.to_string()))
+        }
+
+        fn from_object<'de, A>(object: A) -> Result<Self, A::Error>
+        where
+            A: MapAccess<'de>,
+        {
+            read_object("span", Self::new(String::new()), object, Keys::default())
+        }
+    }
+
+    impl_schema!("TextSpan" [] TextSpan, |generator| {
+        let span = Self::new(String::new());
+        json_schema!({
+            "anyOf": [{ "type": "string" }, object_schema("StyledSpan", &span, generator)],
+        })
+    });
 }
