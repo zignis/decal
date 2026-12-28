@@ -78,6 +78,12 @@ impl Display for LightSourceInner {
 /// [`DiffuseLighting`]: crate::filters::filter_primitives::DiffuseLighting
 /// [`SpecularLighting`]: crate::filters::filter_primitives::SpecularLighting
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(from = "json::LightSourceDef", into = "json::LightSourceDef")
+)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 pub struct LightSource(LightSourceInner);
 
 impl LightSource {
@@ -138,6 +144,132 @@ impl LightSource {
 impl Display for LightSource {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         self.0.fmt(f)
+    }
+}
+
+#[cfg(feature = "serde")]
+mod json {
+    use super::{
+        DEFAULT_SPECULAR_EXPONENT,
+        LightSource,
+        LightSourceInner,
+    };
+    use crate::json::{
+        Number,
+        Values,
+    };
+    use serde::{
+        Deserialize,
+        Serialize,
+    };
+    use strict_num::FiniteF32;
+
+    /// A light for the lighting filters.
+    #[derive(Serialize, Deserialize)]
+    #[serde(
+        rename = "LightSource",
+        rename_all = "snake_case",
+        deny_unknown_fields,
+        expecting = "an object"
+    )]
+    #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema), schemars(inline))]
+    #[allow(clippy::enum_variant_names)] // names of the functions
+    pub(super) enum LightSourceDef {
+        /// A distant light. The angles are in degrees.
+        DistantLight {
+            /// The direction in the plane of the content.
+            azimuth: Number<FiniteF32>,
+            /// The angle above the plane of the content.
+            elevation: Number<FiniteF32>,
+        },
+        /// A point light.
+        PointLight {
+            /// The x coordinate of the light.
+            x: Number<FiniteF32>,
+            /// The y coordinate of the light.
+            y: Number<FiniteF32>,
+            /// The height of the light above the content.
+            z: Number<FiniteF32>,
+        },
+        /// A spotlight.
+        SpotLight {
+            /// The coordinates of the light.
+            location: Values<Number<FiniteF32>, 3>,
+            /// The coordinates of the point that the light shines at.
+            points_at: Values<Number<FiniteF32>, 3>,
+            /// How focused the light is.
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            specular_exponent: Option<Number<FiniteF32>>,
+            /// The angle in degrees that limits the cone of the light.
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            limiting_cone_angle: Option<Number<FiniteF32>>,
+        },
+    }
+
+    impl From<LightSourceDef> for LightSource {
+        fn from(light: LightSourceDef) -> Self {
+            let point =
+                |Values([x, y, z]): Values<Number<FiniteF32>, 3>| (x.0.get(), y.0.get(), z.0.get());
+
+            match light {
+                LightSourceDef::DistantLight { azimuth, elevation } => {
+                    Self::distant_light(azimuth.0.get(), elevation.0.get())
+                }
+
+                LightSourceDef::PointLight { x, y, z } => {
+                    Self::point_light(x.0.get(), y.0.get(), z.0.get())
+                }
+
+                LightSourceDef::SpotLight {
+                    location,
+                    points_at,
+                    specular_exponent,
+                    limiting_cone_angle,
+                } => Self::spot_light(
+                    point(location),
+                    point(points_at),
+                    specular_exponent.map(|Number(exponent)| exponent.get()),
+                    limiting_cone_angle.map(|Number(angle)| angle.get()),
+                ),
+            }
+        }
+    }
+
+    impl From<LightSource> for LightSourceDef {
+        fn from(light: LightSource) -> Self {
+            match light.0 {
+                LightSourceInner::Distant { azimuth, elevation } => Self::DistantLight {
+                    azimuth: Number(azimuth),
+                    elevation: Number(elevation),
+                },
+
+                LightSourceInner::Point { x, y, z } => Self::PointLight {
+                    x: Number(x),
+                    y: Number(y),
+                    z: Number(z),
+                },
+
+                LightSourceInner::Spot {
+                    x,
+                    y,
+                    z,
+                    points_at_x,
+                    points_at_y,
+                    points_at_z,
+                    specular_exponent,
+                    limiting_cone_angle,
+                } => Self::SpotLight {
+                    location: Values([x, y, z].map(Number)),
+                    points_at: Values([points_at_x, points_at_y, points_at_z].map(Number)),
+                    specular_exponent: if specular_exponent.get() == DEFAULT_SPECULAR_EXPONENT {
+                        None
+                    } else {
+                        Some(Number(specular_exponent))
+                    },
+                    limiting_cone_angle: limiting_cone_angle.map(Number),
+                },
+            }
+        }
     }
 }
 
