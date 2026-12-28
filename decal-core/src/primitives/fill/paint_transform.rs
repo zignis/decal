@@ -159,6 +159,120 @@ impl PaintTransform {
     }
 }
 
+#[cfg(feature = "serde")]
+mod json {
+    use super::PaintTransform;
+    use crate::{
+        json::{
+            List,
+            Number,
+            Shorthand,
+            Values,
+            schema::impl_schema,
+        },
+        primitives::{
+            Axes,
+            MATRIX_NOT_FIRST,
+            Matrix,
+            matrix,
+        },
+    };
+    use serde::{
+        Deserialize,
+        Deserializer,
+        Serialize,
+        Serializer,
+        de::Error,
+    };
+
+    /// A step of the transform of a paint with the name of a method.
+    #[derive(Serialize, Deserialize)]
+    #[serde(rename_all = "snake_case")]
+    #[cfg_attr(
+        feature = "schemars",
+        derive(schemars::JsonSchema),
+        schemars(rename = "PaintTransform")
+    )]
+    enum PaintTransformStep {
+        /// A transform matrix.
+        Matrix(Matrix),
+        /// Moves the paint along both axes.
+        Translate(Axes),
+        /// Moves the paint along the x-axis.
+        TranslateX(Number<f32>),
+        /// Moves the paint along the y-axis.
+        TranslateY(Number<f32>),
+        /// Scales the paint along both axes.
+        Scale(Axes),
+        /// Scales the paint along the x-axis.
+        ScaleX(Number<f32>),
+        /// Scales the paint along the y-axis.
+        ScaleY(Number<f32>),
+        /// Rotates the paint around the origin by an angle in degrees.
+        Rotate(Number<f32>),
+        /// Rotates the paint by an angle in degrees around a point. The values
+        /// are the angle and the x and y coordinate of the point.
+        RotateAt(Values<Number<f32>, 3>),
+        /// Skews the paint along both axes by angles in degrees.
+        Skew(Axes),
+        /// Skews the paint along the x-axis by an angle in degrees.
+        SkewX(Number<f32>),
+        /// Skews the paint along the y-axis by an angle in degrees.
+        SkewY(Number<f32>),
+    }
+
+    /// The steps of a paint transform are merged into one matrix.
+    impl Serialize for PaintTransform {
+        fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+        where
+            S: Serializer,
+        {
+            PaintTransformStep::Matrix(matrix(self.transform())).serialize(serializer)
+        }
+    }
+
+    impl<'de> Deserialize<'de> for PaintTransform {
+        fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+        where
+            D: Deserializer<'de>,
+        {
+            let List(steps) = List::<PaintTransformStep>::deserialize(deserializer)?;
+            let mut tf = Self::new();
+
+            for (idx, step) in steps.into_iter().enumerate() {
+                tf = match step {
+                    PaintTransformStep::Matrix(Values(matrix)) if idx == 0 => {
+                        let [sx, ky, kx, sy, tx, ty] = matrix.map(|Number(value)| value);
+                        usvg::Transform::from_row(sx, ky, kx, sy, tx, ty).into()
+                    }
+                    PaintTransformStep::Matrix(_) => {
+                        return Err(D::Error::custom(MATRIX_NOT_FIRST));
+                    }
+                    PaintTransformStep::Translate(Shorthand([x, y])) => tf.translate((x.0, y.0)),
+                    PaintTransformStep::TranslateX(x) => tf.translate_x(x.0),
+                    PaintTransformStep::TranslateY(y) => tf.translate_y(y.0),
+                    PaintTransformStep::Scale(Shorthand([x, y])) => tf.scale((x.0, y.0)),
+                    PaintTransformStep::ScaleX(x) => tf.scale_x(x.0),
+                    PaintTransformStep::ScaleY(y) => tf.scale_y(y.0),
+                    PaintTransformStep::Rotate(angle) => tf.rotate(angle.0),
+                    PaintTransformStep::RotateAt(Values([angle, x, y])) => {
+                        tf.rotate_at(angle.0, x.0, y.0)
+                    }
+                    PaintTransformStep::Skew(Shorthand([x, y])) => tf.skew((x.0, y.0)),
+                    PaintTransformStep::SkewX(angle) => tf.skew_x(angle.0),
+                    PaintTransformStep::SkewY(angle) => tf.skew_y(angle.0),
+                };
+            }
+
+            Ok(tf)
+        }
+    }
+
+    impl_schema!(inline [] PaintTransform, |generator| {
+        generator.subschema_for::<List<PaintTransformStep>>()
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
