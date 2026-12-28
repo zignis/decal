@@ -80,7 +80,7 @@ mod tests {
 
     #[test]
     fn renders() {
-        let fragment = Fragment::new("<path d=\"M0 0\" />".to_string());
+        let fragment = Fragment::new(r#"<path d="M0 0" />"#.to_string());
         assert_xml(
             fragment.to_string(),
             format!(r#"<g id="{}"><path d="M0 0" /></g>"#, fragment.iri()),
