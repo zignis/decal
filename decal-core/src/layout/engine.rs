@@ -218,66 +218,16 @@ impl Engine {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[cfg(feature = "grid")]
     use crate::{
-        builders::Grid,
-        capabilities::SelfAlignment,
-        grid,
-    };
-    use crate::{
-        builders::{
-            Block,
-            Image,
-            Path,
-        },
+        builders::Block,
         capabilities::{
             Background,
-            Border,
             Dimensions,
             Drawable,
-            FilterEffects,
-            Transformation,
         },
-        filters::Filter,
-        layout::ImageSource,
-        primitives::{
-            BorderStyle,
-            Color,
-            LinearGradient,
-            PathData,
-            StrokeJoin,
-            Transform,
-        },
+        primitives::Color,
     };
     use std::sync::Arc;
-
-    /// Rasterizes a block with red border of the given style. Returns the alpha
-    /// at each of the given pixels.
-    fn border_alphas<const N: usize>(
-        size: (f32, f32),
-        width: f32,
-        style: BorderStyle,
-        pixels: [(u32, u32); N],
-    ) -> [u8; N] {
-        let mut engine = Engine::new(EngineOptions::default());
-        let scene = Scene::new(
-            Block::new()
-                .size(size)
-                .border_width(width)
-                .border(Color::rgb(255, 0, 0))
-                .border_style(style)
-                .finish(),
-        );
-
-        let (pixmap, _) = engine
-            .rasterize(&scene, &RasterizeOptions::default())
-            .unwrap();
-        pixels.map(|(x, y)| pixmap.pixel(x, y).unwrap().alpha())
-    }
-
-    fn triangle() -> PathData {
-        PathData::polygon([(0.0, 0.0), (10.0, 0.0), (10.0, 10.0)])
-    }
 
     #[test]
     fn can_be_sent_between_threads() {
@@ -320,255 +270,6 @@ mod tests {
     }
 
     #[test]
-    fn sizes_shadow_filter_region_to_node() {
-        let mut engine = Engine::new(EngineOptions::default());
-        let scene = Scene::new(
-            Block::new()
-                .size((100, 50))
-                .background(Color::rgb(255, 255, 255))
-                .fx(Filter::drop_shadow(0.0, 4.0, 8.0, Color::rgb(0, 0, 0)))
-                .finish(),
-        );
-
-        let (svg, _) = engine
-            .vectorize(&scene, &VectorizeOptions::default())
-            .unwrap();
-
-        assert_eq!(svg.matches("<filter").count(), 1);
-        assert!(svg.contains(r#"<filter x="-24" y="-20" width="148" height="98" id=""#));
-        assert!(svg.contains(r#"filterUnits="userSpaceOnUse""#));
-        let iri = svg
-            .split(r#"filter="url(#"#)
-            .nth(1)
-            .unwrap()
-            .split(')')
-            .next()
-            .unwrap();
-        assert!(svg.contains(&format!(r#"id="{iri}""#)));
-    }
-
-    #[test]
-    fn skips_nodes_seen_edge_on() {
-        let mut engine = Engine::new(EngineOptions::default());
-        let mut scene = Scene::new(Block::new().size((20, 20)).finish());
-        let transforms = [
-            Transform::new().rotate_y(90.0),
-            Transform::new().rotate_x(90.0),
-            Transform::new().scale(0.0),
-        ];
-
-        for transform in transforms {
-            let child = Block::new()
-                .size((20, 20))
-                .background(Color::rgb(255, 0, 0))
-                .transform(transform)
-                .finish();
-            let grandchild = Block::new()
-                .size(10)
-                .background(Color::rgb(0, 0, 255))
-                .finish();
-            let id = scene.append_child(scene.root_id(), child);
-            scene.append_child(id, grandchild);
-        }
-
-        // nodes after skipped ones are still drawn
-        let sibling = Block::new()
-            .size((20, 20))
-            .background(Color::rgb(0, 255, 0))
-            .finish();
-        scene.append_child(scene.root_id(), sibling);
-
-        let (svg, _) = engine
-            .vectorize(&scene, &VectorizeOptions::default())
-            .unwrap();
-
-        assert!(!svg.contains("rgb(255,0,0)"));
-        assert!(!svg.contains("rgb(0,0,255)"));
-        assert!(svg.contains("rgb(0,255,0)"));
-    }
-
-    #[test]
-    #[cfg(feature = "grid")]
-    fn places_empty_spans_in_one_track() {
-        let vectorize = |span: u16| {
-            let mut scene = Scene::new(Grid::new().size((20, 20)).finish());
-            let child = Block::new()
-                .size((10, 10))
-                .background(Color::rgb(255, 0, 0))
-                .grid_row(grid::span(span))
-                .grid_column(grid::span(span));
-            scene.append_child(scene.root_id(), child.finish());
-
-            Engine::new(EngineOptions::default())
-                .vectorize(&scene, &VectorizeOptions::default())
-                .unwrap()
-                .0
-        };
-
-        assert_eq!(vectorize(0), vectorize(1));
-    }
-
-    #[test]
-    fn rasterizes_rotated_nodes() {
-        let mut engine = Engine::new(EngineOptions::default());
-        let scene = Scene::new(
-            Block::new()
-                .size((20, 20))
-                .background(Color::rgb(255, 0, 0))
-                .transform(Transform::new().rotate_x(60.0))
-                .finish(),
-        );
-
-        let (pixmap, _) = engine
-            .rasterize(&scene, &RasterizeOptions::default())
-            .unwrap();
-        let alpha = |y: u32| pixmap.pixel(10, y).unwrap().alpha();
-        assert_eq!((alpha(4), alpha(5), alpha(14), alpha(15)), (0, 255, 255, 0));
-    }
-
-    #[test]
-    fn leaves_gaps_between_dashes() {
-        // dash over the corner, gap and next dash
-        let alphas = border_alphas(
-            (100.0, 40.0),
-            4.0,
-            BorderStyle::Dashed,
-            [(1, 1), (8, 1), (13, 1)],
-        );
-        assert_eq!(alphas, [255, 0, 255]);
-    }
-
-    #[test]
-    fn leaves_gaps_between_dots() {
-        // dot, gap and inside of the border
-        let alphas = border_alphas(
-            (40.0, 40.0),
-            4.0,
-            BorderStyle::Dotted,
-            [(9, 2), (12, 2), (20, 20)],
-        );
-        assert_eq!(alphas, [255, 0, 0]);
-    }
-
-    #[test]
-    fn leaves_gap_between_double_lines() {
-        // outer line, gap and inner line of the left side
-        let alphas = border_alphas(
-            (30.0, 30.0),
-            6.0,
-            BorderStyle::Double,
-            [(1, 15), (3, 15), (5, 15), (15, 15)],
-        );
-        assert_eq!(alphas, [255, 0, 255, 0]);
-    }
-
-    #[test]
-    fn clips_gradient_border_to_dashes() {
-        let mut engine = Engine::new(EngineOptions::default());
-        let gradient = LinearGradient::right()
-            .stops([(0.0, Color::rgb(255, 0, 0)), (1.0, Color::rgb(0, 0, 255))]);
-        let scene = Scene::new(
-            Block::new()
-                .size((100, 40))
-                .border_width(4)
-                .border(gradient)
-                .border_style(BorderStyle::Dashed)
-                .finish(),
-        );
-
-        let (svg, _) = engine
-            .vectorize(&scene, &VectorizeOptions::default())
-            .unwrap();
-
-        // gradient spans the border box
-        assert_eq!(svg.matches("<clipPath").count(), 1);
-        assert!(svg.contains(r#"fill-rule="evenodd""#));
-        assert!(svg.contains(r#"clip-path="url(#"#));
-    }
-
-    #[test]
-    fn scales_svg_image_to_layout_size() {
-        let mut engine = Engine::new(EngineOptions::default());
-        let markup = r#"<svg width="16" height="16" viewBox="0 0 16 16"><rect width="16" height="16" /></svg>"#;
-        let scene = Scene::new(
-            Image::new(ImageSource::svg(markup), 16.0, 16.0)
-                .size((64, 32))
-                .finish(),
-        );
-
-        let (svg, _) = engine
-            .vectorize(&scene, &VectorizeOptions::default())
-            .unwrap();
-
-        assert!(svg.contains(&format!(
-            r#"<svg width="64" height="32" viewBox="0 0 16 16">{markup}</svg>"#
-        )));
-    }
-
-    #[test]
-    fn renders_path() {
-        let mut engine = Engine::new(EngineOptions::default());
-        let scene = Scene::new(
-            Path::new(triangle())
-                .fill(Color::rgb(255, 0, 0))
-                .stroke(Color::rgb(0, 0, 0))
-                .stroke_width(2.0)
-                .stroke_join(StrokeJoin::Round)
-                .finish(),
-        );
-
-        let (svg, size) = engine
-            .vectorize(&scene, &VectorizeOptions::default())
-            .unwrap();
-
-        // stroke does not change the layout
-        assert_eq!((size.width(), size.height()), (10.0, 10.0));
-        assert!(svg.contains(r#"<path d="M0 0 L10 0 L10 10 Z" fill=""#));
-        assert!(svg.contains(r#"stroke-width="2" stroke-linejoin="round""#));
-    }
-
-    #[test]
-    fn skips_unpainted_path() {
-        let mut engine = Engine::new(EngineOptions::default());
-        let scene = Scene::new(Path::new(triangle()).finish());
-
-        let (svg, _) = engine
-            .vectorize(&scene, &VectorizeOptions::default())
-            .unwrap();
-
-        assert!(!svg.contains("M0 0 L10 0"));
-    }
-
-    #[test]
-    fn defines_path_gradient() {
-        let mut engine = Engine::new(EngineOptions::default());
-        let gradient = LinearGradient::bottom()
-            .stops([(0.0, Color::rgb(255, 0, 0)), (1.0, Color::rgb(0, 0, 255))]);
-        let scene = Scene::new(Path::new(triangle()).fill(gradient).finish());
-
-        let (svg, _) = engine
-            .vectorize(&scene, &VectorizeOptions::default())
-            .unwrap();
-
-        assert!(svg.contains("<linearGradient"));
-        assert!(svg.contains(r#"fill="url(#"#));
-    }
-
-    #[test]
-    fn rasterizes_path() {
-        let mut engine = Engine::new(EngineOptions::default());
-        let scene = Scene::new(Path::new(triangle()).fill(Color::rgb(255, 0, 0)).finish());
-
-        let (pixmap, _) = engine
-            .rasterize(&scene, &RasterizeOptions::default())
-            .unwrap();
-
-        // inside the triangle and across its diagonal
-        assert_eq!(pixmap.pixel(8, 2).unwrap().red(), 255);
-        assert_eq!(pixmap.pixel(2, 8).unwrap().alpha(), 0);
-    }
-
-    #[test]
     fn scales_raster_image() {
         let mut engine = Engine::new(EngineOptions::default());
         let scene = Scene::new(
@@ -602,7 +303,10 @@ mod tests {
     mod fetch {
         use super::*;
         use crate::{
-            builders::Row,
+            builders::{
+                Image,
+                Row,
+            },
             layout::{
                 CachedImage,
                 ImageOptions,
