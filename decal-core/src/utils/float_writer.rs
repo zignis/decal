@@ -1,4 +1,3 @@
-use ryu::Buffer;
 use std::fmt::Write;
 
 /// Utility trait for pretty-writing floating point values with controlled
@@ -33,10 +32,11 @@ where
         value = (value * scale).round() / scale;
 
         if value.fract() == 0.0 {
-            return write!(self.out_mut(), "{}", value as i32);
+            let mut buf = itoa::Buffer::new();
+            return self.out_mut().write_str(buf.format(value as i64));
         }
 
-        let mut buf = Buffer::new();
+        let mut buf = ryu::Buffer::new();
         self.out_mut().write_str(buf.format_finite(value))
     }
 
@@ -72,6 +72,12 @@ mod tests {
     #[test]
     fn writes_integer_without_decimal() {
         assert_eq!(str_sink(|x| x.write_float(5.0)), "5");
+    }
+
+    #[test]
+    fn writes_whole_numbers_above_the_range_of_i32() {
+        assert_eq!(str_sink(|x| x.write_float(4_294_967_296.0)), "4294967296");
+        assert_eq!(str_sink(|x| x.write_float(-4_294_967_296.0)), "-4294967296");
     }
 
     #[test]
