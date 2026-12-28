@@ -1,4 +1,7 @@
-use crate::attributes::CornerRadius;
+use crate::{
+    attributes::CornerRadius,
+    primitives::LengthPercentage,
+};
 
 /// The corner radii scaled to fit within the bounds of an element.
 #[derive(Debug, Clone, Copy, Default)]
@@ -13,71 +16,88 @@ pub(crate) struct ScaledRadii {
     pub(crate) v_bl: f32,
 }
 
+impl ScaledRadii {
+    /// Creates circular corners from the radii of the top left, top right,
+    /// bottom right and bottom left corner.
+    #[cfg(test)]
+    pub(crate) fn circular(tl: f32, tr: f32, br: f32, bl: f32) -> Self {
+        Self {
+            h_tl: tl,
+            v_tl: tl,
+            h_tr: tr,
+            v_tr: tr,
+            h_br: br,
+            v_br: br,
+            h_bl: bl,
+            v_bl: bl,
+        }
+    }
+
+    /// Returns `true` if adjacent radii fit within the given width `w` and
+    /// height `h` without overlapping.
+    pub(crate) fn fits(&self, w: f32, h: f32) -> bool {
+        self.fit_scale(w, h) >= 1.0
+    }
+
+    /// Scales all the radii by the same factor so that adjacent radii fit
+    /// within the given width `w` and height `h`.
+    pub(crate) fn fit(self, w: f32, h: f32) -> Self {
+        // scale all the radii by min ratio if adjacent radii exceed the available edge
+        // length
+        let scale = self.fit_scale(w, h);
+        if scale >= 1.0 {
+            return self;
+        }
+
+        Self {
+            h_tl: self.h_tl * scale,
+            v_tl: self.v_tl * scale,
+            h_tr: self.h_tr * scale,
+            v_tr: self.v_tr * scale,
+            h_br: self.h_br * scale,
+            v_br: self.v_br * scale,
+            h_bl: self.h_bl * scale,
+            v_bl: self.v_bl * scale,
+        }
+    }
+
+    /// Returns the factor that makes adjacent radii fit within the given width
+    /// `w` and height `h`. It is at least `1.0` if they already fit.
+    fn fit_scale(&self, w: f32, h: f32) -> f32 {
+        let sides = [
+            (self.h_tl + self.h_tr, w),
+            (self.h_bl + self.h_br, w),
+            (self.v_tl + self.v_bl, h),
+            (self.v_tr + self.v_br, h),
+        ];
+        let mut scale = 1.0_f32;
+
+        for (sum, length) in sides {
+            if sum > 0.0 {
+                scale = scale.min(length / sum);
+            }
+        }
+
+        scale.max(0.0)
+    }
+}
+
 /// Computes scaled corner radii that fit within the given width `w` and height
 /// `h`.
 pub(crate) fn compute_scaled_radii(r: CornerRadius, w: f32, h: f32) -> ScaledRadii {
-    let (mut h_tl, mut v_tl) = (
-        r.top_left.resolve_abs(w).unwrap_or_default(),
-        r.top_left.resolve_abs(h).unwrap_or_default(),
-    );
-    let (mut h_tr, mut v_tr) = (
-        r.top_right.resolve_abs(w).unwrap_or_default(),
-        r.top_right.resolve_abs(h).unwrap_or_default(),
-    );
-    let (mut h_br, mut v_br) = (
-        r.bottom_right.resolve_abs(w).unwrap_or_default(),
-        r.bottom_right.resolve_abs(h).unwrap_or_default(),
-    );
-    let (mut h_bl, mut v_bl) = (
-        r.bottom_left.resolve_abs(w).unwrap_or_default(),
-        r.bottom_left.resolve_abs(h).unwrap_or_default(),
-    );
-
-    // scale all the radii by min ratio if adjacent radii exceed the available edge
-    // length
-    let mut scale = 1.0_f32;
-    let sum_top = h_tl + h_tr;
-    let sum_bottom = h_bl + h_br;
-    let sum_left = v_tl + v_bl;
-    let sum_right = v_tr + v_br;
-
-    if sum_top > 0.0 {
-        scale = scale.min(w / sum_top);
-    }
-
-    if sum_bottom > 0.0 {
-        scale = scale.min(w / sum_bottom);
-    }
-
-    if sum_left > 0.0 {
-        scale = scale.min(h / sum_left);
-    }
-
-    if sum_right > 0.0 {
-        scale = scale.min(h / sum_right);
-    }
-
-    if scale != 1.0 {
-        h_tl *= scale;
-        h_tr *= scale;
-        h_br *= scale;
-        h_bl *= scale;
-        v_tl *= scale;
-        v_tr *= scale;
-        v_br *= scale;
-        v_bl *= scale;
-    }
+    let resolve = |radius: LengthPercentage, length| radius.resolve_abs(length).unwrap_or_default();
 
     ScaledRadii {
-        h_tl,
-        v_tl,
-        h_tr,
-        v_tr,
-        h_br,
-        v_br,
-        h_bl,
-        v_bl,
+        h_tl: resolve(r.top_left, w),
+        v_tl: resolve(r.top_left, h),
+        h_tr: resolve(r.top_right, w),
+        v_tr: resolve(r.top_right, h),
+        h_br: resolve(r.bottom_right, w),
+        v_br: resolve(r.bottom_right, h),
+        h_bl: resolve(r.bottom_left, w),
+        v_bl: resolve(r.bottom_left, h),
     }
+    .fit(w, h)
 }
 
 #[cfg(test)]
@@ -162,5 +182,24 @@ mod tests {
         assert_eq!(r.v_br, 10.0);
         assert_eq!(r.h_bl, 10.0);
         assert_eq!(r.v_bl, 10.0);
+    }
+
+    #[test]
+    fn reports_whether_radii_fit() {
+        let r = compute_scaled_radii(corner_radius([30, 30, 0, 0]), 100.0, 100.0);
+        assert!(r.fits(60.0, 100.0));
+        assert!(!r.fits(50.0, 100.0));
+        assert!(ScaledRadii::default().fits(0.0, 0.0));
+    }
+
+    #[test]
+    fn fits_radii_into_smaller_box() {
+        let r = compute_scaled_radii(corner_radius([30, 30, 0, 0]), 100.0, 100.0).fit(30.0, 100.0);
+        assert_eq!(r.h_tl, 15.0);
+        assert_eq!(r.v_tl, 15.0);
+        assert_eq!(r.h_tr, 15.0);
+        assert_eq!(r.v_tr, 15.0);
+        assert_eq!(r.h_br, 0.0);
+        assert_eq!(r.h_bl, 0.0);
     }
 }

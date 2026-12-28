@@ -3,7 +3,10 @@ use crate::{
         Rect,
         Size,
     },
-    svg::ScaledRadii,
+    svg::{
+        Contour,
+        ScaledRadii,
+    },
     utils::PathWriter,
 };
 
@@ -36,9 +39,33 @@ where
     }
 
     write_round_rect(out, 0.0, 0.0, w, h, r)?; // outer ring
-    write_round_rect(out, bl, bt, w - br, h - bb, inset_radii(r, border))?; // inner ring
+    write_inset_edge(out, w, h, r, border) // inner ring
+}
 
-    Ok(())
+/// Writes the edge of the border box inset by `inset`. Corners are rounded by
+/// the radii left after the inset.
+pub(crate) fn write_inset_edge<T>(
+    out: &mut T,
+    w: f32,
+    h: f32,
+    r: ScaledRadii,
+    inset: Rect<f32>,
+) -> std::fmt::Result
+where
+    T: std::fmt::Write,
+{
+    let (top, right, bottom, left) = inset.tuple();
+    let (x1, y1, x2, y2) = (left, top, w - right, h - bottom);
+    let radii = inset_radii(r, inset);
+
+    if radii.fits(x2 - x1, y2 - y1) {
+        return write_round_rect(out, x1, y1, x2, y2, radii);
+    }
+
+    match Contour::new(x1, y1, x2, y2, radii) {
+        Some(edge) => edge.write(out),
+        None => Ok(()),
+    }
 }
 
 /// Writes a clipping path based on overflow rules and root scene bounds.
@@ -47,15 +74,13 @@ where
 /// respecting border insets and corner radii.
 ///
 /// `clip_x` and `clip_y` choose the clipped axes.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn write_clip_path<T>(
     out: &mut T,
     w: f32,
     h: f32,
     r: ScaledRadii,
     border: Rect<f32>,
-    clip_x: bool,
-    clip_y: bool,
+    (clip_x, clip_y): (bool, bool),
     scene_size: Size<f32>,
 ) -> std::fmt::Result
 where
@@ -63,9 +88,10 @@ where
 {
     let (bt, br, bb, bl) = border.tuple();
     let (scene_w, scene_h) = (scene_size.width(), scene_size.height());
-    let ir = inset_radii(r, border);
     let (x1, y1) = (bl, bt);
     let (x2, y2) = (w - br, h - bb);
+    // radii that overflow the padding box are scaled down
+    let ir = inset_radii(r, border).fit(x2 - x1, y2 - y1);
 
     match (clip_x, clip_y) {
         // no clipping
@@ -83,7 +109,7 @@ where
 ///
 /// # Note
 /// Radii are clamped to zero to avoid negative values.
-fn inset_radii(r: ScaledRadii, border: Rect<f32>) -> ScaledRadii {
+pub(crate) fn inset_radii(r: ScaledRadii, border: Rect<f32>) -> ScaledRadii {
     let (bt, br, bb, bl) = border.tuple();
     ScaledRadii {
         h_tl: (r.h_tl - bl).max(0.0),
@@ -99,7 +125,7 @@ fn inset_radii(r: ScaledRadii, border: Rect<f32>) -> ScaledRadii {
 }
 
 /// Writes a rectangular path with optional rounded corners.
-fn write_round_rect<T>(
+pub(crate) fn write_round_rect<T>(
     out: &mut T,
     x1: f32,
     y1: f32,
@@ -168,9 +194,20 @@ mod tests {
     #[test]
     fn renders_fill_path_with_radius() {
         assert_eq!(
-            str_sink(|out| write_fill_path(out, 100.0, 50.0, ScaledRadii::default())),
-            "M0 0 H100 V50 H0 Z"
+            str_sink(|out| write_fill_path(out, 100.0, 50.0, rounded_radii(10.0))),
+            "M10 0 H90 A10 10 0 0 1 100 10 V40 A10 10 0 0 1 90 50 H10 A10 10 0 0 1 0 40 V10 A10 10 0 0 1 10 0 Z"
         );
+    }
+
+    /// Radii of 90 and 30 on top corners of a 120px square.
+    fn overflowing_radii() -> ScaledRadii {
+        ScaledRadii {
+            h_tl: 90.0,
+            v_tl: 90.0,
+            h_tr: 30.0,
+            v_tr: 30.0,
+            ..ScaledRadii::default()
+        }
     }
 
     //
@@ -203,7 +240,38 @@ mod tests {
         );
     }
 
+    #[test]
+    fn cuts_inner_corner_where_it_meets_opposite_edge() {
+        let path = str_sink(|out| {
+            write_border_path(
+                out,
+                120.0,
+                120.0,
+                overflowing_radii(),
+                Rect::from_values(12.0, 60.0, 12.0, 12.0),
+            )
+        });
+        assert!(path.ends_with("ZM12 90 A78 78 0 0 1 60 18 V108 H12 V90 Z"));
+    }
+
     //
+
+    #[test]
+    fn scales_clip_radii_that_overflow() {
+        let path = str_sink(|out| {
+            write_clip_path(
+                out,
+                120.0,
+                120.0,
+                overflowing_radii(),
+                Rect::from_values(12.0, 60.0, 12.0, 12.0),
+                (true, true),
+                Size::from_values(200.0, 200.0),
+            )
+        });
+        assert!(path.starts_with("M60 12 H60 "));
+        assert!(path.ends_with("A48 48 0 0 1 60 12 Z"));
+    }
 
     #[test]
     fn renders_clip_path_with_no_clipping() {
@@ -215,8 +283,7 @@ mod tests {
                     50.0,
                     rounded_radii(10.0),
                     Rect::from_values(5.0, 6.0, 7.0, 8.0),
-                    false,
-                    false,
+                    (false, false),
                     Size::from_values(200.0, 200.0),
                 )
             })
@@ -234,8 +301,7 @@ mod tests {
                     50.0,
                     rounded_radii(10.0),
                     Rect::from_values(5.0, 6.0, 7.0, 8.0),
-                    true,
-                    true,
+                    (true, true),
                     Size::from_values(200.0, 200.0),
                 )
             }),
@@ -253,8 +319,7 @@ mod tests {
                     50.0,
                     rounded_radii(10.0),
                     Rect::from_values(5.0, 6.0, 7.0, 8.0),
-                    true,
-                    false,
+                    (true, false),
                     Size::from_values(200.0, 200.0),
                 )
             }),
@@ -272,8 +337,7 @@ mod tests {
                     50.0,
                     rounded_radii(10.0),
                     Rect::from_values(5.0, 6.0, 7.0, 8.0),
-                    false,
-                    true,
+                    (false, true),
                     Size::from_values(200.0, 200.0),
                 )
             }),
