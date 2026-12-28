@@ -2,11 +2,7 @@ use crate::utils::FloatWriter;
 use std::fmt::Write;
 
 /// Writes elements from an iterator separated by single spaces.
-pub(crate) fn write_spaced<W, I, F, T>(
-    out: &mut W,
-    mut itr: I,
-    mut write_element: F,
-) -> std::fmt::Result
+fn write_spaced<W, I, F, T>(out: &mut W, mut itr: I, mut write_element: F) -> std::fmt::Result
 where
     W: Write,
     I: Iterator<Item = T>,
