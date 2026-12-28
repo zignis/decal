@@ -13,9 +13,8 @@ use zeno::Point;
 ///
 /// # Note
 ///
-/// Outlines are built once per glyph, size, and position, and are written at
-/// any given position by prefixing them with an absolute move-to of their first
-/// point.
+/// Outlines are built once per glyph and size, and are written at any given
+/// position by prefixing them with an absolute move-to of their first point.
 #[derive(Debug)]
 pub(crate) struct GlyphPath {
     /// The first point of the outline (relative to the glyph origin).
@@ -24,6 +23,8 @@ pub(crate) struct GlyphPath {
     data: Box<str>,
     /// The area covered by the outline (relative to the glyph origin).
     ink: Bounds,
+    /// Whether the outline is drawn clockwise.
+    clockwise: bool,
 }
 
 impl GlyphPath {
@@ -33,14 +34,11 @@ impl GlyphPath {
     ///
     /// Returns `None` if the outline draws nothing.
     pub(crate) fn new(commands: &[Command]) -> Option<Self> {
-        let draws = commands.iter().any(|command| {
-            matches!(
-                command,
-                Command::LineTo(_) | Command::QuadTo(..) | Command::CurveTo(..)
-            )
-        });
+        let is_empty = commands
+            .iter()
+            .all(|command| matches!(command, Command::MoveTo(_) | Command::Close));
 
-        if !draws {
+        if is_empty {
             return None;
         }
 
@@ -63,7 +61,13 @@ impl GlyphPath {
             start,
             data: data.out.into_boxed_str(),
             ink: ink_bounds(commands),
+            clockwise: is_clockwise(commands),
         })
+    }
+
+    /// Returns whether the outline is drawn clockwise.
+    pub(crate) fn is_clockwise(&self) -> bool {
+        self.clockwise
     }
 
     /// Returns the area covered by the outline with its origin at `(x, y)`.
@@ -113,6 +117,38 @@ fn ink_bounds(commands: &[Command]) -> Bounds {
     }
 
     bounds
+}
+
+/// Returns whether outline commands draw clockwise (y axis pointing up).
+fn is_clockwise(commands: &[Command]) -> bool {
+    let mut area = 0.0;
+    let mut contour = Vec::new();
+
+    for command in commands {
+        match *command {
+            Command::MoveTo(point) | Command::LineTo(point) => contour.push(point),
+            Command::QuadTo(control, point) => contour.extend([control, point]),
+            Command::CurveTo(c1, c2, point) => contour.extend([c1, c2, point]),
+            Command::Close => {
+                area += signed_area(&contour);
+                contour.clear();
+            }
+        }
+    }
+
+    area < 0.0
+}
+
+/// Returns twice the area of a polygon (negative if its points are clockwise).
+fn signed_area(points: &[Point]) -> f32 {
+    let mut area = 0.0;
+
+    for (idx, point) in points.iter().enumerate() {
+        let next = points[(idx + 1) % points.len()];
+        area += point.x * next.y - next.x * point.y;
+    }
+
+    area
 }
 
 /// Writer of relative path commands.
@@ -190,6 +226,7 @@ impl RelativePath {
     /// (unless negative).
     ///
     /// `first` is whether the number directly follows a command.
+    #[expect(clippy::expect_used, reason = "writing to a string cannot fail")]
     fn number(&mut self, units: i64, first: bool) {
         if !first && units >= 0 {
             self.out.push(' ');
@@ -255,6 +292,25 @@ mod tests {
             path.ink(10.0, 20.0),
             Bounds::from_ltrb(11.0, 14.0, 14.0, 21.0)
         );
+    }
+
+    #[test]
+    fn detects_the_direction_of_outlines() {
+        let corners = [point(0.0, 0.0), point(0.0, 4.0), point(4.0, 4.0)];
+        let outline = |[a, b, c]: [Point; 3]| {
+            GlyphPath::new(&[
+                Command::MoveTo(a),
+                Command::LineTo(b),
+                Command::QuadTo(c, c),
+                Command::Close,
+            ])
+            .unwrap()
+        };
+
+        assert!(outline(corners).is_clockwise());
+
+        let [a, b, c] = corners;
+        assert!(!outline([c, b, a]).is_clockwise());
     }
 
     #[test]
