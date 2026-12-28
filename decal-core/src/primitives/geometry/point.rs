@@ -1,5 +1,5 @@
 /// The two-dimensional point defined by `x` and `y` coordinates.
-#[derive(Debug, Copy, Clone, Default)]
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Default)]
 pub struct Point<T>
 where
     T: Copy,

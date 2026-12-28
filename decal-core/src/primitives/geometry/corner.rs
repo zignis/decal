@@ -1,7 +1,7 @@
 use crate::primitives::Length;
 
 /// The four-corner value typically used to describe per-corner properties.
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, Eq, PartialEq)]
 pub struct Corner<T>
 where
     T: Copy,

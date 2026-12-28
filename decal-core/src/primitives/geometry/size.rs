@@ -1,7 +1,7 @@
 use crate::primitives::Length;
 
 /// The two-dimensional size expressed as a `width` and `height` pair.
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, Eq, PartialEq)]
 pub struct Size<T>
 where
     T: Copy,

@@ -1,7 +1,7 @@
 use crate::primitives::Length;
 
 /// The rectangle defined by values for each edge.
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, Eq, PartialEq)]
 pub struct Rect<T>
 where
     T: Copy,
