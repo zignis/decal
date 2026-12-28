@@ -150,7 +150,7 @@ impl<'a> LaidOutScene<'a> {
         )?;
 
         if options.debug {
-            self.render_outlines(out, ROOT_ID, usvg::Transform::identity())?;
+            self.render_outlines(out, options, ROOT_ID, usvg::Transform::identity())?;
         }
 
         //
@@ -238,6 +238,7 @@ impl<'a> LaidOutScene<'a> {
     fn render_outlines<T>(
         &self,
         out: &mut T,
+        options: &VectorizeOptions,
         id: usize,
         parent: usvg::Transform,
     ) -> std::fmt::Result
@@ -251,10 +252,10 @@ impl<'a> LaidOutScene<'a> {
             return Ok(());
         }
 
-        node.render_outline(out, transform)?;
+        node.render_outline(out, options, transform)?;
 
         for &child_id in node.children() {
-            self.render_outlines(out, child_id, transform)?;
+            self.render_outlines(out, options, child_id, transform)?;
         }
 
         Ok(())

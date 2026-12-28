@@ -6,6 +6,7 @@ use crate::{
         NodeKind,
         RenderContext,
         TextLayout,
+        VectorizeOptions,
     },
     primitives::{
         Rect,
@@ -29,11 +30,6 @@ use crate::{
     },
 };
 use std::fmt::Write;
-
-/// The color of the debug outlines.
-const OUTLINE_COLOR: &str = "#d6409f";
-/// The color of the debug outlines of text nodes.
-const TEXT_OUTLINE_COLOR: &str = "#00a2c7";
 
 /// A node with its computed layout.
 #[derive(Debug)]
@@ -348,6 +344,7 @@ impl<'a> LaidOutNode<'a> {
     pub(crate) fn render_outline<T>(
         &self,
         out: &mut T,
+        options: &VectorizeOptions,
         transform: usvg::Transform,
     ) -> std::fmt::Result
     where
@@ -355,13 +352,14 @@ impl<'a> LaidOutNode<'a> {
     {
         let taffy::Size { width, height } = self.layout.size;
         let color = match self.node.kind {
-            NodeKind::Text(_) => TEXT_OUTLINE_COLOR,
-            _ => OUTLINE_COLOR,
+            NodeKind::Text(_) => options.debug_text_outline_color,
+            _ => options.debug_block_outline_color,
         };
 
         ElementWriter::new(out, "rect")?
             .attrs([("width", width), ("height", height)])?
-            .attrs([("fill", "none"), ("stroke", color)])?
+            .attr("fill", "none")?
+            .attr("stroke", (color,))?
             .write(|out| write_matrix(out, transform))?
             .close()
     }

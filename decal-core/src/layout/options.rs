@@ -1,3 +1,4 @@
+use crate::primitives::Color;
 use smart_default::SmartDefault;
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
@@ -36,8 +37,14 @@ pub enum SvgDimensions {
     },
 }
 
+/// The default value of [`VectorizeOptions::debug_block_outline_color`].
+pub const DEFAULT_DEBUG_BLOCK_OUTLINE_COLOR: Color = Color::rgb(214, 64, 159);
+
+/// The default value of [`VectorizeOptions::debug_text_outline_color`].
+pub const DEFAULT_DEBUG_TEXT_OUTLINE_COLOR: Color = Color::rgb(0, 162, 199);
+
 /// Options controlling scene vectorization output.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, SmartDefault)]
 #[non_exhaustive]
 pub struct VectorizeOptions {
     /// Controls how `width` and `height` are emitted on the `<svg>` element.
@@ -50,6 +57,14 @@ pub struct VectorizeOptions {
     /// are drawn above the scene so clips, filters and opacity do not apply to
     /// them.
     pub debug: bool,
+    /// The color of the debug outlines of all nodes except text. Defaults to
+    /// [`DEFAULT_DEBUG_BLOCK_OUTLINE_COLOR`].
+    #[default(DEFAULT_DEBUG_BLOCK_OUTLINE_COLOR)]
+    pub debug_block_outline_color: Color,
+    /// The color of the debug outlines of text nodes. Defaults to
+    /// [`DEFAULT_DEBUG_TEXT_OUTLINE_COLOR`].
+    #[default(DEFAULT_DEBUG_TEXT_OUTLINE_COLOR)]
+    pub debug_text_outline_color: Color,
 }
 
 impl VectorizeOptions {
@@ -74,6 +89,18 @@ impl VectorizeOptions {
     /// Sets [`VectorizeOptions::debug`].
     pub fn debug(mut self, value: bool) -> Self {
         self.debug = value;
+        self
+    }
+
+    /// Sets [`VectorizeOptions::debug_block_outline_color`].
+    pub fn debug_block_outline_color(mut self, value: Color) -> Self {
+        self.debug_block_outline_color = value;
+        self
+    }
+
+    /// Sets [`VectorizeOptions::debug_text_outline_color`].
+    pub fn debug_text_outline_color(mut self, value: Color) -> Self {
+        self.debug_text_outline_color = value;
         self
     }
 }
