@@ -1,5 +1,6 @@
 use crate::{
     layout::RenderContext,
+    macros::node_properties,
     primitives::{
         CrossOrigin,
         ViewBox,
@@ -17,15 +18,22 @@ use std::fmt::{
 use taffy::Size;
 
 #[derive(Debug, Hash, Eq, PartialEq, Clone)]
-pub(crate) enum ImageSourceInner {
-    /// External image reference (unescaped).
-    Href(String),
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize),
+    serde(rename_all = "snake_case")
+)]
+enum ImageSourceInner {
     /// Inline SVG content rendered verbatim.
     Svg(String),
+    /// External image reference (unescaped).
+    #[cfg_attr(feature = "serde", serde(untagged))]
+    Href(String),
 }
 
 /// The source of an image node.
 #[derive(Debug, Hash, Eq, PartialEq, Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 pub struct ImageSource(ImageSourceInner);
 
 impl Display for ImageSource {
@@ -39,13 +47,22 @@ impl Display for ImageSource {
 
 //
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub(crate) struct ImageMeta {
     pub(crate) source: ImageSource,
-    width: f32,
-    height: f32,
+    pub(crate) width: f32,
+    pub(crate) height: f32,
     pub(crate) cross_origin: Option<CrossOrigin>,
 }
+
+node_properties!(ImageMeta requires ["source"] {
+    Image {
+        /// The URL of the image or its SVG markup.
+        "source" => [source],
+        /// Whether credentials are sent when the image is fetched.
+        "cross_origin" => [cross_origin],
+    }
+});
 
 impl ImageMeta {
     /// Creates a new [`ImageMeta`] instance.
@@ -136,7 +153,7 @@ impl ImageSource {
     }
 
     /// Returns the underlying image source representation.
-    pub(crate) fn inner(&self) -> &ImageSourceInner {
+    fn inner(&self) -> &ImageSourceInner {
         &self.0
     }
 
@@ -163,6 +180,51 @@ where
     fn from(value: T) -> Self {
         ImageSource::href(value.as_ref())
     }
+}
+
+#[cfg(feature = "serde")]
+mod json {
+    use super::ImageSource;
+    use crate::json::{
+        FromJson,
+        impl_deserialize,
+        read_variant,
+        schema::impl_schema,
+    };
+    use serde::{
+        Deserialize,
+        de::MapAccess,
+    };
+
+    #[derive(Deserialize)]
+    #[serde(rename_all = "snake_case")]
+    #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema), schemars(inline))]
+    enum Markup {
+        /// The markup of an SVG image.
+        Svg(String),
+    }
+
+    impl_deserialize!([] ImageSource);
+
+    impl FromJson for ImageSource {
+        const EXPECTED: &'static str = r#"a URL or an object like { "svg": "<path />" }"#;
+
+        fn from_text(url: &str) -> Option<Self> {
+            Some(Self::href(url))
+        }
+
+        fn from_object<'de, A>(object: A) -> Result<Self, A::Error>
+        where
+            A: MapAccess<'de>,
+        {
+            let Markup::Svg(markup) = read_variant(object)?;
+            Ok(Self::svg(markup))
+        }
+    }
+
+    impl_schema!(inline [] ImageSource, |generator| json_schema!({
+        "anyOf": [{ "type": "string" }, generator.subschema_for::<Markup>()],
+    }));
 }
 
 #[cfg(test)]
