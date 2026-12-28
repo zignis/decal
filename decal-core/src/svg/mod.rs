@@ -17,7 +17,7 @@ mod shape;
 
 pub(crate) use border::*;
 pub(crate) use clip_path::*;
-pub(crate) use contour::*;
+use contour::*;
 pub(crate) use fragment::*;
 pub(crate) use glyph_image::*;
 pub(crate) use iri::*;
