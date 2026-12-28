@@ -164,6 +164,10 @@ impl<'a> LaidOutScene<'a> {
             ROOT_ID,
         )?;
 
+        if options.debug {
+            self.render_outlines(out, ROOT_ID, usvg::Transform::identity())?;
+        }
+
         //
 
         let resources = self.resources();
@@ -247,11 +251,35 @@ impl<'a> LaidOutScene<'a> {
 
         render(&tree, tf, &mut pixmap.as_mut());
 
-        if options.debug {
-            draw_debug_bboxes(&tree, &mut pixmap, tf);
+        Ok((pixmap, size))
+    }
+
+    /// Renders the debug outlines of a node and its subtree.
+    ///
+    /// `parent` is the transform of the parent relative to the scene.
+    fn render_outlines<T>(
+        &self,
+        out: &mut T,
+        id: usize,
+        parent: usvg::Transform,
+    ) -> std::fmt::Result
+    where
+        T: Write,
+    {
+        let node = &self.nodes[id];
+        let transform = parent.pre_concat(node.local_transform());
+
+        if !node.node.is_painted() || !has_area(transform) {
+            return Ok(());
         }
 
-        Ok((pixmap, size))
+        node.render_outline(out, transform)?;
+
+        for &child_id in node.children() {
+            self.render_outlines(out, child_id, transform)?;
+        }
+
+        Ok(())
     }
 
     /// Emits a node and its subtree into the render context.
