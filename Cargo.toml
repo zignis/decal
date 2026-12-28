@@ -1,7 +1,6 @@
 [workspace]
 members = ["decal-core", "decal-macros", "decal-schema", "decal-syntax"]
 default-members = ["decal-core"]
-exclude = ["docs/examples"]
 resolver = "2"
 
 [workspace.package]
