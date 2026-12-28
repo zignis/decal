@@ -4,7 +4,13 @@ use crate::{
 };
 
 /// Specifies which glyphs participate in stencil mask generation.
-#[derive(Debug, Copy, Clone, Default)]
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Default)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(rename_all = "snake_case")
+)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[non_exhaustive]
 pub enum StencilScope {
     /// Includes only plain glyphs when generating the stencil mask.
@@ -17,7 +23,13 @@ pub enum StencilScope {
 }
 
 /// Specifies how the stencil mask is derived from glyphs.
-#[derive(Debug, Copy, Clone, Default)]
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Default)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(rename_all = "snake_case")
+)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[non_exhaustive]
 pub enum StencilType {
     /// Uses the alpha channel of the glyphs to control stencil opacity.
@@ -34,7 +46,7 @@ pub enum StencilType {
     Luminance,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub(crate) struct Stencil {
     /// Stencil source/base.
     pub(crate) paint: PaintStack,
