@@ -43,6 +43,52 @@ where
         self.char('V')?.float(y)?.space()
     }
 
+    /// Writes an absolute line command.
+    pub(crate) fn line_to(&mut self, x: f32, y: f32) -> Result<&mut Self, std::fmt::Error> {
+        self.char('L')?.float(x)?.space()?.float(y)?.space()
+    }
+
+    /// Writes an absolute quadratic bezier curve command.
+    pub(crate) fn quad_to(
+        &mut self,
+        x1: f32,
+        y1: f32,
+        x: f32,
+        y: f32,
+    ) -> Result<&mut Self, std::fmt::Error> {
+        self.char('Q')?
+            .float(x1)?
+            .space()?
+            .float(y1)?
+            .space()?
+            .float(x)?
+            .space()?
+            .float(y)?
+            .space()
+    }
+
+    /// Writes an absolute cubic bezier curve command.
+    pub(crate) fn cubic_to(
+        &mut self,
+        (x1, y1): (f32, f32),
+        (x2, y2): (f32, f32),
+        (x, y): (f32, f32),
+    ) -> Result<&mut Self, std::fmt::Error> {
+        self.char('C')?
+            .float(x1)?
+            .space()?
+            .float(y1)?
+            .space()?
+            .float(x2)?
+            .space()?
+            .float(y2)?
+            .space()?
+            .float(x)?
+            .space()?
+            .float(y)?
+            .space()
+    }
+
     /// Writes an absolute arc command with fixed flags.
     pub(crate) fn arc_to(
         &mut self,
@@ -51,11 +97,34 @@ where
         x: f32,
         y: f32,
     ) -> Result<&mut Self, std::fmt::Error> {
+        self.arc(rx, ry, " 0 0 1 ", x, y)
+    }
+
+    /// Writes an absolute arc command that turns counterclockwise.
+    pub(crate) fn arc_back_to(
+        &mut self,
+        rx: f32,
+        ry: f32,
+        x: f32,
+        y: f32,
+    ) -> Result<&mut Self, std::fmt::Error> {
+        self.arc(rx, ry, " 0 0 0 ", x, y)
+    }
+
+    /// Writes an absolute arc command with the given flags.
+    fn arc(
+        &mut self,
+        rx: f32,
+        ry: f32,
+        flags: &str,
+        x: f32,
+        y: f32,
+    ) -> Result<&mut Self, std::fmt::Error> {
         self.char('A')?
             .float(rx)?
             .space()?
             .float(ry)?
-            .str(" 0 0 1 ")?
+            .str(flags)?
             .float(x)?
             .space()?
             .float(y)?
@@ -101,10 +170,39 @@ mod tests {
     }
 
     #[test]
+    fn writes_line_to() {
+        assert_eq!(write_path(|d| d.line_to(1.5, 2.0).map(|_| ())), "L1.5 2 ");
+    }
+
+    #[test]
+    fn writes_quad_to() {
+        assert_eq!(
+            write_path(|d| d.quad_to(1.0, 2.0, 3.0, 4.0).map(|_| ())),
+            "Q1 2 3 4 "
+        );
+    }
+
+    #[test]
+    fn writes_cubic_to() {
+        assert_eq!(
+            write_path(|d| d.cubic_to((1.0, 2.0), (3.0, 4.0), (5.0, 6.0)).map(|_| ())),
+            "C1 2 3 4 5 6 "
+        );
+    }
+
+    #[test]
     fn writes_arc_to() {
         assert_eq!(
             write_path(|d| d.arc_to(1.0, 2.0, 3.0, 4.0).map(|_| ())),
             "A1 2 0 0 1 3 4 "
+        );
+    }
+
+    #[test]
+    fn writes_arc_back_to() {
+        assert_eq!(
+            write_path(|d| d.arc_back_to(1.0, 2.0, 3.0, 4.0).map(|_| ())),
+            "A1 2 0 0 0 3 4 "
         );
     }
 
