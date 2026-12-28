@@ -7,7 +7,7 @@ use std::fmt::{
 
 /// Collection managing a deduplicated set of render resources with stable
 /// indexing.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub(crate) struct Resources {
     index_map: HashMap<Resource, usize>,
     resources: Vec<Resource>,
