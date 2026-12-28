@@ -1,15 +1,14 @@
 use super::Drawable;
-#[cfg(feature = "grid")]
-use crate::primitives::JustifySelf;
 use crate::primitives::{
     AlignSelf,
     IntoOptionalLength,
     Length,
 };
 #[cfg(feature = "grid")]
-use taffy::Line;
-#[cfg(feature = "grid")]
-use taffy::style::GridPlacement;
+use crate::{
+    grid::Line,
+    primitives::JustifySelf,
+};
 
 /// Capability for configuring self-alignment and flex item properties on a
 /// node.
@@ -63,24 +62,15 @@ pub trait SelfAlignment: Drawable {
 
     /// Sets the grid row lines where the item should start and end.
     #[cfg(feature = "grid")]
-    fn grid_row(mut self, value: Line<GridPlacement<String>>) -> Self {
-        self.style_mut().grid_row = value.map(non_empty_span);
+    fn grid_row(mut self, value: Line) -> Self {
+        self.style_mut().grid_row = value;
         self
     }
 
     /// Sets the grid column lines where the item should start and end.
     #[cfg(feature = "grid")]
-    fn grid_column(mut self, value: Line<GridPlacement<String>>) -> Self {
-        self.style_mut().grid_column = value.map(non_empty_span);
+    fn grid_column(mut self, value: Line) -> Self {
+        self.style_mut().grid_column = value;
         self
-    }
-}
-
-/// Replaces a span of zero tracks that taffy cannot place.
-#[cfg(feature = "grid")]
-fn non_empty_span(placement: GridPlacement<String>) -> GridPlacement<String> {
-    match placement {
-        GridPlacement::Span(0) => GridPlacement::Span(1),
-        placement => placement,
     }
 }

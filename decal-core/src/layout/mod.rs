@@ -12,8 +12,6 @@ mod fetch;
 mod font;
 mod glyph_path;
 mod glyph_run;
-#[cfg(feature = "grid")]
-mod grid_tracks;
 mod image;
 mod image_cache;
 mod laid_out_node;
@@ -57,8 +55,6 @@ pub(crate) use context::*;
 use fetch::*;
 use glyph_path::*;
 use glyph_run::*;
-#[cfg(feature = "grid")]
-use grid_tracks::*;
 use image_cache::*;
 use laid_out_node::*;
 pub(crate) use laid_out_scene::*;

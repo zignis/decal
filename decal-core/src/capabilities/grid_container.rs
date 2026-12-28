@@ -1,35 +1,37 @@
 use super::Drawable;
-use crate::primitives::JustifyItems;
-use taffy::style::{
-    GridAutoFlow,
-    GridTemplateArea,
-    GridTemplateComponent,
-    TrackSizingFunction,
+use crate::{
+    grid::{
+        GridAutoFlow,
+        GridTemplateArea,
+        TemplateTrack,
+        TrackSize,
+    },
+    primitives::JustifyItems,
 };
 
 /// Capability for configuring grid container behavior on a node.
 pub trait GridContainer: Drawable {
     /// Sets the track sizing functions (heights) of the grid rows.
-    fn grid_template_rows(mut self, value: Vec<GridTemplateComponent<String>>) -> Self {
-        self.style_mut().grid_template_rows = value.into_iter().map(Into::into).collect();
+    fn grid_template_rows(mut self, value: Vec<TemplateTrack>) -> Self {
+        self.style_mut().grid_template_rows = value;
         self
     }
 
     /// Sets the track sizing functions (widths) of the grid columns.
-    fn grid_template_columns(mut self, value: Vec<GridTemplateComponent<String>>) -> Self {
-        self.style_mut().grid_template_columns = value.into_iter().map(Into::into).collect();
+    fn grid_template_columns(mut self, value: Vec<TemplateTrack>) -> Self {
+        self.style_mut().grid_template_columns = value;
         self
     }
 
     /// Sets the size of implicitly created grid rows.
-    fn grid_auto_rows(mut self, value: Vec<TrackSizingFunction>) -> Self {
-        self.style_mut().grid_auto_rows = value.into_iter().map(Into::into).collect();
+    fn grid_auto_rows(mut self, value: Vec<TrackSize>) -> Self {
+        self.style_mut().grid_auto_rows = value;
         self
     }
 
     /// Sets the size of implicitly created grid columns.
-    fn grid_auto_columns(mut self, value: Vec<TrackSizingFunction>) -> Self {
-        self.style_mut().grid_auto_columns = value.into_iter().map(Into::into).collect();
+    fn grid_auto_columns(mut self, value: Vec<TrackSize>) -> Self {
+        self.style_mut().grid_auto_columns = value;
         self
     }
 
@@ -40,7 +42,7 @@ pub trait GridContainer: Drawable {
     }
 
     /// Sets the rectangular grid template areas.
-    fn grid_template_areas(mut self, value: Vec<GridTemplateArea<String>>) -> Self {
+    fn grid_template_areas(mut self, value: Vec<GridTemplateArea>) -> Self {
         self.style_mut().grid_template_areas = value;
         self
     }
