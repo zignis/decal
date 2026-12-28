@@ -26,7 +26,7 @@ const TEXT_BYTE_LEN: usize = 512;
 #[derive(Debug, Clone)]
 pub struct Scene {
     pub(crate) resources: Resources,
-    pub(crate) image_refs: HashSet<String>,
+    image_refs: HashSet<String>,
     nodes: Vec<Node>,
 }
 
