@@ -1,0 +1,73 @@
+---
+title: JSON scenes in JavaScript
+description: Pass scenes between JavaScript and Rust in the browser.
+sidebar:
+  label: JavaScript
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { schemaUrl } from '../../../utils/schema';
+
+In the browser, JavaScript can build a scene as a plain object and pass it to
+Decal running as [WebAssembly](/guides/webassembly/). For Node.js, see
+[Other languages](/guides/other-languages/#nodejs).
+
+## Reading objects
+
+[`serde-wasm-bindgen`](https://docs.rs/serde-wasm-bindgen) reads scenes from
+JavaScript objects without turning them into text first:
+
+```rust
+#[wasm_bindgen]
+pub fn render(scene: JsValue) -> Result<String, JsError> {
+    let scene: Scene = serde_wasm_bindgen::from_value(scene)?;
+    let mut engine = Engine::new(EngineOptions::default());
+    let (svg, _) = engine.vectorize(&scene, &VectorizeOptions::default())?;
+    Ok(svg)
+}
+```
+
+```js
+const svg = render({
+	type: 'row',
+	children: [{ type: 'text', content: 'decal' }],
+});
+```
+
+An error is thrown as an `Error` with the [path](/json/errors/) of the value.
+
+`serde_json` works too, if the scene is already a string, such as the response
+of a server.
+
+## Writing objects
+
+Use the JSON serializer for the other direction since the default one creates
+`Map` objects:
+
+```rust
+let serializer = serde_wasm_bindgen::Serializer::json_compatible();
+let object = scene.serialize(&serializer)?;
+```
+
+## Types
+
+[`json-schema-to-typescript`](https://github.com/bcherny/json-schema-to-typescript)
+generates types from the [schema](/json/schema/):
+
+export const commands = `curl -O ${schemaUrl}
+npx json-schema-to-typescript --no-additionalProperties decal.schema.json > scene.d.ts`;
+
+<Code code={commands} lang="sh" />
+
+The compiler then checks the keys and the values of a scene:
+
+```ts
+import type { Scene } from './scene';
+
+const badge = (label: string): Scene => ({
+	type: 'row',
+	padding: [4, 12],
+	background: '#3e63dd',
+	children: { type: 'text', content: label, color: 'white' },
+});
+```
