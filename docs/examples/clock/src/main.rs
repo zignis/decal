@@ -10,19 +10,17 @@ const INK: u32 = 0x2b2e30;
 
 /// A spoke from the center outwards rotated by `angle` from 12 o'clock.
 fn spoke(angle: f32, inner: f32, outer: f32, width: f32, color: u32) -> Scene {
+    let (sin, cos) = angle.to_radians().sin_cos();
+    let point = |distance: f32| (RADIUS + distance * sin, RADIUS - distance * cos);
+    // round caps reach half the width past each end
+    let line = PathData::polyline([point(inner + width / 2.0), point(outer - width / 2.0)]);
+
     decal! {
-        Column {
-            Block {}
-                .width(width)
-                .height(outer - inner)
-                .margin_top(RADIUS - outer)
-                .corner_radius(width / 2.0)
-                .background(rgb(color))
-        }
-            .size(RADIUS * 2.0)
+        Path(line)
             .position(Position::Absolute)
-            .align_items(AlignItems::Center)
-            .transform(Transform::new().rotate(angle))
+            .stroke(rgb(color))
+            .stroke_width(width)
+            .stroke_cap(StrokeCap::Round)
     }
 }
 
