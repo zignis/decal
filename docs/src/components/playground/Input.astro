@@ -1,0 +1,37 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import '../../styles/control.css';
+
+type Props = HTMLAttributes<'input'>;
+---
+
+<input class="control" {...Astro.props} />
+
+<style>
+	input {
+		appearance: textfield;
+	}
+
+	input::-webkit-inner-spin-button {
+		appearance: none;
+	}
+
+	[type='color'] {
+		width: auto;
+		aspect-ratio: 1;
+		padding: 0.25rem;
+		cursor: pointer;
+	}
+
+	::-webkit-color-swatch-wrapper {
+		padding: 0;
+	}
+
+	::-webkit-color-swatch {
+		border: 0;
+	}
+
+	::-moz-color-swatch {
+		border: 0;
+	}
+</style>
