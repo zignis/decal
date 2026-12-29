@@ -1,9 +1,10 @@
 ---
 import type { ImageMetadata } from 'astro';
+import { loadSnippet } from '../utils/snippets';
 import Render from './Render.astro';
 
 /**
- * shows a `decal!` snippet from `snippets/*.rs` with its render from `src/assets/scenes/*.png`.
+ * shows a `decal!` or JSON snippet from `snippets` with its render from `src/assets/scenes/*.png`.
  */
 
 interface Props {
@@ -14,33 +15,24 @@ interface Props {
 	/** hide snippet source? */
 	renderOnly?: boolean;
 	/** show render above the snippet source */
-	renderFirst?: boolean;
+	banner?: boolean;
 }
 
-const { name, alt, renderOnly = false, renderFirst = false } = Astro.props;
+const { name, alt, renderOnly = false, banner = false } = Astro.props;
 
-const snippets = import.meta.glob<string>('../../snippets/*.rs', {
-	query: '?raw',
-	import: 'default',
-});
 const renders = import.meta.glob<ImageMetadata>('../assets/scenes/*.png', {
 	import: 'default',
 });
 
 // pick globs to load
-const [code, render] = await Promise.all([
-	snippets[`../../snippets/${name}.rs`]?.(),
+const [{ code, lang }, render] = await Promise.all([
+	loadSnippet(name),
 	renders[`../assets/scenes/${name}.png`]?.(),
 ]);
 
-if (code === undefined || render === undefined) {
-	throw new Error(`missing artifacts for scene ${name}`);
+if (render === undefined) {
+	throw new Error(`missing render for scene ${name}`);
 }
 ---
 
-<Render
-	src={render}
-	alt={alt}
-	code={renderOnly ? undefined : code.trimEnd()}
-	renderFirst={renderFirst}
-/>
+<Render src={render} alt={alt} code={renderOnly ? undefined : code} lang={lang} banner={banner} />
