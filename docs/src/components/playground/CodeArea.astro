@@ -1,0 +1,107 @@
+---
+import { codeBackground, codeColor, codeForeground } from '../../utils/code-colors';
+
+/**
+ * codemirror element
+ */
+
+const colors = {
+	'--background': codeBackground,
+	'--text': codeForeground,
+	'--comment': codeColor('comment'),
+	'--string': codeColor('string'),
+	'--number': codeColor('constant.numeric'),
+	'--keyword': codeColor('keyword'),
+	'--type': codeColor('entity.name.type.rust'),
+	'--function': codeColor('entity.name.function.rust'),
+};
+---
+
+<div id="editor" style={colors}></div>
+
+<style is:global>
+	#editor {
+		flex: 1;
+		min-height: 0;
+
+		@media (width < 50rem) {
+			height: 50dvh;
+		}
+
+		.cm-editor {
+			height: 100%;
+			outline: none;
+			background-color: var(--background);
+			color: var(--text);
+			font-size: var(--sl-text-code);
+		}
+
+		.cm-scroller {
+			font-family: var(--sl-font-mono);
+			font-weight: 500;
+			line-height: 1.6;
+		}
+
+		.cm-gutters {
+			border: none;
+			border-inline-end: var(--line);
+			background-color: var(--background);
+			color: var(--sl-color-gray-3);
+
+			@media (width < 50rem) {
+				display: none;
+			}
+		}
+
+		:is(.cm-lineNumbers .cm-gutterElement, .cm-line) {
+			padding-inline: var(--gap);
+
+			@media (width < 50rem) {
+				padding-inline: var(--pad);
+			}
+		}
+
+		:is(.cm-activeLine, .cm-activeLineGutter) {
+			background-color: color-mix(in srgb, var(--text) 6%, transparent);
+		}
+
+		.cm-cursor {
+			border-left-color: var(--text);
+		}
+
+		.cm-selectionBackground,
+		.cm-focused .cm-matchingBracket {
+			background-color: var(--sl-color-gray-5);
+		}
+
+		.cm-tooltip {
+			border-color: var(--sl-color-gray-5);
+			background-color: var(--sl-color-gray-6);
+			color: var(--sl-color-white);
+		}
+
+		.tok-comment {
+			color: var(--comment);
+		}
+
+		.tok-string {
+			color: var(--string);
+		}
+
+		:is(.tok-number, .tok-atom, .tok-macroName) {
+			color: var(--number);
+		}
+
+		.tok-keyword {
+			color: var(--keyword);
+		}
+
+		.tok-typeName {
+			color: var(--type);
+		}
+
+		.tok-propertyName {
+			color: var(--function);
+		}
+	}
+</style>
