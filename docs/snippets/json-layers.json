@@ -1,0 +1,21 @@
+{
+  "type": "block",
+  "size": [320, 120],
+  "background": [
+    "#3e63dd",
+    {
+      "type": "layer",
+      "blend_mode": "screen",
+      "paint": {
+        "type": "radial_gradient",
+        "cx": 0,
+        "cy": 0,
+        "r": "80%",
+        "stops": [
+          [0, "#e54d2e"],
+          [1, "#e54d2e00"]
+        ]
+      }
+    }
+  ]
+}

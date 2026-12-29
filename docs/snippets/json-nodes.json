@@ -1,0 +1,26 @@
+{
+  "type": "row",
+  "align_items": "center",
+  "gap": 16,
+  "padding": 16,
+  "background": "white",
+  "children": [
+    { "type": "image", "source": "<freedo.png>", "size": 72 },
+    {
+      "type": "column",
+      "children": [
+        {
+          "type": "text",
+          "content": "freedo",
+          "font_size": 32,
+          "line_height": 36
+        },
+        {
+          "type": "text",
+          "content": "i am a penguin",
+          "color": "#63635e"
+        }
+      ]
+    }
+  ]
+}

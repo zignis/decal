@@ -1,0 +1,30 @@
+{
+  "type": "grid",
+  "size": [360, 200],
+  "gap": 8,
+  "padding": 16,
+  "background": "white",
+  "grid_template_columns": [80, "1fr"],
+  "grid_template_rows": [32, "1fr"],
+  "grid_template_areas": [
+    {
+      "name": "header",
+      "row_start": 1,
+      "row_end": 2,
+      "column_start": 1,
+      "column_end": 3
+    }
+  ],
+  "children": [
+    {
+      "type": "block",
+      "grid_column": [
+        { "named_line": ["header-start", 1] },
+        { "named_line": ["header-end", 1] }
+      ],
+      "background": "#3e63dd"
+    },
+    { "type": "block", "background": "#5c7c2f" },
+    { "type": "block", "background": "#1f2d5c" }
+  ]
+}

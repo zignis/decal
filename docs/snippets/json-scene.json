@@ -1,0 +1,19 @@
+{
+  "type": "column",
+  "padding": 16,
+  "gap": 8,
+  "background": "white",
+  "children": [
+    {
+      "type": "text",
+      "content": "Less, but better",
+      "font_size": 32,
+      "font_weight": "bold"
+    },
+    {
+      "type": "text",
+      "content": "This is a subtitle.",
+      "color": "#63635e"
+    }
+  ]
+}

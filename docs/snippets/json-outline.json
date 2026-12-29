@@ -1,0 +1,30 @@
+{
+  "type": "row",
+  "padding": 24,
+  "background": "#3e63dd",
+  "children": {
+    "type": "image",
+    "source": "<freedo.png>",
+    "size": 96,
+    "fx": {
+      "primitives": [
+        {
+          "type": "morphology",
+          "input": "source_alpha",
+          "operator": "dilate",
+          "radius": 6,
+          "result": "thick"
+        },
+        { "type": "flood", "color": "white", "result": "white" },
+        {
+          "type": "composite",
+          "input": "white",
+          "input2": "thick",
+          "operator": "in",
+          "result": "outline"
+        },
+        { "type": "merge", "inputs": ["outline", "source_graphic"] }
+      ]
+    }
+  }
+}

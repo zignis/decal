@@ -1,0 +1,26 @@
+{
+  "type": "row",
+  "gap": 24,
+  "padding": 16,
+  "background": "white",
+  "children": [
+    {
+      "type": "block",
+      "size": 64,
+      "background": "#8b8d98",
+      "transform": { "rotate": 15 }
+    },
+    {
+      "type": "block",
+      "size": 64,
+      "background": "#8b8d98",
+      "transform": [{ "rotate": 45 }, { "scale": 0.7 }]
+    },
+    {
+      "type": "block",
+      "size": 64,
+      "background": "#8b8d98",
+      "transform": { "skew_x": -15 }
+    }
+  ]
+}

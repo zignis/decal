@@ -1,0 +1,24 @@
+{
+  "type": "grid",
+  "grid_template_columns": [80, "1fr", "2fr"],
+  "grid_auto_rows": 48,
+  "gap": 8,
+  "width": 400,
+  "padding": 16,
+  "background": "white",
+  "children": [
+    {
+      "type": "block",
+      "grid_column": { "span": 2 },
+      "background": "#3e63dd"
+    },
+    {
+      "type": "block",
+      "grid_row": [{ "line": 1 }, { "line": 3 }],
+      "grid_column": { "line": 3 },
+      "background": "#5c7c2f"
+    },
+    { "type": "block", "background": "#1f2d5c" },
+    { "type": "block", "background": "#1f2d5c" }
+  ]
+}

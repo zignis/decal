@@ -1,0 +1,37 @@
+{
+  "type": "row",
+  "gap": 16,
+  "padding": 16,
+  "background": "white",
+  "children": [
+    { "type": "block", "size": 96, "background": "#3e63dd" },
+    {
+      "type": "block",
+      "size": 96,
+      "background": {
+        "type": "linear_gradient",
+        "angle": "bottom_right",
+        "stops": [
+          [0, "#ffc53d"],
+          [1, "#e54d2e"]
+        ]
+      }
+    },
+    {
+      "type": "block",
+      "size": 96,
+      "background": {
+        "type": "pattern",
+        "pattern_units": "user_space_on_use",
+        "width": 16,
+        "height": 16,
+        "content": "<circle cx='8' cy='8' r='3' fill='#3e63dd' />"
+      }
+    },
+    {
+      "type": "block",
+      "size": 96,
+      "background": { "type": "image", "source": "<freedo.png>" }
+    }
+  ]
+}

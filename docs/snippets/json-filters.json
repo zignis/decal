@@ -1,0 +1,21 @@
+{
+  "type": "row",
+  "gap": 16,
+  "padding": 16,
+  "children": [
+    {
+      "type": "image",
+      "source": "<freedo.png>",
+      "size": 96,
+      "background": "white",
+      "fx": { "blur": 3 }
+    },
+    {
+      "type": "image",
+      "source": "<freedo.png>",
+      "size": 96,
+      "background": "white",
+      "fx": [{ "grayscale": 1 }, { "contrast": 4 }]
+    }
+  ]
+}

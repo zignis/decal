@@ -1,0 +1,16 @@
+{
+  "type": "row",
+  "padding": 16,
+  "background": "white",
+  "children": {
+    "type": "text",
+    "font_size": 20,
+    "content": [
+      "mix ",
+      { "content": "bold", "weight": "bold" },
+      " and ",
+      { "content": "colored", "color": "red" },
+      " spans"
+    ]
+  }
+}

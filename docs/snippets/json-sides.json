@@ -1,0 +1,12 @@
+{
+  "type": "row",
+  "padding": 16,
+  "background": "white",
+  "children": {
+    "type": "row",
+    "padding": [8, 24],
+    "padding_right": 96,
+    "background": "#3e63dd",
+    "children": { "type": "block", "size": 48, "background": "white" }
+  }
+}

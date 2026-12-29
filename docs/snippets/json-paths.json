@@ -1,0 +1,25 @@
+{
+  "type": "row",
+  "gap": 32,
+  "padding": 16,
+  "background": "white",
+  "children": [
+    {
+      "type": "path",
+      "data": "M0 48 Q48 -48 96 48",
+      "stroke": "#8b8d98",
+      "stroke_width": 4
+    },
+    {
+      "type": "path",
+      "data": {
+        "polygon": [
+          [0, 48],
+          [28, 0],
+          [56, 48]
+        ]
+      },
+      "fill": "#8b8d98"
+    }
+  ]
+}
