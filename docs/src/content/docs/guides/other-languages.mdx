@@ -1,0 +1,229 @@
+---
+title: Other languages
+description: Use Decal from Python, Node.js, and C++.
+---
+
+Decal is a Rust library and bundles no packages for other languages. A small
+wrapper is enough to use it from them which takes a scene as [JSON](/json/) and
+returns an image. The tools below generate such bindings.
+
+## Python
+
+[PyO3](https://pyo3.rs) creates the module, [maturin](https://www.maturin.rs)
+builds it, and [pythonize](https://docs.rs/pythonize) reads scenes from
+dictionaries:
+
+```sh
+maturin new --bindings pyo3 cards
+cd cards
+
+cargo add pyo3@0.30 --features anyhow
+cargo add pythonize@0.30 anyhow
+cargo add decal --features serde
+```
+
+```rust title="src/lib.rs"
+use anyhow::Result;
+use decal::prelude::*;
+use pyo3::prelude::*;
+
+#[pyclass]
+struct Renderer(Engine);
+
+#[pymethods]
+impl Renderer {
+    #[new]
+    fn new(family: &str, font: Vec<u8>) -> Self {
+        let fonts = FontRegistry::new()
+            .load_font(family, font)
+            .default_family(family);
+        Self(Engine::new(EngineOptions::default().fonts(fonts)))
+    }
+
+    fn png(&mut self, scene: &Bound<PyAny>) -> Result<Vec<u8>> {
+        let scene: Scene = pythonize::depythonize(scene)?;
+        let (pixmap, _) = self.0.rasterize(&scene, &RasterizeOptions::default())?;
+        Ok(pixmap.encode_png()?)
+    }
+}
+
+#[pymodule]
+mod cards {
+    #[pymodule_export]
+    use super::Renderer;
+}
+```
+
+Install it in the active virtual environment with `maturin develop --release`:
+
+```python title="hello.py"
+from pathlib import Path
+from cards import Renderer
+
+renderer = Renderer("IBM Plex Sans", Path("IBMPlexSans.ttf").read_bytes())
+png = renderer.png({
+    "type": "row",
+    "padding": 16,
+    "children": [{ "type": "text", "content": "decal" }],
+})
+Path("hello.png").write_bytes(png)
+```
+
+## Node.js
+
+[NAPI-RS](https://napi.rs) creates and builds the addon:
+
+```sh
+npx -p @napi-rs/cli napi new cards
+cd cards
+
+cargo add napi --features anyhow,serde-json
+cargo add anyhow serde_json
+cargo add decal --features serde
+```
+
+```rust title="src/lib.rs"
+use anyhow::Result;
+use decal::prelude::*;
+use napi::bindgen_prelude::Buffer;
+use napi_derive::napi;
+use serde_json::Value;
+
+#[napi]
+pub struct Renderer(Engine);
+
+#[napi]
+impl Renderer {
+    #[napi(constructor)]
+    pub fn new(family: String, font: Buffer) -> Self {
+        let fonts = FontRegistry::new()
+            .load_font(&family, font)
+            .default_family(&family);
+        Self(Engine::new(EngineOptions::default().fonts(fonts)))
+    }
+
+    #[napi(catch_unwind)]
+    pub fn png(&mut self, scene: Value) -> Result<Buffer> {
+        let scene: Scene = serde_json::from_value(scene)?;
+        let (pixmap, _) = self.0.rasterize(&scene, &RasterizeOptions::default())?;
+        Ok(pixmap.encode_png()?.into())
+    }
+}
+```
+
+Build it with `yarn install` and `yarn build`:
+
+```js title="hello.mjs"
+import { readFileSync, writeFileSync } from 'node:fs';
+import { Renderer } from './index.js';
+
+const renderer = new Renderer('IBM Plex Sans', readFileSync('IBMPlexSans.ttf'));
+const png = renderer.png({
+	type: 'row',
+	padding: 16,
+	children: [{ type: 'text', content: 'decal' }],
+});
+writeFileSync('hello.png', png);
+```
+
+## C++
+
+[CXX](https://cxx.rs) generates the bindings, and
+[Corrosion](https://github.com/corrosion-rs/corrosion) builds the library with
+CMake:
+
+```sh
+cargo new --lib cards
+cd cards
+
+cargo add cxx anyhow serde_json
+cargo add decal --features serde
+```
+
+```toml title="Cargo.toml"
+[lib]
+crate-type = ["staticlib"]
+```
+
+```rust title="src/lib.rs"
+use anyhow::Result;
+use decal::prelude::*;
+
+#[cxx::bridge(namespace = "cards")]
+mod ffi {
+    extern "Rust" {
+        type Renderer;
+
+        fn new_renderer(family: &str, font: &[u8]) -> Box<Renderer>;
+        fn png(self: &mut Renderer, scene: &str) -> Result<Vec<u8>>;
+    }
+}
+
+struct Renderer(Engine);
+
+fn new_renderer(family: &str, font: &[u8]) -> Box<Renderer> {
+    let fonts = FontRegistry::new()
+        .load_font(family, font)
+        .default_family(family);
+    Box::new(Renderer(Engine::new(EngineOptions::default().fonts(fonts))))
+}
+
+impl Renderer {
+    fn png(&mut self, scene: &str) -> Result<Vec<u8>> {
+        let scene: Scene = serde_json::from_str(scene)?;
+        let (pixmap, _) = self.0.rasterize(&scene, &RasterizeOptions::default())?;
+        Ok(pixmap.encode_png()?)
+    }
+}
+```
+
+```cmake title="CMakeLists.txt"
+cmake_minimum_required(VERSION 3.22)
+project(hello CXX)
+set(CMAKE_CXX_STANDARD 17)
+
+include(FetchContent)
+FetchContent_Declare(
+    Corrosion
+    GIT_REPOSITORY https://github.com/corrosion-rs/corrosion.git
+    GIT_TAG v0.6
+)
+FetchContent_MakeAvailable(Corrosion)
+
+corrosion_import_crate(MANIFEST_PATH Cargo.toml)
+corrosion_add_cxxbridge(cards_bridge CRATE cards FILES lib.rs)
+
+add_executable(hello hello.cpp)
+target_link_libraries(hello PRIVATE cards_bridge)
+```
+
+```cpp title="hello.cpp"
+#include "cards_bridge/lib.h"
+#include <fstream>
+#include <iterator>
+#include <vector>
+
+int main() {
+    std::ifstream file("IBMPlexSans.ttf", std::ios::binary);
+    std::vector<uint8_t> font(std::istreambuf_iterator<char>(file), {});
+
+    auto renderer = cards::new_renderer("IBM Plex Sans", {font.data(), font.size()});
+    auto png = renderer->png(R"({
+        "type": "row",
+        "padding": 16,
+        "children": [{ "type": "text", "content": "decal" }]
+    })");
+
+    std::ofstream("hello.png", std::ios::binary)
+        .write(reinterpret_cast<const char *>(png.data()), png.size());
+}
+```
+
+On macOS, also link `"-framework CoreFoundation"`. Then build and run the
+program:
+
+```sh
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+./build/hello
+```
