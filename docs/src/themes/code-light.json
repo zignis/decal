@@ -3,7 +3,9 @@
   "type": "light",
   "colors": {
     "editor.background": "#f6f7f6",
-    "editor.foreground": "#000000"
+    "editor.foreground": "#000000",
+    "editorGroupHeader.tabsBackground": "#eeefee",
+    "titleBar.activeBackground": "#eeefee"
   },
   "tokenColors": [
     {
