@@ -1,0 +1,84 @@
+---
+title: Paths
+description: Path node, path data, fill, stroke, and plotting.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Scene from '../../../components/Scene.astro';
+
+## Path nodes
+
+`Path(data)` draws the lines and curves in a
+[`PathData`](https://docs.rs/decal/latest/decal/primitives/struct.PathData.html).
+A path has no fill and no stroke by default so it draws nothing until they are
+set.
+
+<Scene
+	name="path-node"
+	alt="Leaves filled, stroked, and filled with a gradient and stroked."
+/>
+
+## Path data
+
+`PathData` is built from commands. Coordinates are in pixels, with `(0, 0)` at
+the top-left corner of the node.
+
+| Method                           | Description                                    |
+| -------------------------------- | ---------------------------------------------- |
+| `move_to(x, y)`                  | starts a new subpath                           |
+| `line_to(x, y)`                  | draws a straight line                          |
+| `quad_to(x1, y1, x, y)`          | draws a quadratic curve with one control point |
+| `cubic_to(x1, y1, x2, y2, x, y)` | draws a cubic curve with two control points    |
+| `close()`                        | closes the subpath with a line to its start    |
+| `PathData::polyline(points)`     | an open path through the points                |
+| `PathData::polygon(points)`      | a closed path through the points               |
+
+<Scene
+	name="path-curves"
+	alt="A line, a quadratic curve, and a cubic curve drawn in gray."
+/>
+
+`PathData` is a plain value so it can be cloned and reused across nodes.
+
+<Aside>Coordinates that are not finite cause a panic.</Aside>
+
+## Fill and stroke
+
+| Method              | Default   | Description                        |
+| ------------------- | --------- | ---------------------------------- |
+| `fill(paint)`       | none      | paint inside the path              |
+| `fill_rule(rule)`   | `NonZero` | which parts of the path are inside |
+| `stroke(paint)`     | none      | paint along the path               |
+| `stroke_width(w)`   | `1.0`     | width of the stroke                |
+| `stroke_cap(cap)`   | `Butt`    | shape at the ends of open subpaths |
+| `stroke_join(join)` | `Miter`   | shape at the corners               |
+
+The fill and stroke accept any paint. Open subpaths are closed when filled.
+
+<Scene
+	name="path-strokes"
+	alt="Three thick corners with butt caps and miter join, round caps and join, and square caps and bevel join."
+/>
+
+## Layout
+
+The size of a path reaches from `(0, 0)` to the far edges of its geometry so a
+shape drawn away from the origin keeps the space before it.
+
+Setting the size of a path changes its box in the layout, but the geometry is
+never scaled or clipped. Use `transform` to scale or rotate it.
+
+<Aside>
+	The stroke is centered on the path and does not affect layout. A thick stroke
+	can draw past the box of the node so give it room with padding or margin.
+</Aside>
+
+## Plotting
+
+To draw several paths in the same coordinates, place them with absolute position
+inside a sized container.
+
+<Scene
+	name="path-plot"
+	alt="A line chart with a gray line over a gradient filled area."
+/>
