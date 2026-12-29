@@ -19,6 +19,8 @@ Decal requires Rust 1.90 or newer.
 | `fetch`       | yes      | fetches remote images with a blocking HTTP client during rasterization                |
 | `fetch-async` | no       | adds `Engine::rasterize_async`; fetches remote images with a non-blocking HTTP client |
 | `grid`        | no       | enables the `Grid` node and grid layout                                               |
+| `serde`       | no       | reads and writes scenes as [JSON](/json/)                                             |
+| `schemars`    | no       | generates the [JSON schema](/json/schema/) of scenes; includes `serde`                |
 
 Grid track and placement types are in the `decal::grid` module. See
 [Grid](/guides/grid/).
@@ -28,6 +30,6 @@ Decal re-exports third-party types via `decal::taffy`, `decal::tiny_skia`, and
 
 ## WebAssembly
 
-Decal builds for `wasm32-unknown-unknown`. Remote images are fetched with the
-browser's `fetch` using `rasterize_async`. See
-[WebAssembly](/guides/webassembly/).
+Decal builds for `wasm32-unknown-unknown`. With the `fetch-async` feature,
+remote images are fetched with the browser's `fetch` using `rasterize_async`.
+See [WebAssembly](/guides/webassembly/).
