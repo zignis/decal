@@ -46,8 +46,10 @@ const NOT_IN_SCENES: &[&str] = &[
     "Scene::node_count",
     "Size::height",
     "Size::width",
-    // created by the methods of `FilterContext`
-    "FilterPrimitive",
+    // created by `CompositeOperator::arithmetic`
+    "CompositeOperator::Arithmetic",
+    // called by `FilterContext::merge`
+    "MergeInputs",
     // cannot be used by other crates
     "HasFilterRegion",
     "Sealed",

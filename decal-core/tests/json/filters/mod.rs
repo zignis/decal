@@ -35,7 +35,7 @@ pub mod primitives {
         json,
     };
 
-    pub fn scene(build: impl FnOnce(&mut FilterContext)) -> Scene {
+    pub fn scene(build: impl FnOnce(&FilterContext)) -> Scene {
         super::filter::scene(Filter::new(build))
     }
 
@@ -54,7 +54,7 @@ pub mod function {
 
     pub fn scene(function: TransferFunction) -> Scene {
         super::primitives::scene(|ctx| {
-            ctx.component_transfer().func_r(function).finish();
+            ctx.component_transfer(None).func_r(function);
         })
     }
 
@@ -73,7 +73,7 @@ pub mod operator {
 
     pub fn scene(operator: CompositeOperator) -> Scene {
         super::primitives::scene(|ctx| {
-            ctx.composite().operator(operator).finish();
+            ctx.composite(None, None).operator(operator);
         })
     }
 
@@ -92,31 +92,12 @@ pub mod light {
 
     pub fn scene(light: LightSource) -> Scene {
         super::primitives::scene(|ctx| {
-            ctx.diffuse_lighting(light).finish();
+            ctx.diffuse_lighting(None, light);
         })
     }
 
     pub fn json(json: Value) -> Value {
         super::primitives::json(json!([{ "type": "diffuse_lighting", "light_source": json }]))
-    }
-}
-
-/// The input of a primitive.
-pub mod input {
-    use decal::prelude::*;
-    use serde_json::{
-        Value,
-        json,
-    };
-
-    pub fn scene(input: FilterInput) -> Scene {
-        super::primitives::scene(|ctx| {
-            ctx.offset().input(input).finish();
-        })
-    }
-
-    pub fn json(json: Value) -> Value {
-        super::primitives::json(json!([{ "type": "offset", "input": json }]))
     }
 }
 
@@ -150,8 +131,8 @@ fn filters() -> Vec<Case> {
         // chains with a custom filter are custom filters
         Filter::from:
             Filter::from([
-                Filter::new(|ctx| { ctx.offset().dx(1.0).finish(); }),
-                Filter::new(|ctx| { ctx.offset().dy(2.0).finish(); }),
+                Filter::new(|ctx| { ctx.offset(None).dx(1.0); }),
+                Filter::new(|ctx| { ctx.offset(None).dy(2.0); }),
             ]),
             [
                 { "primitives": [{ "type": "offset", "dx": 1 }] },
@@ -192,12 +173,12 @@ fn arguments() -> Vec<Case> {
     });
 
     let operators = cases!(operator {
-        CompositeOperator::over: CompositeOperator::over(), "over" => null;
-        CompositeOperator::r#in: CompositeOperator::r#in(), "in";
-        CompositeOperator::out: CompositeOperator::out(), "out";
-        CompositeOperator::atop: CompositeOperator::atop(), "atop";
-        CompositeOperator::xor: CompositeOperator::xor(), "xor";
-        CompositeOperator::lighter: CompositeOperator::lighter(), "lighter";
+        CompositeOperator::Over: CompositeOperator::Over, "over" => null;
+        CompositeOperator::In: CompositeOperator::In, "in";
+        CompositeOperator::Out: CompositeOperator::Out, "out";
+        CompositeOperator::Atop: CompositeOperator::Atop, "atop";
+        CompositeOperator::Xor: CompositeOperator::Xor, "xor";
+        CompositeOperator::Lighter: CompositeOperator::Lighter, "lighter";
         CompositeOperator::arithmetic: CompositeOperator::arithmetic(0.1, 0.2, 0.3, 0.4),
             { "arithmetic": { "k1": 0.1, "k2": 0.2, "k3": 0.3, "k4": 0.4 } };
     });
@@ -225,30 +206,33 @@ fn arguments() -> Vec<Case> {
     let results = cases!(primitives {
         FilterInput::from:
             |ctx| {
-                let flood = ctx.flood().finish();
-                ctx.offset().input(FilterInput::from(flood)).finish();
+                let flood = ctx.flood();
+                ctx.offset(FilterInput::from(flood));
             },
             [{ "type": "flood", "result": "a" }, { "type": "offset", "input": "a" }]
-            => [{ "type": "flood", "result": "result_1" }, { "type": "offset", "input": "result_1" }];
+            => [{ "type": "flood", "result": "result-1" }, { "type": "offset", "input": "result-1" }];
+        FilterContext::source_graphic: |ctx| { ctx.offset(ctx.source_graphic()); },
+            [{ "type": "offset", "input": "source_graphic" }];
+        FilterContext::source_alpha: |ctx| { ctx.offset(ctx.source_alpha()); },
+            [{ "type": "offset", "input": "source_alpha" }];
+        FilterContext::merge: |ctx| { ctx.merge([ctx.source_alpha(), ctx.source_graphic()]); },
+            [{ "type": "merge", "inputs": ["source_alpha", "source_graphic"] }];
+        FilterContext::merge: |ctx| { ctx.merge(vec![ctx.source_alpha()]); },
+            [{ "type": "merge", "inputs": ["source_alpha"] }];
         Order::from:
-            |ctx| { ctx.convolve_matrix(vec![]).order(Order::from((2, 1))).finish(); },
+            |ctx| { ctx.convolve_matrix(None, vec![]).order(Order::from((2, 1))); },
             [{ "type": "convolve_matrix", "kernel_matrix": [], "order": [2, 1] }];
-        Order::from: |ctx| { ctx.convolve_matrix(vec![]).order(Order::from(2)).finish(); },
+        Order::from: |ctx| { ctx.convolve_matrix(None, vec![]).order(Order::from(2)); },
             [{ "type": "convolve_matrix", "kernel_matrix": [], "order": 2 }];
         PositiveF32Pair::from:
-            |ctx| { ctx.morphology().radius(PositiveF32Pair::from((2.0, 0.0))).finish(); },
+            |ctx| { ctx.morphology(None).radius(PositiveF32Pair::from((2.0, 0.0))); },
             [{ "type": "morphology", "radius": [2, 0] }];
         PositiveF32Pair::from:
-            |ctx| { ctx.morphology().radius(PositiveF32Pair::from(2.0)).finish(); },
+            |ctx| { ctx.morphology(None).radius(PositiveF32Pair::from(2.0)); },
             [{ "type": "morphology", "radius": 2 }];
     });
 
-    let inputs = cases!(input {
-        FilterInput::source_graphic: FilterInput::source_graphic(), "source_graphic";
-        FilterInput::source_alpha: FilterInput::source_alpha(), "source_alpha";
-    });
-
-    [functions, operators, lights, results, inputs]
+    [functions, operators, lights, results]
         .into_iter()
         .flatten()
         .collect()

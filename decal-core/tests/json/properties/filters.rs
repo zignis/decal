@@ -51,7 +51,7 @@ pub fn objects() -> Vec<Object> {
             samples! {
                 "std_deviation": [4, 0], default 0, not "4":
                     r#"expected a number of at least 0, found "4""#;
-                "edge_mode": "wrap", default "duplicate", not "clamp":
+                "edge_mode": "wrap", default "none", not "clamp":
                     "unknown variant `clamp`, expected one of `duplicate`, `wrap`, `none`";
                 "color_interpolation": "srgb", default "linear_rgb", not true:
                     "invalid type: boolean `true`, expected one of `srgb`, `linear_rgb`";

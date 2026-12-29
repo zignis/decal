@@ -37,39 +37,39 @@ fn filters() -> Vec<Case> {
 fn filter_primitives() -> Vec<Case> {
     cases!(primitives {
         ChannelSelector::R:
-            |ctx| { ctx.displacement_map().x_channel(ChannelSelector::R).finish(); },
+            |ctx| { ctx.displacement_map(None, None).x_channel(ChannelSelector::R); },
             [{ "type": "displacement_map", "x_channel": "r" }];
         ChannelSelector::G:
-            |ctx| { ctx.displacement_map().x_channel(ChannelSelector::G).finish(); },
+            |ctx| { ctx.displacement_map(None, None).x_channel(ChannelSelector::G); },
             [{ "type": "displacement_map", "x_channel": "g" }];
         ChannelSelector::B:
-            |ctx| { ctx.displacement_map().x_channel(ChannelSelector::B).finish(); },
+            |ctx| { ctx.displacement_map(None, None).x_channel(ChannelSelector::B); },
             [{ "type": "displacement_map", "x_channel": "b" }];
         ChannelSelector::A:
-            |ctx| { ctx.displacement_map().x_channel(ChannelSelector::A).finish(); },
+            |ctx| { ctx.displacement_map(None, None).x_channel(ChannelSelector::A); },
             [{ "type": "displacement_map", "x_channel": "a" }] => [{ "type": "displacement_map" }];
 
         EdgeMode::Duplicate:
-            |ctx| { ctx.gaussian_blur().edge_mode(EdgeMode::Duplicate).finish(); },
-            [{ "type": "gaussian_blur", "edge_mode": "duplicate" }]
-            => [{ "type": "gaussian_blur" }];
-        EdgeMode::Wrap: |ctx| { ctx.gaussian_blur().edge_mode(EdgeMode::Wrap).finish(); },
+            |ctx| { ctx.gaussian_blur(None).edge_mode(EdgeMode::Duplicate); },
+            [{ "type": "gaussian_blur", "edge_mode": "duplicate" }];
+        EdgeMode::Wrap: |ctx| { ctx.gaussian_blur(None).edge_mode(EdgeMode::Wrap); },
             [{ "type": "gaussian_blur", "edge_mode": "wrap" }];
-        EdgeMode::None: |ctx| { ctx.gaussian_blur().edge_mode(EdgeMode::None).finish(); },
-            [{ "type": "gaussian_blur", "edge_mode": "none" }];
+        EdgeMode::None: |ctx| { ctx.gaussian_blur(None).edge_mode(EdgeMode::None); },
+            [{ "type": "gaussian_blur", "edge_mode": "none" }]
+            => [{ "type": "gaussian_blur" }];
 
         MorphologyOperator::Erode:
-            |ctx| { ctx.morphology().operator(MorphologyOperator::Erode).finish(); },
+            |ctx| { ctx.morphology(None).operator(MorphologyOperator::Erode); },
             [{ "type": "morphology", "operator": "erode" }] => [{ "type": "morphology" }];
         MorphologyOperator::Dilate:
-            |ctx| { ctx.morphology().operator(MorphologyOperator::Dilate).finish(); },
+            |ctx| { ctx.morphology(None).operator(MorphologyOperator::Dilate); },
             [{ "type": "morphology", "operator": "dilate" }];
 
         TurbulenceType::Turbulence:
-            |ctx| { ctx.turbulence().kind(TurbulenceType::Turbulence).finish(); },
+            |ctx| { ctx.turbulence().kind(TurbulenceType::Turbulence); },
             [{ "type": "turbulence", "kind": "turbulence" }] => [{ "type": "turbulence" }];
         TurbulenceType::FractalNoise:
-            |ctx| { ctx.turbulence().kind(TurbulenceType::FractalNoise).finish(); },
+            |ctx| { ctx.turbulence().kind(TurbulenceType::FractalNoise); },
             [{ "type": "turbulence", "kind": "fractal_noise" }];
     })
 }

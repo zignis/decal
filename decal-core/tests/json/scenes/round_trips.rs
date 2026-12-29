@@ -149,31 +149,20 @@ fn paths_with_many_properties_are_the_same() {
 #[test]
 fn filters_with_many_primitives_are_the_same() {
     let filter = Filter::new(|ctx| {
-        let flood = ctx.flood().color(rgb(0xff0000)).x(1).finish();
-        let image = ctx.image("a.png").finish();
+        let flood = ctx.flood().color(rgb(0xff0000)).x(1);
+        let image = ctx.image("a.png");
         let blur = ctx
-            .gaussian_blur()
-            .input(FilterInput::source_alpha())
-            .std_deviation((1.0, 2.0))
-            .finish();
-        let noise = ctx.turbulence().base_freq(0.05).fractal_noise().finish();
-        ctx.displacement_map().input(flood).map(noise).finish();
-        ctx.composite()
-            .input(blur)
-            .input2(image)
-            .operator(CompositeOperator::arithmetic(0.1, 0.2, 0.3, 0.4))
-            .finish();
-        ctx.blend().input(blur).input2(flood).finish();
-        ctx.specular_lighting(LightSource::point_light(1.0, 2.0, 3.0))
-            .lighting_color(rgb(0x00ff00))
-            .finish();
-        ctx.convolve_matrix(vec![1.0, 0.0, 0.0, 1.0])
-            .order(2)
-            .finish();
-        ctx.merge()
-            .inputs([flood, blur, flood])
-            .input(FilterInput::source_graphic())
-            .finish();
+            .gaussian_blur(ctx.source_alpha())
+            .std_deviation((1.0, 2.0));
+        let noise = ctx.turbulence().base_freq(0.05).fractal_noise();
+        ctx.displacement_map(&flood, noise);
+        ctx.composite(&blur, image)
+            .operator(CompositeOperator::arithmetic(0.1, 0.2, 0.3, 0.4));
+        ctx.blend(&blur, &flood);
+        ctx.specular_lighting(None, LightSource::point_light(1.0, 2.0, 3.0))
+            .lighting_color(rgb(0x00ff00));
+        ctx.convolve_matrix(None, vec![1.0, 0.0, 0.0, 1.0]).order(2);
+        ctx.merge((&flood, blur, &flood, ctx.source_graphic()));
     });
 
     round_trip(
