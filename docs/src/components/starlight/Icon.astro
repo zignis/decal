@@ -1,0 +1,75 @@
+---
+import AlertOctagon from '@tabler/icons-astro/icons/alert-octagon';
+import AlertTriangle from '@tabler/icons-astro/icons/alert-triangle';
+import ArrowLeft from '@tabler/icons-astro/icons/arrow-left';
+import ArrowRight from '@tabler/icons-astro/icons/arrow-right';
+import ChevronDown from '@tabler/icons-astro/icons/chevron-down';
+import ChevronRight from '@tabler/icons-astro/icons/chevron-right';
+import DeviceLaptop from '@tabler/icons-astro/icons/device-laptop';
+import ExternalLink from '@tabler/icons-astro/icons/external-link';
+import InfoCircle from '@tabler/icons-astro/icons/info-circle';
+import Menu from '@tabler/icons-astro/icons/menu-2';
+import Moon from '@tabler/icons-astro/icons/moon';
+import Pencil from '@tabler/icons-astro/icons/pencil';
+import Rocket from '@tabler/icons-astro/icons/rocket';
+import Search from '@tabler/icons-astro/icons/search';
+import Sun from '@tabler/icons-astro/icons/sun';
+import X from '@tabler/icons-astro/icons/x';
+
+/**
+ * replaces the icon component of Starlight
+ * see `config/integrations/starlight-icons.mjs`
+ */
+
+/** icons by their names in Starlight */
+const icons = {
+	bars: Menu,
+	close: X,
+	'down-caret': ChevronDown,
+	error: AlertOctagon,
+	external: ExternalLink,
+	information: InfoCircle,
+	laptop: DeviceLaptop,
+	'left-arrow': ArrowLeft,
+	magnifier: Search,
+	moon: Moon,
+	pencil: Pencil,
+	'right-arrow': ArrowRight,
+	'right-caret': ChevronRight,
+	rocket: Rocket,
+	sun: Sun,
+	warning: AlertTriangle,
+};
+
+interface Props {
+	name: keyof typeof icons;
+	label?: string;
+	color?: string;
+	size?: string;
+	class?: string;
+}
+
+const { name, label, size = '1em', ...attributes } = Astro.props;
+const TablerIcon = icons[name];
+
+if (TablerIcon === undefined) {
+	throw new Error(`missing icon ${name}`);
+}
+---
+
+<TablerIcon
+	{...attributes}
+	aria-label={label}
+	aria-hidden={label ? undefined : 'true'}
+	style={`--icon-size: ${size}`}
+/>
+
+<style>
+	@layer starlight.components.icon {
+		svg {
+			width: 1em;
+			height: 1em;
+			font-size: var(--icon-size);
+		}
+	}
+</style>
