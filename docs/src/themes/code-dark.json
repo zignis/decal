@@ -79,7 +79,7 @@
       }
     },
     {
-      "scope": ["variable.other.key"],
+      "scope": ["variable.other.key", "support.type.property-name.json"],
       "settings": {
         "foreground": "#cc6666"
       }

@@ -10,7 +10,7 @@ const TOKENS: [RegExp, string | null][] = [
 	[/^\d\w*(?:\.\d\w*)?/, 'number'],
 	[/^\w+!(?=\s*[([{])/, 'macroName'],
 	[KEYWORDS, 'keyword'],
-	[/^(?:true|false|bool|char|str|usize|[iu]\d+|f32|f64)\b/, 'atom'],
+	[/^(?:true|false|null|bool|char|str|usize|[iu]\d+|f32|f64)\b/, 'atom'],
 	[/^\w+(?=\()/, 'propertyName'],
 	[/^[A-Z]\w*(?!\w|::)/, 'typeName'],
 	[/^\w+/, null],
@@ -20,6 +20,8 @@ const TOKENS: [RegExp, string | null][] = [
 /** start, style and end of tokens that can span lines */
 const SPANS: [RegExp, string, (hashes: string) => RegExp][] = [
 	[/^\/\*/, 'comment', () => /^.*?\*\//],
+	// key of a JSON object
+	[/^"(?=(?:[^"\\]|\\.)*"\s*:)/, 'labelName', () => /^(?:[^"\\]|\\.)*"/],
 	[/^"/, 'string', () => /^(?:[^"\\]|\\.)*"/],
 	[/^r(#*)"/, 'string', (hashes) => new RegExp(`^.*?"${hashes}`)],
 ];

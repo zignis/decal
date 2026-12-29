@@ -10,6 +10,7 @@ const colors = {
 	'--text': codeForeground,
 	'--comment': codeColor('comment'),
 	'--string': codeColor('string'),
+	'--key': codeColor('variable.other.key'),
 	'--number': codeColor('constant.numeric'),
 	'--keyword': codeColor('keyword'),
 	'--type': codeColor('entity.name.type.rust'),
@@ -86,6 +87,10 @@ const colors = {
 
 		.tok-string {
 			color: var(--string);
+		}
+
+		.tok-labelName {
+			color: var(--key);
 		}
 
 		:is(.tok-number, .tok-atom, .tok-macroName) {
