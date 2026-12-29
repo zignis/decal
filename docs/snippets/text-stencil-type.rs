@@ -12,8 +12,8 @@ decal! {
                 .line_height(56.0)
                 .font_weight(FontWeight::Bold)
                 .stencil(LinearGradient::right().stops([
-                    (0.0, rgb(0xe93d82)),
-                    (1.0, rgb(0x6e56cf)),
+                    (0.0, rgb(0xffc53d)),
+                    (1.0, rgb(0xe54d2e)),
                 ]))
                 .stencil_type(kind)
         }

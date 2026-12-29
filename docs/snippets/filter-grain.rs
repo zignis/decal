@@ -18,8 +18,8 @@ decal! {
             Block {}
                 .size((160, 120))
                 .background(LinearGradient::bottom_right().stops([
-                    (0.0, rgb(0x7ce2fe)),
-                    (1.0, rgb(0x3e63dd)),
+                    (0.0, rgb(0xffc53d)),
+                    (1.0, rgb(0xe54d2e)),
                 ]))
                 .fx(fx)
         }

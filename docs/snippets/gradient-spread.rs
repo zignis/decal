@@ -10,7 +10,7 @@ decal! {
                         .x1(pct(40.0))
                         .x2(pct(60.0))
                         .spread_method(method)
-                        .stops([(0.0, rgb(0x3e63dd)), (1.0, rgb(0x1f2d5c))]),
+                        .stops([(0.0, rgb(0xffc53d)), (1.0, rgb(0xe54d2e))]),
                 )
         }
     }
