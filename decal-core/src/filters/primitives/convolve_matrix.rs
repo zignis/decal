@@ -144,7 +144,7 @@ impl ConvolveMatrix {
     }
 }
 
-impl PrimitiveBuilder<ConvolveMatrix> {
+impl PrimitiveBuilder<'_, ConvolveMatrix> {
     /// Sets the kernel order for the convolution.
     pub fn order<T>(self, order: T) -> Self
     where

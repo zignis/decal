@@ -53,7 +53,7 @@ impl Offset {
     }
 }
 
-impl PrimitiveBuilder<Offset> {
+impl PrimitiveBuilder<'_, Offset> {
     /// Sets the horizontal offset.
     pub fn dx(self, dx: f32) -> Self {
         self.set(|offset| offset.dx = ff32!(dx))

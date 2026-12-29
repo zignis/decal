@@ -125,7 +125,7 @@ impl ColorMatrix {
     }
 }
 
-impl PrimitiveBuilder<ColorMatrix> {
+impl PrimitiveBuilder<'_, ColorMatrix> {
     /// Sets an explicit `4x5` color transformation matrix.
     ///
     /// The values are in row-major order.

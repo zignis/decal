@@ -93,7 +93,7 @@ impl DiffuseLighting {
     }
 }
 
-impl PrimitiveBuilder<DiffuseLighting> {
+impl PrimitiveBuilder<'_, DiffuseLighting> {
     /// Sets the lighting color applied to the diffuse lighting result.
     pub fn lighting_color<T>(self, color: T) -> Self
     where

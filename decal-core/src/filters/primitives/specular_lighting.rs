@@ -103,7 +103,7 @@ impl SpecularLighting {
     }
 }
 
-impl PrimitiveBuilder<SpecularLighting> {
+impl PrimitiveBuilder<'_, SpecularLighting> {
     /// Sets the lighting color applied to the specular lighting result.
     pub fn lighting_color<T>(self, color: T) -> Self
     where

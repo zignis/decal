@@ -570,7 +570,7 @@ mod tests {
             scene.append_child(root, Row::new().size((20, 20)).overflow_hidden().finish());
         scene.append_child(clipped, Block::new().size((100, 100)).finish());
         let noise = Filter::new(|ctx| {
-            ctx.turbulence().finish();
+            ctx.turbulence();
         });
         let custom = scene.append_child(root, panel().fx(noise).finish());
         scene.append_child(root, panel().backdrop_fx(Filter::blur(2.0)).finish());

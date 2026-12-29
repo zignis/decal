@@ -53,7 +53,7 @@ impl Flood {
     }
 }
 
-impl PrimitiveBuilder<Flood> {
+impl PrimitiveBuilder<'_, Flood> {
     /// Sets the flood fill color.
     pub fn color(self, color: Color) -> Self {
         self.set(|flood| flood.color = color)

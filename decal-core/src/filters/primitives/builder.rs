@@ -15,15 +15,15 @@ use std::marker::PhantomData;
 /// The builder is also the result of the primitive and can be passed as an
 /// input to the primitives after it.
 #[derive(Debug)]
-pub struct PrimitiveBuilder<T> {
-    ctx: FilterContext,
+pub struct PrimitiveBuilder<'a, T> {
+    ctx: &'a FilterContext,
     /// Position of the primitive in the filter.
     idx: usize,
     kind: PhantomData<T>,
 }
 
-impl<T> PrimitiveBuilder<T> {
-    pub(crate) fn new(ctx: FilterContext, idx: usize) -> Self {
+impl<'a, T> PrimitiveBuilder<'a, T> {
+    pub(crate) fn new(ctx: &'a FilterContext, idx: usize) -> Self {
         Self {
             ctx,
             idx,
@@ -47,7 +47,7 @@ impl<T> PrimitiveBuilder<T> {
     }
 }
 
-impl<T> HasFilterRegion for PrimitiveBuilder<T> {
+impl<T> HasFilterRegion for PrimitiveBuilder<'_, T> {
     fn set_region<F>(self, change: F) -> Self
     where
         F: FnOnce(&mut FilterRegion),
@@ -60,28 +60,28 @@ impl<T> HasFilterRegion for PrimitiveBuilder<T> {
     }
 }
 
-impl<T> FilterRegionConfig for PrimitiveBuilder<T> {}
+impl<T> FilterRegionConfig for PrimitiveBuilder<'_, T> {}
 
-impl<T> From<&PrimitiveBuilder<T>> for FilterInput {
-    fn from(primitive: &PrimitiveBuilder<T>) -> Self {
+impl<T> From<&PrimitiveBuilder<'_, T>> for FilterInput {
+    fn from(primitive: &PrimitiveBuilder<'_, T>) -> Self {
         Self::result(primitive.idx)
     }
 }
 
-impl<T> From<PrimitiveBuilder<T>> for FilterInput {
-    fn from(primitive: PrimitiveBuilder<T>) -> Self {
+impl<T> From<PrimitiveBuilder<'_, T>> for FilterInput {
+    fn from(primitive: PrimitiveBuilder<'_, T>) -> Self {
         Self::from(&primitive)
     }
 }
 
-impl<T> From<&PrimitiveBuilder<T>> for Option<FilterInput> {
-    fn from(primitive: &PrimitiveBuilder<T>) -> Self {
+impl<T> From<&PrimitiveBuilder<'_, T>> for Option<FilterInput> {
+    fn from(primitive: &PrimitiveBuilder<'_, T>) -> Self {
         Some(primitive.into())
     }
 }
 
-impl<T> From<PrimitiveBuilder<T>> for Option<FilterInput> {
-    fn from(primitive: PrimitiveBuilder<T>) -> Self {
+impl<T> From<PrimitiveBuilder<'_, T>> for Option<FilterInput> {
+    fn from(primitive: PrimitiveBuilder<'_, T>) -> Self {
         Some(primitive.into())
     }
 }

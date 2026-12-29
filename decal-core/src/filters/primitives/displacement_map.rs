@@ -105,7 +105,7 @@ impl DisplacementMap {
     }
 }
 
-impl PrimitiveBuilder<DisplacementMap> {
+impl PrimitiveBuilder<'_, DisplacementMap> {
     /// Sets the displacement scale factor.
     pub fn scale(self, scale: f32) -> Self {
         self.set(|displacement| displacement.scale = ff32!(scale))

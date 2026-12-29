@@ -63,7 +63,7 @@ impl Blend {
     }
 }
 
-impl PrimitiveBuilder<Blend> {
+impl PrimitiveBuilder<'_, Blend> {
     /// Sets the blend mode used to combine the two inputs.
     pub fn mode(self, mode: BlendMode) -> Self {
         self.set(|blend| blend.mode = mode)

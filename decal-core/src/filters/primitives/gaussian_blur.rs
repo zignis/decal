@@ -69,7 +69,7 @@ impl GaussianBlur {
     }
 }
 
-impl PrimitiveBuilder<GaussianBlur> {
+impl PrimitiveBuilder<'_, GaussianBlur> {
     /// Sets the standard deviation of the gaussian blur.
     pub fn std_deviation<T>(self, std_deviation: T) -> Self
     where

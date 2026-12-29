@@ -117,7 +117,7 @@ impl_merge_inputs! {
     (A, B, C, D, E, F, G, H);
 }
 
-impl PrimitiveBuilder<Merge> {
+impl PrimitiveBuilder<'_, Merge> {
     /// Sets the color interpolation space used when merging inputs.
     pub fn color_interpolation(self, value: ColorInterpolation) -> Self {
         self.set(|merge| merge.color_interpolation = value)

@@ -87,7 +87,7 @@ impl DropShadow {
     }
 }
 
-impl PrimitiveBuilder<DropShadow> {
+impl PrimitiveBuilder<'_, DropShadow> {
     /// Sets the horizontal offset of the shadow.
     pub fn dx(self, dx: f32) -> Self {
         self.set(|shadow| shadow.dx = ff32!(dx))

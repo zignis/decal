@@ -226,7 +226,7 @@ impl ComponentTransfer {
     }
 }
 
-impl PrimitiveBuilder<ComponentTransfer> {
+impl PrimitiveBuilder<'_, ComponentTransfer> {
     /// Sets the red channel transfer function.
     pub fn func_r(self, func: TransferFunction) -> Self {
         self.set(|transfer| transfer.func_r = func)

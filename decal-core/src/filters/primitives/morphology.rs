@@ -81,7 +81,7 @@ impl Morphology {
     }
 }
 
-impl PrimitiveBuilder<Morphology> {
+impl PrimitiveBuilder<'_, Morphology> {
     /// Sets the morphology operator.
     pub fn operator(self, operator: MorphologyOperator) -> Self {
         self.set(|morphology| morphology.operator = operator)

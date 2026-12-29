@@ -70,7 +70,7 @@ impl Image {
     }
 }
 
-impl PrimitiveBuilder<Image> {
+impl PrimitiveBuilder<'_, Image> {
     /// Sets the cross-origin policy used when loading the image.
     pub fn cross_origin<T>(self, cross_origin: T) -> Self
     where

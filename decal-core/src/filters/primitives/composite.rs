@@ -140,7 +140,7 @@ impl Composite {
     }
 }
 
-impl PrimitiveBuilder<Composite> {
+impl PrimitiveBuilder<'_, Composite> {
     /// Sets the composite operator.
     pub fn operator(self, operator: CompositeOperator) -> Self {
         self.set(|composite| composite.operator = operator)
