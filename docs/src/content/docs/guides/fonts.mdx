@@ -4,7 +4,6 @@ description: Load fonts, set families, and select weights.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
-import EmojiFonts from '../../../components/EmojiFonts.astro';
 import Scene from '../../../components/Scene.astro';
 
 Decal shapes text with [cosmic-text](https://github.com/pop-os/cosmic-text) and
@@ -84,10 +83,6 @@ let fonts = FontRegistry::new()
 
 Color emojis work with fonts that have layered outlines (`COLRv0`) or bitmaps
 (`CBDT` or `sbix`). Gradients (`COLRv1`) and SVG glyphs are not supported.
-
-These fonts can be selected in the [playground](/playground/):
-
-<EmojiFonts />
 
 ## Missing fonts
 
