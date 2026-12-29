@@ -1,0 +1,75 @@
+---
+import Trash from '@tabler/icons-astro/icons/trash';
+import IconButton from '../IconButton.astro';
+import Panel from './Panel.astro';
+import Upload from './Upload.astro';
+---
+
+<Panel title="Files">
+	<p>Fonts and images are only stored in this browser.</p>
+	<ul id="uploads"></ul>
+	<template id="upload-item">
+		<li>
+			<span class="sample" aria-hidden="true">Aa</span>
+			<img alt="" />
+			<p><code></code> <span></span></p>
+			<IconButton icon={Trash} title="Remove" />
+		</li>
+	</template>
+	<Upload
+		id="upload"
+		accept=".ttf,.otf,.ttc,image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
+		multiple
+		>Add files</Upload
+	>
+</Panel>
+
+<style>
+	ul {
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap);
+		padding: 0;
+		list-style: none;
+
+		&:empty {
+			display: none;
+		}
+	}
+
+	li {
+		display: flex;
+		align-items: center;
+		gap: var(--gap);
+		padding-inline-start: var(--gap);
+		border: var(--dcl-border);
+		border-radius: var(--dcl-radius);
+	}
+
+	:is(.sample, img) {
+		flex: none;
+		width: var(--dcl-icon-size);
+		height: var(--dcl-icon-size);
+	}
+
+	.sample {
+		display: grid;
+		place-content: center;
+		font-size: calc(0.75 * var(--dcl-icon-size));
+		line-height: 1;
+	}
+
+	img {
+		object-fit: cover;
+	}
+
+	li p {
+		flex: 1;
+		padding-block: var(--dcl-icon-pad);
+		overflow-wrap: anywhere;
+	}
+
+	p > span {
+		color: var(--sl-color-gray-3);
+	}
+</style>
