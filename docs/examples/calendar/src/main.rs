@@ -50,12 +50,12 @@ fn gradient(top: u32, bottom: u32) -> LinearGradient {
     LinearGradient::bottom().stops([(0.0, rgb(top)), (1.0, rgb(bottom))])
 }
 
-/// The cell at `index` in the month grid.
+/// The cell at `idx` in the month grid.
 ///
 /// # Note
 /// Days outside the month spill over into the months around it and are muted.
-fn day(index: u32) -> Scene {
-    let date = index as i32 - first_weekday() as i32 + 1;
+fn day(idx: u32) -> Scene {
+    let date = idx as i32 - first_weekday() as i32 + 1;
     let length = days_in_month(MONTH) as i32;
     let (number, in_month) = if date < 1 {
         (date + days_in_month(MONTH - 1) as i32, false)
@@ -109,10 +109,10 @@ fn main() {
                 .font_weight(FontWeight::Bold)
 
             Grid {
-                for (index, name) in WEEKDAYS.into_iter().enumerate() {
+                for (idx, name) in WEEKDAYS.into_iter().enumerate() {
                     Text(name)
                         .text_align(TextAlign::Center)
-                        .color(rgb(if index % 2 == 1 { MUTED } else { TEXT }))
+                        .color(rgb(if idx % 2 == 1 { MUTED } else { TEXT }))
                 }
             }
                 .grid_template_columns(columns.clone())
@@ -123,8 +123,8 @@ fn main() {
                 .font_weight(FontWeight::SemiBold)
 
             Grid {
-                for index in 0..cells {
-                    Scene(day(index))
+                for idx in 0..cells {
+                    Scene(day(idx))
                 }
             }
                 .grid_template_columns(columns)
