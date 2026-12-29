@@ -41,6 +41,10 @@ fn engine() -> Engine {
             "Twemoji",
             fs::read("../../decal-core/tests/fixtures/Twemoji.ttf").unwrap(),
         )
+        .load_font(
+            "IBM Plex Sans Arabic",
+            fs::read("../examples/right-to-left/fonts/IBMPlexSansArabic-Regular.ttf").unwrap(),
+        )
         .default_family("IBM Plex Sans");
 
     Engine::new(EngineOptions::default().fonts(fonts))
