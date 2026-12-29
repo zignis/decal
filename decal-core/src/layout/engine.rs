@@ -270,6 +270,37 @@ mod tests {
     }
 
     #[test]
+    fn rejects_scenes_above_the_maximum_size() {
+        let mut engine = Engine::new(EngineOptions::default());
+        let scene = Scene::new(Block::new().size((10, 6)).finish());
+        let options = RasterizeOptions::default().max_size((20, 12));
+
+        for scale in [1.0, 2.0] {
+            let options = options.clone().scale(scale);
+            assert!(engine.rasterize(&scene, &options).is_ok());
+        }
+
+        // counts started pixels
+        let error = engine
+            .rasterize(&scene, &options.clone().scale(2.01))
+            .unwrap_err();
+
+        assert_eq!(
+            error.to_string(),
+            "image of 21x13 pixels exceeds the maximum size"
+        );
+
+        for max in [(9, 6), (10, 5)] {
+            let options = RasterizeOptions::default().max_size(max);
+            let error = engine.rasterize(&scene, &options).unwrap_err();
+            assert!(matches!(
+                error,
+                RasterizeError::TooLarge { size } if size == Size::from_values(10, 6)
+            ));
+        }
+    }
+
+    #[test]
     fn scales_raster_image() {
         let mut engine = Engine::new(EngineOptions::default());
         let scene = Scene::new(

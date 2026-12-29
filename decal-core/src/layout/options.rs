@@ -1,4 +1,7 @@
-use crate::primitives::Color;
+use crate::primitives::{
+    Color,
+    Size,
+};
 use smart_default::SmartDefault;
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
@@ -227,6 +230,9 @@ pub struct RasterizeOptions<'a> {
     /// Scaling for the raster image.
     #[default(1.0)]
     pub scale: f32,
+    /// Maximum width and height of the raster image in pixels (infinite by
+    /// default). Scenes larger than this are an error and are not drawn.
+    pub max_size: Option<Size<u32>>,
     /// Image loading and caching options.
     pub image: ImageOptions<'a>,
 }
@@ -265,6 +271,12 @@ impl<'a> RasterizeOptions<'a> {
     /// Sets [`RasterizeOptions::scale`].
     pub fn scale(mut self, value: f32) -> Self {
         self.scale = value;
+        self
+    }
+
+    /// Sets [`RasterizeOptions::max_size`] to a width and height.
+    pub fn max_size(mut self, value: (u32, u32)) -> Self {
+        self.max_size = Some(Size::from_values(value.0, value.1));
         self
     }
 

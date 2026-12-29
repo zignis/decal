@@ -81,6 +81,21 @@ impl<'a> LaidOutScene<'a> {
         &self.nodes
     }
 
+    /// Returns the size of the scene.
+    fn size(&self) -> Result<Size<f32>, VectorizeError> {
+        if self.nodes.is_empty() {
+            return Err(VectorizeError::EmptyScene);
+        }
+
+        let size = Size::from_taffy(self.nodes[ROOT_ID].layout.size);
+
+        if size.width == 0.0 || size.height == 0.0 {
+            return Err(VectorizeError::InvalidSize);
+        }
+
+        Ok(size)
+    }
+
     /// Streams the vectorized SVG representation into the given output writer.
     ///
     /// Returns the size of the scene.
@@ -93,15 +108,7 @@ impl<'a> LaidOutScene<'a> {
     where
         T: Write,
     {
-        if self.nodes.is_empty() {
-            return Err(VectorizeError::EmptyScene);
-        }
-
-        let size = Size::from_taffy(self.nodes[ROOT_ID].layout.size);
-
-        if size.width == 0.0 || size.height == 0.0 {
-            return Err(VectorizeError::InvalidSize);
-        }
+        let size = self.size()?;
 
         if !options.omit_generator {
             writeln!(
@@ -195,6 +202,18 @@ impl<'a> LaidOutScene<'a> {
         options: &RasterizeOptions,
     ) -> Result<(Pixmap, Size<f32>), RasterizeError> {
         let scale = options.scale;
+        let size = self.size()?;
+        let pixels = Size::from_values(
+            (size.width * scale).ceil() as u32,
+            (size.height * scale).ceil() as u32,
+        );
+
+        if let Some(max) = options.max_size
+            && (pixels.width > max.width || pixels.height > max.height)
+        {
+            return Err(RasterizeError::TooLarge { size: pixels });
+        }
+
         let tf = options.root_transform.post_scale(scale, scale);
         let usvg_options = usvg::Options {
             shape_rendering: options.shape_rendering,
@@ -218,14 +237,11 @@ impl<'a> LaidOutScene<'a> {
             );
         }
 
-        let (svg, size) = self.vectorize(fonts, &options.vectorize_options)?;
+        let (svg, _) = self.vectorize(fonts, &options.vectorize_options)?;
         let tree =
             Tree::from_str(&svg, &usvg_options, &resolvers).map_err(RasterizeError::Parse)?;
-        let mut pixmap = Pixmap::new(
-            (size.width() * scale).ceil() as u32,
-            (size.height() * scale).ceil() as u32,
-        )
-        .ok_or(RasterizeError::PixmapAlloc)?;
+        let mut pixmap =
+            Pixmap::new(pixels.width, pixels.height).ok_or(RasterizeError::PixmapAlloc)?;
 
         render(&tree, tf, &mut pixmap.as_mut());
 

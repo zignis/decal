@@ -1,5 +1,6 @@
 //! Errors raised when rendering a scene.
 
+use crate::primitives::Size;
 use png::EncodingError;
 use thiserror::Error;
 
@@ -31,6 +32,14 @@ pub enum RasterizeError {
     /// Writing to the output buffer failed.
     #[error("failed to write to the output stream")]
     Write(#[from] std::fmt::Error),
+    /// The image is larger than [`RasterizeOptions::max_size`].
+    ///
+    /// [`RasterizeOptions::max_size`]: crate::layout::RasterizeOptions::max_size
+    #[error("image of {}x{} pixels exceeds the maximum size", .size.width, .size.height)]
+    TooLarge {
+        /// The size of the image in pixels.
+        size: Size<u32>,
+    },
     /// Parsing the SVG failed.
     #[error("failed to parse svg")]
     Parse(#[from] usvg::Error),
