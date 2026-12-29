@@ -9,6 +9,5 @@ decal! {
     }
         .padding(16)
         .gap(8)
-        .corner_radius(6)
         .background(rgb(0xffffff))
 }
