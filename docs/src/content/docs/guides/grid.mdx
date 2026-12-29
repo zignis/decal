@@ -7,9 +7,8 @@ import { Aside } from '@astrojs/starlight/components';
 import Scene from '../../../components/Scene.astro';
 
 <Aside>
-Grid layout needs the `grid` feature. Track sizes and placements are exposed
-from the `decal::grid` module, which re-exports them from
-[taffy](https://docs.rs/taffy):
+Grid layout needs the `grid` feature. Track sizes and placements are in the
+`decal::grid` module:
 
 ```rust
 use decal::{grid::*, prelude::*};
@@ -30,24 +29,32 @@ the cells in order.
 
 Typical track sizes:
 
-| Function                      | What it means                            |
-| ----------------------------- | ---------------------------------------- |
-| `length(80.0)`                | fixed size                               |
-| `percent(0.5)`                | fraction of the grid's size (0.0 to 1.0) |
-| `fr(1.0)`                     | share of the remaining space             |
-| `GridTemplateComponent::AUTO` | sized by content                         |
-| `min_content()`               | smallest size that fits the content      |
-| `max_content()`               | size of the content without wrapping     |
-| `minmax(min, max)`            | size between a minimum and a maximum     |
+| Function                  | What it means                                             |
+| ------------------------- | --------------------------------------------------------- |
+| `length(80.0)`            | fixed size                                                |
+| `percent(0.5)`            | fraction of the grid's size (0.0 to 1.0)                  |
+| `fr(1.0)`                 | share of the remaining space                              |
+| `flex(1.0)`               | share of the remaining space even if content does not fit |
+| `TemplateTrack::auto()`   | sized by content                                          |
+| `min_content()`           | smallest size that fits the content                       |
+| `max_content()`           | size of the content without wrapping                      |
+| `fit_content(units(100))` | sized by content up to a limit                            |
+| `minmax(min, max)`        | size between a minimum and a maximum                      |
 
 <Aside>
-	The prelude has its own `auto` and `zero` for lengths, so `decal::grid` does
-	not expose them from `taffy`. For auto-sized tracks in `grid_auto_rows` and
-	`grid_auto_columns`, use `TrackSizingFunction::AUTO`.
+	The prelude has its own `auto` for lengths, so `decal::grid` does not have
+	one. For auto-sized tracks in `grid_auto_rows` and `grid_auto_columns`, use
+	`TrackSize::auto()`. In `minmax`, use `MinTrackSize::Auto` and
+	`MaxTrackSize::Auto`.
 </Aside>
 
-`repeat` and `GridTemplateComponent` build repeated tracks. See the
-[taffy docs](https://docs.rs/taffy/latest/taffy/style_helpers/index.html).
+`repeat` creates repeated tracks. The count can be a number,
+`RepetitionCount::AutoFill`, or `RepetitionCount::AutoFit`:
+
+```rust
+.grid_template_columns(vec![repeat(3, vec![length(80.0), fr(1.0)])])
+.grid_template_rows(vec![repeat(RepetitionCount::AutoFill, vec![length(48.0)])])
+```
 
 ## Placement
 
