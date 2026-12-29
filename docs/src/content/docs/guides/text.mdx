@@ -1,6 +1,6 @@
 ---
 title: Text
-description: Text nodes, typography, rich text spans, wrapping, and stencils.
+description: Text nodes, typography, spans, wrapping, shaping, and stencils.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -29,6 +29,8 @@ import Scene from '../../../components/Scene.astro';
 | `font_style`     | `Normal`       | `Normal`, `Italic`, or `Oblique`                                                   |
 | `color`          | black          | any [paint](/guides/colors-and-paint/#paint)                                       |
 | `letter_spacing` | `0.0`          | extra space between letters, in em                                                 |
+| `font_features`  | none           | [font features](#font-features) to turn on or off                                  |
+| `tab_size`       | `8`            | distance between [tab stops](#tabs), in spaces                                     |
 | `text_align`     | `Left`         | [`TextAlign`](https://docs.rs/decal/latest/decal/primitives/enum.TextAlign.html)   |
 | `text_wrap`      | `WordOrGlyph`  | [`TextWrap`](https://docs.rs/decal/latest/decal/primitives/enum.TextWrap.html)     |
 | `ellipsize`      | `None`         | [`Ellipsize`](https://docs.rs/decal/latest/decal/primitives/enum.Ellipsize.html)   |
@@ -61,8 +63,8 @@ tuple of a value and its styles:
 Span styles map to
 [`TextSpan`](https://docs.rs/decal/latest/decal/builders/struct.TextSpan.html)
 methods: `family`, `size`, `line_height`, `weight`, `style`, `color`,
-`letter_spacing`, `ellipsize`, and `hidden`. Unset styles are inherited from the
-`Text` node.
+`letter_spacing`, `features`, `ellipsize`, and `hidden`. Unset styles are
+inherited from the `Text` node.
 
 We can also build spans by hand and pass a `Vec<TextSpan>` to `Text`:
 
@@ -93,6 +95,19 @@ Text wraps to fit the available width. `text_wrap` sets where lines can break:
 	alt="A paragraph wrapped at word boundaries, and a line that does not wrap and is clipped."
 />
 
+## Tabs
+
+A tab (`\t`) moves the text behind it to the next tab stop. `tab_size` sets the
+distance between the stops as a number of spaces:
+
+<Scene
+	name="text-tab-size"
+	alt="The same loop three times with two levels of indentation. Each level is two, four, and eight spaces wide."
+/>
+
+Stops are counted from the last line break in the text so tabs in the wrapped
+part of a line do not line up with other lines.
+
 ## Ellipsis
 
 `ellipsize` truncates text that does not fit, after a number of lines:
@@ -104,6 +119,56 @@ Text wraps to fit the available width. `text_wrap` sets where lines can break:
 
 `Ellipsize::End(n)`, `Ellipsize::Middle(n)`, and `Ellipsize::Start(n)` keep `n`
 lines. The text needs a width to know where to truncate.
+
+## Font features
+
+Fonts have optional rules called OpenType features. Each has a tag with four
+characters that can be turned on or off using `font_features`:
+
+<Scene
+	name="text-features"
+	alt="The characters r, &, @, and 0 twice. The second line has other shapes for them such as a zero with a dot."
+/>
+
+- `FontFeature::on(tag)` and `FontFeature::off(tag)` cover most features. Use
+  `FontFeature::new(tag, value)` if there are several alternates to pick from.
+- The list of a node replaces the inherited one. An empty list removes it.
+- Spans within a word share the features of the first one.
+
+### Ligatures
+
+Fonts also offer ligatures. Turn off `liga` to keep the characters apart or
+`calt` for most code fonts:
+
+<Scene
+	name="text-ligatures"
+	alt="An arrow, a not equal sign, and a greater than or equal sign. Each is a single symbol in the first line and two characters in the second."
+/>
+
+- `letter_spacing` does not turn ligatures off and adds no space inside them.
+- A zero-width non-joiner (`\u{200C}`) keeps two single characters apart.
+- A ligature across spans of the same font has the style of the first span.
+
+### Right-to-left text
+
+Scripts such as Arabic and Hebrew run from right to left, also when a line mixes
+scripts:
+
+<Scene
+	name="text-direction"
+	alt="An English sentence with a blue Arabic word above an Arabic sentence with a blue English word. The Arabic sentence starts at the right."
+/>
+
+Lines that start with a right-to-left script are aligned to the right unless
+`text_align` is set. Containers are not mirrored; use `reversed(true)`.
+
+### Icon fonts
+
+Icon fonts have a ligature for the name of each icon:
+
+```rust
+Text("cloud").font_family("Material Icons")
+```
 
 ## Stencils
 
