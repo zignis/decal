@@ -1,25 +1,12 @@
 // @ts-check
-import { defineConfig, fontProviders } from 'astro/config';
+import { satteri } from '@astrojs/markdown-satteri';
+import { defineConfig, fontProviders, sharpImageService } from 'astro/config';
 import starlight from '@astrojs/starlight';
-import starlightChangelogs, { makeChangelogsSidebarLinks } from 'starlight-changelogs';
-
-// stop browser from caching images on dev server
-/** @type {import('astro').AstroIntegration} */
-const noDevImageCache = {
-	name: 'no-dev-image-cache',
-	hooks: {
-		'astro:server:setup': ({ server }) => {
-			server.middlewares.use((req, res, next) => {
-				if (req.url?.startsWith('/_image')) {
-					const setHeader = res.setHeader.bind(res);
-					res.setHeader = (name, value) =>
-						setHeader(name, name.toLowerCase() === 'cache-control' ? 'no-store' : value);
-				}
-				next();
-			});
-		},
-	},
-};
+import starlightChangelogs from 'starlight-changelogs';
+import { sidebar } from './astro.sidebar.mjs';
+import { noDevImageCache } from './config/integrations/no-dev-image-cache.mjs';
+import { starlightIcons } from './config/integrations/starlight-icons.mjs';
+import { scrollableTables } from './config/plugins/scrollable-tables.mjs';
 
 // https://astro.build/config
 export default defineConfig({
