@@ -1,0 +1,229 @@
+---
+title: JSON filters
+description: Filter presets and custom filters in JSON scenes.
+sidebar:
+  label: Filters
+---
+
+import Keys from '../../../components/Keys.astro';
+import Scene from '../../../components/Scene.astro';
+
+`fx` filters a node and `backdrop_fx` filters what is behind it. Both take a
+filter or a list of filters that are applied in order:
+
+<Scene
+	name="json-filters"
+	alt="A blurry image of freedo and a black and white one with high contrast."
+/>
+
+See the [filters guide](/guides/filters/) for what the filters look like.
+
+## Presets
+
+A preset is an object with a single key:
+
+<Keys
+	of="Filter"
+	only="blur brightness contrast grayscale sepia saturate hue_rotate invert opacity posterize drop_shadow"
+/>
+
+`drop_shadow` is an object with these keys:
+
+<Keys of="Filter.drop_shadow" only="dx dy blur_amount color" />
+
+## Custom filters
+
+A custom filter has a list of `primitives`, and each primitive has a `type`. The
+last primitive is the output of the filter.
+
+<Scene
+	name="json-outline"
+	alt="Freedo with a thick white outline on a blue background."
+/>
+
+These keys change the
+[region and units](/guides/filters/#filter-region-and-units) of the filter:
+
+<Keys
+	of="Filter"
+	only="x y width height filter_units primitive_units color_interpolation"
+/>
+
+## Primitives
+
+A primitive can name its `result`, which later primitives use as their `input`.
+`"source_graphic"` is the node as drawn and `"source_alpha"` is its alpha
+channel.
+
+Most primitives have these keys:
+
+<Keys
+	of="FilterPrimitive.gaussian_blur"
+	only="input result x y width height color_interpolation"
+/>
+
+### `blend`
+
+Blends two inputs. `input` is on top.
+
+<Keys of="FilterPrimitive.blend" only="input2 mode" />
+
+### `color_matrix`
+
+Changes the colors with a matrix. Use only one of `matrix`, `saturate`, and
+`hue_rotate`.
+
+<Keys of="FilterPrimitive.color_matrix" only="matrix saturate hue_rotate" />
+
+### `component_transfer`
+
+Changes each color channel with a [transfer function](#transfer-functions).
+
+<Keys
+	of="FilterPrimitive.component_transfer"
+	only="func_r func_g func_b func_a"
+/>
+
+### `composite`
+
+Combines two inputs.
+
+<Keys of="FilterPrimitive.composite" only="input2 operator" />
+
+`arithmetic` calculates `k1 * input * input2 + k2 * input + k3 * input2 + k4`:
+
+```json
+{
+	"type": "composite",
+	"input": "source_graphic",
+	"input2": "noise",
+	"operator": { "arithmetic": { "k1": 0, "k2": 1, "k3": 0.2, "k4": 0 } }
+}
+```
+
+### `convolve_matrix`
+
+Mixes each pixel with its neighbors (such as to sharpen an image).
+
+<Keys
+	of="FilterPrimitive.convolve_matrix"
+	only="kernel_matrix order divisor bias target_x target_y edge_mode preserve_alpha"
+/>
+
+### `diffuse_lighting`
+
+Lights the input like a matte surface. The alpha channel is the height of the
+surface.
+
+<Keys
+	of="FilterPrimitive.diffuse_lighting"
+	only="light_source lighting_color surface_scale diffuse_constant kernel_unit_length"
+/>
+
+### `displacement_map`
+
+Moves the pixels of the input by the colors of a `map`.
+
+<Keys
+	of="FilterPrimitive.displacement_map"
+	only="map scale x_channel y_channel"
+/>
+
+### `drop_shadow`
+
+Draws the input on top of its shadow.
+
+<Keys
+	of="FilterPrimitive.drop_shadow"
+	only="dx dy std_deviation flood_color flood_opacity"
+/>
+
+### `flood`
+
+Fills the region with a color.
+
+<Keys of="FilterPrimitive.flood" only="color opacity" />
+
+### `gaussian_blur`
+
+Blurs the input.
+
+<Keys of="FilterPrimitive.gaussian_blur" only="std_deviation edge_mode" />
+
+### `image`
+
+Draws an image.
+
+<Keys
+	of="FilterPrimitive.image"
+	only="href cross_origin preserve_aspect_ratio"
+/>
+
+### `merge`
+
+Draws its inputs on top of each other.
+
+<Keys of="FilterPrimitive.merge" only="inputs" />
+
+### `morphology`
+
+Makes the input thinner or thicker.
+
+<Keys of="FilterPrimitive.morphology" only="operator radius" />
+
+### `offset`
+
+Moves the input.
+
+<Keys of="FilterPrimitive.offset" only="dx dy" />
+
+### `specular_lighting`
+
+Lights the input like a shiny surface.
+
+<Keys
+	of="FilterPrimitive.specular_lighting"
+	only="light_source lighting_color surface_scale specular_constant specular_exponent kernel_unit_length"
+/>
+
+### `tile`
+
+Repeats the input to fill the region. It has no other keys.
+
+### `turbulence`
+
+Fills the region with noise.
+
+<Keys of="FilterPrimitive.turbulence" only="kind base_freq num_octaves seed" />
+
+## Transfer functions
+
+A transfer function is `"identity"` or an object with one of these keys:
+
+<Keys of="TransferFunction" />
+
+```json
+{
+	"type": "component_transfer",
+	"func_r": { "linear": { "slope": 1.5, "intercept": -0.1 } },
+	"func_g": { "gamma": { "amplitude": 1, "exponent": 0.5, "offset": 0 } },
+	"func_a": { "discrete": [0, 1] }
+}
+```
+
+## Light sources
+
+A light source is an object with one of these keys:
+
+<Keys of="LightSource" />
+
+`point_light` has an `x`, `y`, and `z`. `distant_light` has two angles:
+
+<Keys of="LightSource.distant_light" />
+
+`spot_light` has these keys:
+
+<Keys
+	of="LightSource.spot_light"
+	only="location points_at specular_exponent limiting_cone_angle"
+/>
