@@ -1,0 +1,29 @@
+---
+import { describeKeys } from '../utils/schema';
+
+interface Props {
+	/** path of the object such */
+	of: string;
+	/** names of the keys (all by default) */
+	only?: string;
+}
+
+const { of, only } = Astro.props;
+---
+
+<div class="table">
+	<table>
+		<thead>
+			<tr>
+				<th>Key</th>
+				<th>Value</th>
+			</tr>
+		</thead>
+		<tbody>
+			{describeKeys(of, only?.split(' ')).map(({ name, description, value }) => <tr>
+				<td><code>{name}</code></td>
+				<td><Fragment set:html={description} /><br /><Fragment set:html={value} /></td>
+			</tr>)}
+		</tbody>
+	</table>
+</div>
