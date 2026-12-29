@@ -1,0 +1,62 @@
+---
+interface Props {
+	/** id of the panel */
+	panel: string;
+	/** name of the panel for screen readers */
+	label: string;
+	orientation: 'vertical' | 'horizontal';
+}
+
+const { panel, label, orientation } = Astro.props;
+---
+
+<div
+	role="separator"
+	tabindex="0"
+	aria-label={label}
+	aria-controls={panel}
+	aria-orientation={orientation}
+></div>
+
+<script src="../../scripts/playground/resize.ts"></script>
+
+<style>
+	div {
+		--reach: 0.25rem;
+
+		position: relative;
+		z-index: 1;
+		flex: none;
+		outline: none;
+		background-clip: content-box;
+		touch-action: none;
+		-webkit-user-select: none;
+		user-select: none;
+
+		@media (pointer: coarse) {
+			--reach: 0.75rem;
+		}
+
+		@media (width < 50rem) {
+			display: none;
+		}
+	}
+
+	div:is(:hover, :focus-visible, :active) {
+		background-color: var(--sl-color-text-accent);
+	}
+
+	[aria-orientation='vertical'] {
+		width: calc(2 * var(--reach));
+		margin-inline: calc(-1 * var(--reach));
+		padding-inline: calc(var(--reach) - 1px);
+		cursor: col-resize;
+	}
+
+	[aria-orientation='horizontal'] {
+		height: calc(2 * var(--reach));
+		margin-block: calc(-1 * var(--reach));
+		padding-block: calc(var(--reach) - 1px);
+		cursor: row-resize;
+	}
+</style>
