@@ -5,6 +5,8 @@ sidebar:
   label: Usage patterns
 ---
 
+import { Aside } from '@astrojs/starlight/components';
+
 ## Files
 
 A scene that is a part of the program can be included in the binary:
@@ -120,5 +122,6 @@ Rendering a scene that you do not trust needs some care:
   turn off the `fetch` feature.
 - The markup of patterns and SVG images is copied to the SVG output, including
   scripts. SVG can be used inside an `<img>` element where scripts do not run.
-- A scene can be very large. `vectorize` returns the size of a scene which can
-  be checked before calling `rasterize`.
+- A scene can be very large. Set `max_size` in the
+  [options](/guides/rendering/#options-1) of `rasterize` to reject it before it
+  is drawn.
