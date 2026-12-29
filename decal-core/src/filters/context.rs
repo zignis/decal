@@ -13,6 +13,7 @@ use crate::{
         GaussianBlur,
         Image,
         Merge,
+        MergeInputs,
         Morphology,
         Offset,
         PrimitiveBuilder,
@@ -20,190 +21,260 @@ use crate::{
         Tile,
         Turbulence,
     },
-    primitives::LightSource,
-    svg::{
-        Iri,
-        ResourceIri,
+    primitives::{
+        FilterInput,
+        LightSource,
     },
 };
-use hashbrown::HashSet;
-use parking_lot::Mutex;
+use std::cell::RefCell;
 
-/// The handle to a finalized filter primitive stored in a [`FilterContext`].
-/// Can be used as a filter input for other filter primitive nodes.
-#[derive(Debug, Copy, Clone)]
-pub struct PrimitiveNode {
-    iri: Iri,
-}
-
-impl PrimitiveNode {
-    pub(crate) fn iri(&self) -> Iri {
-        self.iri
-    }
-}
-
+/// The primitives of a custom filter.
+///
+/// # Reference
+///
+/// <https://www.w3.org/TR/filter-effects-1/#FilterPrimitivesOverview>
 #[derive(Debug, Default)]
-struct ContextInner {
-    seen: HashSet<FilterPrimitive>,
-    primitives: Vec<FilterPrimitive>,
-}
-
-/// The context for building and deduplicating filter primitives.
-#[derive(Debug, Default)]
-pub struct FilterContext(Mutex<ContextInner>);
+pub struct FilterContext(pub(crate) RefCell<Vec<FilterPrimitive>>);
 
 impl FilterContext {
-    /// Creates a new [`Flood`] filter primitive.
+    /// Returns the filtered element as an input.
+    pub fn source_graphic(&self) -> FilterInput {
+        FilterInput::SOURCE_GRAPHIC
+    }
+
+    /// Returns the alpha channel of the filtered element as an input.
+    pub fn source_alpha(&self) -> FilterInput {
+        FilterInput::SOURCE_ALPHA
+    }
+
+    /// Adds a [`Flood`] filter primitive.
     pub fn flood(&self) -> PrimitiveBuilder<'_, Flood> {
-        PrimitiveBuilder::new(self, Flood::new())
+        self.add(Flood::default())
     }
 
-    /// Creates a new [`Image`] filter primitive.
+    /// Adds an [`Image`] filter primitive.
     pub fn image(&self, href: &str) -> PrimitiveBuilder<'_, Image> {
-        PrimitiveBuilder::new(self, Image::new(href))
+        self.add(Image::new(href))
     }
 
-    /// Creates a new [`GaussianBlur`] filter primitive.
-    pub fn gaussian_blur(&self) -> PrimitiveBuilder<'_, GaussianBlur> {
-        PrimitiveBuilder::new(self, GaussianBlur::new())
+    /// Adds a [`GaussianBlur`] filter primitive.
+    pub fn gaussian_blur<T>(&self, input: T) -> PrimitiveBuilder<'_, GaussianBlur>
+    where
+        T: Into<Option<FilterInput>>,
+    {
+        self.add(GaussianBlur::new(input.into()))
     }
 
-    /// Creates a new [`Turbulence`] filter primitive.
+    /// Adds a [`Turbulence`] filter primitive.
     pub fn turbulence(&self) -> PrimitiveBuilder<'_, Turbulence> {
-        PrimitiveBuilder::new(self, Turbulence::new())
+        self.add(Turbulence::default())
     }
 
-    /// Creates a new [`ColorMatrix`] filter primitive.
-    pub fn color_matrix(&self) -> PrimitiveBuilder<'_, ColorMatrix> {
-        PrimitiveBuilder::new(self, ColorMatrix::new())
+    /// Adds a [`ColorMatrix`] filter primitive.
+    pub fn color_matrix<T>(&self, input: T) -> PrimitiveBuilder<'_, ColorMatrix>
+    where
+        T: Into<Option<FilterInput>>,
+    {
+        self.add(ColorMatrix::new(input.into()))
     }
 
-    /// Creates a new [`ComponentTransfer`] filter primitive.
-    pub fn component_transfer(&self) -> PrimitiveBuilder<'_, ComponentTransfer> {
-        PrimitiveBuilder::new(self, ComponentTransfer::new())
+    /// Adds a [`ComponentTransfer`] filter primitive.
+    pub fn component_transfer<T>(&self, input: T) -> PrimitiveBuilder<'_, ComponentTransfer>
+    where
+        T: Into<Option<FilterInput>>,
+    {
+        self.add(ComponentTransfer::new(input.into()))
     }
 
-    /// Creates a new [`DisplacementMap`] filter primitive.
-    pub fn displacement_map(&self) -> PrimitiveBuilder<'_, DisplacementMap> {
-        PrimitiveBuilder::new(self, DisplacementMap::new())
+    /// Adds a [`DisplacementMap`] filter primitive.
+    pub fn displacement_map<T, U>(&self, input: T, map: U) -> PrimitiveBuilder<'_, DisplacementMap>
+    where
+        T: Into<Option<FilterInput>>,
+        U: Into<Option<FilterInput>>,
+    {
+        self.add(DisplacementMap::new(input.into(), map.into()))
     }
 
-    /// Creates a new [`Composite`] filter primitive.
-    pub fn composite(&self) -> PrimitiveBuilder<'_, Composite> {
-        PrimitiveBuilder::new(self, Composite::new())
+    /// Adds a [`Composite`] filter primitive.
+    pub fn composite<T, U>(&self, input: T, input2: U) -> PrimitiveBuilder<'_, Composite>
+    where
+        T: Into<Option<FilterInput>>,
+        U: Into<Option<FilterInput>>,
+    {
+        self.add(Composite::new(input.into(), input2.into()))
     }
 
-    /// Creates a new [`Blend`] filter primitive.
-    pub fn blend(&self) -> PrimitiveBuilder<'_, Blend> {
-        PrimitiveBuilder::new(self, Blend::new())
+    /// Adds a [`Blend`] filter primitive.
+    pub fn blend<T, U>(&self, input: T, input2: U) -> PrimitiveBuilder<'_, Blend>
+    where
+        T: Into<Option<FilterInput>>,
+        U: Into<Option<FilterInput>>,
+    {
+        self.add(Blend::new(input.into(), input2.into()))
     }
 
-    /// Creates a new [`Merge`] filter primitive.
-    pub fn merge(&self) -> PrimitiveBuilder<'_, Merge> {
-        PrimitiveBuilder::new(self, Merge::new())
+    /// Adds a [`Merge`] filter primitive.
+    ///
+    /// Inputs of the same type are passed as an array / [`Vec`]; and inputs of
+    /// different types are passed as a tuple of up to 8 or converted to
+    /// [`FilterInput`] for an array.
+    pub fn merge<T>(&self, inputs: T) -> PrimitiveBuilder<'_, Merge>
+    where
+        T: MergeInputs,
+    {
+        self.add(Merge::new(inputs.into_inputs()))
     }
 
-    /// Creates a new [`SpecularLighting`] filter primitive.
-    pub fn specular_lighting(
+    /// Adds a [`SpecularLighting`] filter primitive.
+    pub fn specular_lighting<T>(
         &self,
+        input: T,
         light_source: LightSource,
-    ) -> PrimitiveBuilder<'_, SpecularLighting> {
-        PrimitiveBuilder::new(self, SpecularLighting::new(light_source))
+    ) -> PrimitiveBuilder<'_, SpecularLighting>
+    where
+        T: Into<Option<FilterInput>>,
+    {
+        self.add(SpecularLighting::new(input.into(), light_source))
     }
 
-    /// Creates a new [`DiffuseLighting`] filter primitive.
-    pub fn diffuse_lighting(
+    /// Adds a [`DiffuseLighting`] filter primitive.
+    pub fn diffuse_lighting<T>(
         &self,
+        input: T,
         light_source: LightSource,
-    ) -> PrimitiveBuilder<'_, DiffuseLighting> {
-        PrimitiveBuilder::new(self, DiffuseLighting::new(light_source))
+    ) -> PrimitiveBuilder<'_, DiffuseLighting>
+    where
+        T: Into<Option<FilterInput>>,
+    {
+        self.add(DiffuseLighting::new(input.into(), light_source))
     }
 
-    /// Creates a new [`ConvolveMatrix`] filter primitive.
-    pub fn convolve_matrix(&self, kernel_matrix: Vec<f32>) -> PrimitiveBuilder<'_, ConvolveMatrix> {
-        PrimitiveBuilder::new(self, ConvolveMatrix::new(kernel_matrix))
+    /// Adds a [`ConvolveMatrix`] filter primitive.
+    pub fn convolve_matrix<T>(
+        &self,
+        input: T,
+        kernel_matrix: Vec<f32>,
+    ) -> PrimitiveBuilder<'_, ConvolveMatrix>
+    where
+        T: Into<Option<FilterInput>>,
+    {
+        self.add(ConvolveMatrix::new(input.into(), kernel_matrix))
     }
 
-    /// Creates a new [`DropShadow`] filter primitive.
-    pub fn drop_shadow(&self) -> PrimitiveBuilder<'_, DropShadow> {
-        PrimitiveBuilder::new(self, DropShadow::new())
+    /// Adds a [`DropShadow`] filter primitive.
+    pub fn drop_shadow<T>(&self, input: T) -> PrimitiveBuilder<'_, DropShadow>
+    where
+        T: Into<Option<FilterInput>>,
+    {
+        self.add(DropShadow::new(input.into()))
     }
 
-    /// Creates a new [`Morphology`] filter primitive.
-    pub fn morphology(&self) -> PrimitiveBuilder<'_, Morphology> {
-        PrimitiveBuilder::new(self, Morphology::new())
+    /// Adds a [`Morphology`] filter primitive.
+    pub fn morphology<T>(&self, input: T) -> PrimitiveBuilder<'_, Morphology>
+    where
+        T: Into<Option<FilterInput>>,
+    {
+        self.add(Morphology::new(input.into()))
     }
 
-    /// Creates a new [`Offset`] filter primitive.
-    pub fn offset(&self) -> PrimitiveBuilder<'_, Offset> {
-        PrimitiveBuilder::new(self, Offset::new())
+    /// Adds an [`Offset`] filter primitive.
+    pub fn offset<T>(&self, input: T) -> PrimitiveBuilder<'_, Offset>
+    where
+        T: Into<Option<FilterInput>>,
+    {
+        self.add(Offset::new(input.into()))
     }
 
-    /// Creates a new [`Tile`] filter primitive.
-    pub fn tile(&self) -> PrimitiveBuilder<'_, Tile> {
-        PrimitiveBuilder::new(self, Tile::new())
+    /// Adds a [`Tile`] filter primitive.
+    pub fn tile<T>(&self, input: T) -> PrimitiveBuilder<'_, Tile>
+    where
+        T: Into<Option<FilterInput>>,
+    {
+        self.add(Tile::new(input.into()))
     }
 
-    /// Consumes the context and returns all collected filter primitives.
-    pub(crate) fn into_primitives(self) -> Vec<FilterPrimitive> {
-        self.0.into_inner().primitives
-    }
-
-    /// Inserts a filter primitive into the context or returns an existing one
-    /// if it is already present.
-    pub(crate) fn get_or_add_primitive(&self, primitive: FilterPrimitive) -> PrimitiveNode {
-        let mut inner = self.0.lock();
-        let iri = primitive.iri();
-
-        if inner.seen.insert(primitive.clone()) {
-            inner.primitives.push(primitive);
-        }
-
-        PrimitiveNode { iri }
+    fn add<T>(&self, primitive: T) -> PrimitiveBuilder<'_, T>
+    where
+        T: Into<FilterPrimitive>,
+    {
+        let mut primitives = self.0.borrow_mut();
+        primitives.push(primitive.into());
+        PrimitiveBuilder::new(self, primitives.len() - 1)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{
+        filters::{
+            FilterRegionConfig,
+            filter::write_primitives,
+        },
+        primitives::Length,
+    };
+    use std::fmt::{
+        Display,
+        Formatter,
+    };
+
+    impl Display for FilterContext {
+        fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+            write_primitives(&self.0.borrow(), f)
+        }
+    }
 
     #[test]
     fn defaults_to_empty_context() {
-        assert!(FilterContext::default().into_primitives().is_empty());
+        assert!(FilterContext::default().to_string().is_empty());
     }
 
     #[test]
-    fn primitives_are_deduplicated() {
+    fn primitives_keep_the_order_of_the_calls() {
         let ctx = FilterContext::default();
+        let blur = ctx.gaussian_blur(ctx.source_alpha());
+        let offset = ctx.offset(ctx.tile(&blur));
+        ctx.blend(offset, blur);
 
-        ctx.flood().finish();
-        ctx.flood().finish();
-
-        let primitives = ctx.into_primitives();
-        assert_eq!(primitives.len(), 1);
+        assert_eq!(
+            ctx.to_string(),
+            concat!(
+                r#"<feGaussianBlur in="SourceAlpha" result="result-1" />"#,
+                r#"<feTile in="result-1" result="result-2" />"#,
+                r#"<feOffset in="result-2" result="result-3" />"#,
+                r#"<feBlend in="result-3" in2="result-1" result="result-4" />"#,
+            )
+        );
     }
 
     #[test]
-    fn adds_multiple_primitives() {
+    fn changes_a_primitive_after_another_was_added() {
         let ctx = FilterContext::default();
+        let blur = ctx.gaussian_blur(None);
+        ctx.offset(&blur);
+        blur.std_deviation(2.0).x(4);
 
-        ctx.gaussian_blur().finish();
-        ctx.flood().finish();
+        assert_eq!(
+            ctx.to_string(),
+            concat!(
+                r#"<feGaussianBlur x="4" stdDeviation="2" result="result-1" />"#,
+                r#"<feOffset in="result-1" result="result-2" />"#,
+            )
+        );
+    }
 
-        let primitives = ctx.into_primitives();
-        assert_eq!(primitives.len(), 2);
-
-        //
-
+    #[test]
+    fn keeps_explicit_region_of_primitives() {
         let ctx = FilterContext::default();
+        ctx.tile(None)
+            .x(Length::percent(-10.0))
+            .width(Length::percent(120.0))
+            .y(1)
+            .y(None);
 
-        ctx.gaussian_blur().std_deviation(5.0).finish();
-        ctx.gaussian_blur().std_deviation(2.0).finish();
-        ctx.gaussian_blur()
-            .input(ctx.gaussian_blur().finish())
-            .finish();
-
-        let primitives = ctx.into_primitives();
-        assert_eq!(primitives.len(), 4);
+        assert_eq!(
+            ctx.to_string(),
+            r#"<feTile x="-10%" width="120%" result="result-1" />"#
+        );
     }
 }

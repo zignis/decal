@@ -79,7 +79,7 @@ impl Filter {
         build(&ctx);
 
         Filter {
-            primitives: ctx.0.take(),
+            primitives: ctx.0.into_inner(),
             ..Default::default()
         }
     }
@@ -396,7 +396,11 @@ mod tests {
             ctx.merge((halo, light));
         });
 
-        let filter = Filter::from([Filter::new(|ctx| drop(ctx.offset(None))), glow]);
+        let offset = Filter::new(|ctx| {
+            ctx.offset(None);
+        });
+
+        let filter = Filter::from([offset, glow]);
 
         assert_xml(
             filter.to_string(),

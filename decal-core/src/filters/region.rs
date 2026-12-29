@@ -14,25 +14,17 @@ use std::fmt::{
 mod private {
     use crate::{
         macros::properties,
-        primitives::{
-            Length,
-            LengthPercentage,
-        },
+        primitives::LengthPercentage,
         utils::IsDefault,
     };
-    use smart_default::SmartDefault;
 
-    /// The filter region.
-    #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, SmartDefault)]
+    /// The region of a filter or a primitive.
+    #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default)]
     pub struct FilterRegion {
-        #[default(Length::percent(-10.0))]
-        pub(super) x: LengthPercentage,
-        #[default(Length::percent(-10.0))]
-        pub(super) y: LengthPercentage,
-        #[default(Length::percent(120.0))]
-        pub(super) width: LengthPercentage,
-        #[default(Length::percent(120.0))]
-        pub(super) height: LengthPercentage,
+        pub(super) x: Option<LengthPercentage>,
+        pub(super) y: Option<LengthPercentage>,
+        pub(super) width: Option<LengthPercentage>,
+        pub(super) height: Option<LengthPercentage>,
     }
 
     properties!(FilterRegion {
@@ -49,23 +41,27 @@ mod private {
     impl IsDefault for FilterRegion {}
 
     pub trait HasFilterRegion: Sized {
-        #[allow(private_interfaces)]
-        fn region_mut(&mut self) -> &mut FilterRegion;
+        fn set_region<F>(self, change: F) -> Self
+        where
+            F: FnOnce(&mut FilterRegion);
     }
 }
 
 pub(crate) use private::*;
 
 const EPSILON: f32 = 1e-3;
+// initial values of the filter element (in percent)
+const INITIAL_OFFSET: f32 = -10.0;
+const INITIAL_SIZE: f32 = 120.0;
 
 impl FilterRegion {
     /// Creates a region in user space units.
     pub(crate) fn user_space(x: f32, y: f32, width: f32, height: f32) -> Self {
         Self {
-            x: Length::units(x),
-            y: Length::units(y),
-            width: Length::units(width),
-            height: Length::units(height),
+            x: Some(Length::units(x)),
+            y: Some(Length::units(y)),
+            width: Some(Length::units(width)),
+            height: Some(Length::units(height)),
         }
     }
 
@@ -81,20 +77,25 @@ impl FilterRegion {
     ) -> Rect<f32> {
         let resolve = |length: LengthPercentage, full: f32| length.resolve_abs(full).unwrap_or(0.0);
 
+        let x = self.x.unwrap_or(Length::percent(INITIAL_OFFSET));
+        let y = self.y.unwrap_or(Length::percent(INITIAL_OFFSET));
+        let w = self.width.unwrap_or(Length::percent(INITIAL_SIZE));
+        let h = self.height.unwrap_or(Length::percent(INITIAL_SIZE));
+
         let (x, y, w, h) = match units {
             // fractions of the element size
             FilterUnits::ObjectBoundingBox => (
-                resolve(self.x, 1.0) * width,
-                resolve(self.y, 1.0) * height,
-                resolve(self.width, 1.0) * width,
-                resolve(self.height, 1.0) * height,
+                resolve(x, 1.0) * width,
+                resolve(y, 1.0) * height,
+                resolve(w, 1.0) * width,
+                resolve(h, 1.0) * height,
             ),
             // pct are relative to the viewport
             FilterUnits::UserSpaceOnUse => (
-                resolve(self.x, viewport.width()),
-                resolve(self.y, viewport.height()),
-                resolve(self.width, viewport.width()),
-                resolve(self.height, viewport.height()),
+                resolve(x, viewport.width()),
+                resolve(y, viewport.height()),
+                resolve(w, viewport.width()),
+                resolve(h, viewport.height()),
             ),
         };
 
@@ -113,57 +114,51 @@ impl FilterRegion {
 /// Configuration trait for modifying the filter region.
 pub trait FilterRegionConfig: HasFilterRegion {
     /// Sets the x-offset of the filter region.
-    fn x<T>(mut self, x: T) -> Self
+    fn x<T>(self, x: T) -> Self
     where
         T: IntoOptionalLength<LengthPercentage>,
     {
-        let default = FilterRegion::default().x;
-        self.region_mut().x = x.into_optional_length().unwrap_or(default);
-        self
+        let x = x.into_optional_length();
+        self.set_region(|region| region.x = x)
     }
 
     /// Sets the y-offset of the filter region.
-    fn y<T>(mut self, y: T) -> Self
+    fn y<T>(self, y: T) -> Self
     where
         T: IntoOptionalLength<LengthPercentage>,
     {
-        let default = FilterRegion::default().y;
-        self.region_mut().y = y.into_optional_length().unwrap_or(default);
-        self
+        let y = y.into_optional_length();
+        self.set_region(|region| region.y = y)
     }
 
     /// Sets the width of the filter region.
-    fn width<T>(mut self, width: T) -> Self
+    fn width<T>(self, width: T) -> Self
     where
         T: IntoOptionalLength<LengthPercentage>,
     {
-        let default = FilterRegion::default().width;
-        self.region_mut().width = width.into_optional_length().unwrap_or(default);
-        self
+        let width = width.into_optional_length();
+        self.set_region(|region| region.width = width)
     }
 
     /// Sets the height of the filter region.
-    fn height<T>(mut self, height: T) -> Self
+    fn height<T>(self, height: T) -> Self
     where
         T: IntoOptionalLength<LengthPercentage>,
     {
-        let default = FilterRegion::default().height;
-        self.region_mut().height = height.into_optional_length().unwrap_or(default);
-        self
+        let height = height.into_optional_length();
+        self.set_region(|region| region.height = height)
     }
 }
 
 impl Display for FilterRegion {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        let default = Self::default();
-
-        for (name, value, default) in [
-            ("x", self.x, default.x),
-            ("y", self.y, default.y),
-            ("width", self.width, default.width),
-            ("height", self.height, default.height),
+        for (name, value) in [
+            ("x", self.x),
+            ("y", self.y),
+            ("width", self.width),
+            ("height", self.height),
         ] {
-            if value != default {
+            if let Some(value) = value {
                 write!(f, r#" {name}="{value}""#)?;
             }
         }
@@ -195,7 +190,7 @@ mod tests {
     #[test]
     fn resolves_user_space_pct_against_viewport() {
         let region = FilterRegion {
-            x: Length::percent(-5.0),
+            x: Some(Length::percent(-5.0)),
             ..FilterRegion::user_space(0.0, 0.0, 100.0, 50.0)
         };
         let outset = region.outset(FilterUnits::UserSpaceOnUse, 100.0, 50.0, VIEWPORT);

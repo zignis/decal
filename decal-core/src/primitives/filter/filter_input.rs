@@ -1,49 +1,43 @@
-use crate::{
-    filters::PrimitiveNode,
-    svg::Iri,
-};
 use std::fmt::{
     Display,
     Formatter,
 };
 
-#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, strum::Display)]
+#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone)]
 pub(crate) enum FilterInputInner {
     SourceGraphic,
     SourceAlpha,
-    #[strum(transparent)]
-    Reference(Iri),
+    /// The primitive at a position of the filter.
+    Result(usize),
 }
 
-/// The input source for a filter primitive.
+/// The input of a filter primitive.
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone)]
 pub struct FilterInput(pub(crate) FilterInputInner);
 
 impl FilterInput {
-    /// Uses the original graphic of the filtered element as input.
-    pub const fn source_graphic() -> Self {
-        Self(FilterInputInner::SourceGraphic)
+    pub(crate) const SOURCE_GRAPHIC: Self = Self(FilterInputInner::SourceGraphic);
+    pub(crate) const SOURCE_ALPHA: Self = Self(FilterInputInner::SourceAlpha);
+
+    /// Creates an input for the primitive at a position of the filter.
+    pub(crate) const fn result(idx: usize) -> Self {
+        Self(FilterInputInner::Result(idx))
     }
 
-    /// Uses the alpha channel of the source graphic as input.
-    pub const fn source_alpha() -> Self {
-        Self(FilterInputInner::SourceAlpha)
-    }
-
-    /// Creates a filter input referencing the output of another primitive.
-    pub(crate) const fn reference(iri: Iri) -> Self {
-        Self(FilterInputInner::Reference(iri))
+    /// Moves the position of the primitive.
+    pub(crate) fn shift(&mut self, count: usize) {
+        if let FilterInputInner::Result(idx) = &mut self.0 {
+            *idx += count;
+        }
     }
 }
 
 impl Display for FilterInput {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.0)
-    }
-}
-
-impl From<PrimitiveNode> for FilterInput {
-    fn from(value: PrimitiveNode) -> Self {
-        Self::reference(value.iri())
+        match self.0 {
+            FilterInputInner::SourceGraphic => f.write_str("SourceGraphic"),
+            FilterInputInner::SourceAlpha => f.write_str("SourceAlpha"),
+            FilterInputInner::Result(idx) => write!(f, "result-{}", idx + 1),
+        }
     }
 }
