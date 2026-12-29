@@ -4,6 +4,7 @@ description: Load fonts, set families, and select weights.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import EmojiFonts from '../../../components/EmojiFonts.astro';
 import Scene from '../../../components/Scene.astro';
 
 Decal shapes text with [cosmic-text](https://github.com/pop-os/cosmic-text) and
@@ -68,6 +69,25 @@ rendered at the requested weight.
 <Scene name="font-weights" alt="Seven pairs of letters from thin to bold." />
 
 `FontWeight::Value(n)` accepts an arbitrary weight value.
+
+## Emoji fonts
+
+Load an emoji font next to the text fonts so that emojis that the text font does not
+have are taken from it:
+
+```rust
+let fonts = FontRegistry::new()
+    .load_font("IBM Plex Sans", include_bytes!("IBMPlexSans-Regular.ttf"))
+    .load_font("Twemoji", include_bytes!("Twemoji.ttf"))
+    .default_family("IBM Plex Sans");
+```
+
+Color emojis work with fonts that have layered outlines (`COLRv0`) or bitmaps
+(`CBDT` or `sbix`). Gradients (`COLRv1`) and SVG glyphs are not supported.
+
+These fonts can be selected in the [playground](/playground/):
+
+<EmojiFonts />
 
 ## Missing fonts
 
