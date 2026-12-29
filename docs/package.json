@@ -4,6 +4,7 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
+    "playground": "wasm-pack build playground --release --target web --no-pack --out-dir ../src/scripts/playground/pkg",
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
