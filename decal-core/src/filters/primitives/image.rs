@@ -115,7 +115,7 @@ mod tests {
     width="110"
     height="120"
     href="test"
-    result="result-1"
+    result="r1"
 />
 "#,
         );
@@ -126,10 +126,7 @@ mod tests {
         let ctx = FilterContext::default();
         ctx.image("test");
 
-        assert_xml(
-            ctx.to_string(),
-            r#"<feImage href="test" result="result-1" />"#,
-        );
+        assert_xml(ctx.to_string(), r#"<feImage href="test" result="r1" />"#);
     }
 
     #[test]
@@ -148,7 +145,7 @@ mod tests {
     href="test"
     crossorigin="{cross_origin}"
     preserveAspectRatio="none meet"
-    result="result-1"
+    result="r1"
 />
 "#
             ),
@@ -162,7 +159,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            r#"<feImage href="a.png?w=1&amp;h=2" result="result-1" />"#,
+            r#"<feImage href="a.png?w=1&amp;h=2" result="r1" />"#,
         );
     }
 }

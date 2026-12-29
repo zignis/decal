@@ -280,7 +280,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            r#"<feColorMatrix type="luminanceToAlpha" x="0.5" y="0.6" width="110" height="120" result="result-1" />"#,
+            r#"<feColorMatrix type="luminanceToAlpha" x="0.5" y="0.6" width="110" height="120" result="r1" />"#,
         );
     }
 
@@ -291,7 +291,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            r#"<feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0" result="result-1" />"#,
+            r#"<feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0" result="r1" />"#,
         );
     }
 
@@ -308,7 +308,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            r#"<feColorMatrix type="matrix" values="1 0 0 0 1 0 1 0 0 2 0 0 1 0 3 0 0 0 1 4" result="result-1" />"#,
+            r#"<feColorMatrix type="matrix" values="1 0 0 0 1 0 1 0 0 2 0 0 1 0 3 0 0 0 1 4" result="r1" />"#,
         );
     }
 
@@ -319,7 +319,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            r#"<feColorMatrix type="saturate" values="0.5" result="result-1" />"#,
+            r#"<feColorMatrix type="saturate" values="0.5" result="r1" />"#,
         );
     }
 
@@ -330,7 +330,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            r#"<feColorMatrix type="hueRotate" values="30" result="result-1" />"#,
+            r#"<feColorMatrix type="hueRotate" values="30" result="r1" />"#,
         );
     }
 
@@ -341,7 +341,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            r#"<feColorMatrix type="luminanceToAlpha" result="result-1" />"#,
+            r#"<feColorMatrix type="luminanceToAlpha" result="r1" />"#,
         );
     }
 
@@ -363,7 +363,7 @@ mod tests {
     type="luminanceToAlpha"
     in="{input}"
     color-interpolation-filters="{color_interpolation}"
-    result="result-1"
+    result="r1"
 />
 "#
             ),

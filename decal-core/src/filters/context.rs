@@ -239,10 +239,10 @@ mod tests {
         assert_eq!(
             ctx.to_string(),
             concat!(
-                r#"<feGaussianBlur in="SourceAlpha" result="result-1" />"#,
-                r#"<feTile in="result-1" result="result-2" />"#,
-                r#"<feOffset in="result-2" result="result-3" />"#,
-                r#"<feBlend in="result-3" in2="result-1" result="result-4" />"#,
+                r#"<feGaussianBlur in="SourceAlpha" result="r1" />"#,
+                r#"<feTile in="r1" result="r2" />"#,
+                r#"<feOffset in="r2" result="r3" />"#,
+                r#"<feBlend in="r3" in2="r1" result="r4" />"#,
             )
         );
     }
@@ -257,8 +257,8 @@ mod tests {
         assert_eq!(
             ctx.to_string(),
             concat!(
-                r#"<feGaussianBlur x="4" stdDeviation="2" result="result-1" />"#,
-                r#"<feOffset in="result-1" result="result-2" />"#,
+                r#"<feGaussianBlur x="4" stdDeviation="2" result="r1" />"#,
+                r#"<feOffset in="r1" result="r2" />"#,
             )
         );
     }
@@ -274,7 +274,7 @@ mod tests {
 
         assert_eq!(
             ctx.to_string(),
-            r#"<feTile x="-10%" width="120%" result="result-1" />"#
+            r#"<feTile x="-10%" width="120%" result="r1" />"#
         );
     }
 }

@@ -173,7 +173,7 @@ mod tests {
             ctx.to_string(),
             format!(
                 r#"
-<feSpecularLighting x="0.5" y="0.6" width="110" height="120" result="result-1">
+<feSpecularLighting x="0.5" y="0.6" width="110" height="120" result="r1">
     {light_source}
 </feSpecularLighting>"#
             ),
@@ -188,7 +188,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            format!(r#"<feSpecularLighting result="result-1">{light_source}</feSpecularLighting>"#),
+            format!(r#"<feSpecularLighting result="r1">{light_source}</feSpecularLighting>"#),
         );
     }
 
@@ -220,7 +220,7 @@ mod tests {
     specularExponent="1.5"
     kernelUnitLength="0.2 0.3"
     color-interpolation-filters="{color_interpolation}"
-    result="result-1"
+    result="r1"
 >
     {light_source}
 </feSpecularLighting>

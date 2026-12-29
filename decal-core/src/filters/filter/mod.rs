@@ -353,8 +353,8 @@ mod tests {
             format!(
                 r##"
 <filter id="{}">
-    <feFlood flood-color="rgb(0,0,0)" result="result-1" />
-    <feGaussianBlur result="result-2" />
+    <feFlood flood-color="rgb(0,0,0)" result="r1" />
+    <feGaussianBlur result="r2" />
 </filter>
 "##,
                 filter.iri()
@@ -407,13 +407,13 @@ mod tests {
             format!(
                 r##"
 <filter id="{}">
-    <feOffset result="result-1" />
-    <feGaussianBlur in="SourceAlpha" result="result-2" />
-    <feFlood flood-color="rgb(0,0,0)" result="result-3" />
-    <feComposite in="result-3" in2="result-2" result="result-4" />
-    <feMerge result="result-5">
-        <feMergeNode in="result-2" />
-        <feMergeNode in="result-4" />
+    <feOffset result="r1" />
+    <feGaussianBlur in="SourceAlpha" result="r2" />
+    <feFlood flood-color="rgb(0,0,0)" result="r3" />
+    <feComposite in="r3" in2="r2" result="r4" />
+    <feMerge result="r5">
+        <feMergeNode in="r2" />
+        <feMergeNode in="r4" />
     </feMerge>
 </filter>
 "##,

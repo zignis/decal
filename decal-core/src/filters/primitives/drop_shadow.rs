@@ -151,7 +151,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            r#"<feDropShadow x="0.5" y="0.6" width="110" height="120" result="result-1" />"#,
+            r#"<feDropShadow x="0.5" y="0.6" width="110" height="120" result="r1" />"#,
         );
     }
 
@@ -160,7 +160,7 @@ mod tests {
         let ctx = FilterContext::default();
         ctx.drop_shadow(None);
 
-        assert_xml(ctx.to_string(), r#"<feDropShadow result="result-1" />"#);
+        assert_xml(ctx.to_string(), r#"<feDropShadow result="r1" />"#);
     }
 
     #[test]
@@ -190,7 +190,7 @@ mod tests {
     flood-color="{color}"
     flood-opacity="0.4"
     color-interpolation-filters="{color_interpolation}"
-    result="result-1"
+    result="r1"
 />
 "#
             ),

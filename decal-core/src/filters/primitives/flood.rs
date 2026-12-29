@@ -93,7 +93,7 @@ mod tests {
     width="110"
     height="120"
     flood-color="{}"
-    result="result-1"
+    result="r1"
 />
 "#,
                 Color::rgb(0, 0, 0)
@@ -109,7 +109,7 @@ mod tests {
         assert_xml(
             ctx.to_string(),
             format!(
-                r#"<feFlood flood-color="{}" result="result-1" />"#,
+                r#"<feFlood flood-color="{}" result="r1" />"#,
                 Color::rgb(0, 0, 0)
             ),
         );
@@ -128,7 +128,7 @@ mod tests {
 <feFlood
     flood-color="{color}"
     flood-opacity="0.5"
-    result="result-1"
+    result="r1"
 />
 "#
             ),

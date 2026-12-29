@@ -158,7 +158,7 @@ mod tests {
             ctx.to_string(),
             format!(
                 r#"
-<feDiffuseLighting x="0.5" y="0.6" width="110" height="120" result="result-1">
+<feDiffuseLighting x="0.5" y="0.6" width="110" height="120" result="r1">
     {light_source}
 </feDiffuseLighting>"#
             ),
@@ -173,7 +173,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            format!(r#"<feDiffuseLighting result="result-1">{light_source}</feDiffuseLighting>"#),
+            format!(r#"<feDiffuseLighting result="r1">{light_source}</feDiffuseLighting>"#),
         );
     }
 
@@ -203,7 +203,7 @@ mod tests {
     diffuseConstant="2.5"
     kernelUnitLength="0.2 0.3"
     color-interpolation-filters="{color_interpolation}"
-    result="result-1"
+    result="r1"
 >
     {light_source}
 </feDiffuseLighting>

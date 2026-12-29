@@ -108,7 +108,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            r#"<feGaussianBlur x="0.5" y="0.6" width="110" height="120" result="result-1" />"#,
+            r#"<feGaussianBlur x="0.5" y="0.6" width="110" height="120" result="r1" />"#,
         );
     }
 
@@ -117,7 +117,7 @@ mod tests {
         let ctx = FilterContext::default();
         ctx.gaussian_blur(None);
 
-        assert_xml(ctx.to_string(), r#"<feGaussianBlur result="result-1" />"#);
+        assert_xml(ctx.to_string(), r#"<feGaussianBlur result="r1" />"#);
     }
 
     #[test]
@@ -141,7 +141,7 @@ mod tests {
     stdDeviation="2.5 3.5"
     edgeMode="{edge_mode}"
     color-interpolation-filters="{color_interpolation}"
-    result="result-1"
+    result="r1"
 />
 "#
             ),

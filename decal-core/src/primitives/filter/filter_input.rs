@@ -37,7 +37,7 @@ impl Display for FilterInput {
         match self.0 {
             FilterInputInner::SourceGraphic => f.write_str("SourceGraphic"),
             FilterInputInner::SourceAlpha => f.write_str("SourceAlpha"),
-            FilterInputInner::Result(idx) => write!(f, "result-{}", idx + 1),
+            FilterInputInner::Result(idx) => write!(f, "r{}", idx + 1),
         }
     }
 }

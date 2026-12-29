@@ -146,7 +146,7 @@ mod tests {
             ctx.to_string(),
             format!(
                 r#"
-<feMerge x="0.5" y="0.6" width="110" height="120" result="result-1">
+<feMerge x="0.5" y="0.6" width="110" height="120" result="r1">
     <feMergeNode in="{input}" />
 </feMerge>
 "#
@@ -181,7 +181,7 @@ mod tests {
             ctx.to_string(),
             format!(
                 r#"
-<feMerge result="result-1">
+<feMerge result="r1">
     <feMergeNode in="{input}" />
 </feMerge>
 "#
@@ -204,7 +204,7 @@ mod tests {
             ctx.to_string(),
             format!(
                 r#"
-<feMerge result="result-1">
+<feMerge result="r1">
     <feMergeNode in="{}" />
     <feMergeNode in="{}" />
     <feMergeNode in="{}" />
@@ -231,7 +231,7 @@ mod tests {
             ctx.to_string(),
             format!(
                 r#"
-<feMerge color-interpolation-filters="{color_interpolation}" result="result-1">
+<feMerge color-interpolation-filters="{color_interpolation}" result="r1">
     <feMergeNode in="{input}" />
 </feMerge>
 "#

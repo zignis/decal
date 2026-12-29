@@ -135,7 +135,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            r#"<feTurbulence x="0.5" y="0.6" width="110" height="120" result="result-1" />"#,
+            r#"<feTurbulence x="0.5" y="0.6" width="110" height="120" result="r1" />"#,
         );
     }
 
@@ -144,7 +144,7 @@ mod tests {
         let ctx = FilterContext::default();
         ctx.turbulence();
 
-        assert_xml(ctx.to_string(), r#"<feTurbulence result="result-1" />"#);
+        assert_xml(ctx.to_string(), r#"<feTurbulence result="r1" />"#);
     }
 
     #[test]
@@ -170,7 +170,7 @@ mod tests {
     seed="92"
     type="{kind}"
     color-interpolation-filters="{color_interpolation}"
-    result="result-1"
+    result="r1"
 />
 "#
             ),

@@ -82,7 +82,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            r#"<feOffset x="0.5" y="0.6" width="110" height="120" result="result-1" />"#,
+            r#"<feOffset x="0.5" y="0.6" width="110" height="120" result="r1" />"#,
         );
     }
 
@@ -91,7 +91,7 @@ mod tests {
         let ctx = FilterContext::default();
         ctx.offset(None);
 
-        assert_xml(ctx.to_string(), r#"<feOffset result="result-1" />"#);
+        assert_xml(ctx.to_string(), r#"<feOffset result="r1" />"#);
     }
 
     #[test]
@@ -102,7 +102,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            format!(r#"<feOffset in="{input}" dx="2.5" dy="4.5" result="result-1" />"#),
+            format!(r#"<feOffset in="{input}" dx="2.5" dy="4.5" result="r1" />"#),
         );
     }
 }

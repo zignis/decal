@@ -249,7 +249,7 @@ mod tests {
     width="110"
     height="120"
     kernelMatrix="0"
-    result="result-1"
+    result="r1"
 />
 "#,
         );
@@ -262,7 +262,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            r#"<feConvolveMatrix kernelMatrix="0 0.1 0.2" result="result-1" />"#,
+            r#"<feConvolveMatrix kernelMatrix="0 0.1 0.2" result="r1" />"#,
         );
     }
 
@@ -298,7 +298,7 @@ mod tests {
     edgeMode="{edge_mode}"
     preserveAlpha="true"
     color-interpolation-filters="{color_interpolation}"
-    result="result-1"
+    result="r1"
 />
 "#
             ),

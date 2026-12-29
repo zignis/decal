@@ -54,7 +54,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            r#"<feTile x="0.5" y="0.6" width="110" height="120" result="result-1" />"#,
+            r#"<feTile x="0.5" y="0.6" width="110" height="120" result="r1" />"#,
         );
     }
 
@@ -63,7 +63,7 @@ mod tests {
         let ctx = FilterContext::default();
         ctx.tile(None);
 
-        assert_xml(ctx.to_string(), r#"<feTile result="result-1" />"#);
+        assert_xml(ctx.to_string(), r#"<feTile result="r1" />"#);
     }
 
     #[test]
@@ -74,7 +74,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            format!(r#"<feTile in="{input}" result="result-1" />"#),
+            format!(r#"<feTile in="{input}" result="r1" />"#),
         );
     }
 }

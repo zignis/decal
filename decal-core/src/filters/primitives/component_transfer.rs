@@ -286,7 +286,7 @@ mod tests {
     y="0.6"
     width="110"
     height="120"
-    result="result-1">
+    result="r1">
 </feComponentTransfer>
 "#,
         );
@@ -299,7 +299,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            r#"<feComponentTransfer result="result-1"></feComponentTransfer>"#,
+            r#"<feComponentTransfer result="r1"></feComponentTransfer>"#,
         );
     }
 
@@ -315,7 +315,7 @@ mod tests {
         assert_xml(
             ctx.to_string(),
             r#"
-<feComponentTransfer result="result-1">
+<feComponentTransfer result="r1">
     <feFuncR type="table" tableValues="0.01 0.02 0.03" />
     <feFuncG type="table" tableValues="0.11 0.12 0.13" />
     <feFuncB type="table" tableValues="0.21 0.22 0.23" />
@@ -333,7 +333,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            r#"<feComponentTransfer result="result-1"></feComponentTransfer>"#,
+            r#"<feComponentTransfer result="r1"></feComponentTransfer>"#,
         );
     }
 
@@ -346,7 +346,7 @@ mod tests {
         assert_xml(
             ctx.to_string(),
             r#"
-<feComponentTransfer result="result-1">
+<feComponentTransfer result="r1">
     <feFuncR type="table" tableValues="0.1 0.2 0.3" />
 </feComponentTransfer>
 "#,
@@ -362,7 +362,7 @@ mod tests {
         assert_xml(
             ctx.to_string(),
             r#"
-<feComponentTransfer result="result-1">
+<feComponentTransfer result="r1">
     <feFuncR type="discrete" tableValues="0.1 0.2" />
 </feComponentTransfer>
 "#,
@@ -378,7 +378,7 @@ mod tests {
         assert_xml(
             ctx.to_string(),
             r#"
-<feComponentTransfer result="result-1">
+<feComponentTransfer result="r1">
     <feFuncR type="linear" slope="0.2" intercept="0.5" />
 </feComponentTransfer>
 "#,
@@ -394,7 +394,7 @@ mod tests {
         assert_xml(
             ctx.to_string(),
             r#"
-<feComponentTransfer result="result-1">
+<feComponentTransfer result="r1">
     <feFuncR type="gamma" amplitude="1.2" exponent="0.5" offset="0.2" />
 </feComponentTransfer>
 "#,
@@ -416,7 +416,7 @@ mod tests {
 <feComponentTransfer
     in="{input}"
     color-interpolation-filters="{color_interpolation}"
-    result="result-1">
+    result="r1">
 </feComponentTransfer>
 "#
             ),

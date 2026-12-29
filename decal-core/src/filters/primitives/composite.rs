@@ -174,7 +174,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            r#"<feComposite x="0.5" y="0.6" width="110" height="120" result="result-1" />"#,
+            r#"<feComposite x="0.5" y="0.6" width="110" height="120" result="r1" />"#,
         );
     }
 
@@ -183,7 +183,7 @@ mod tests {
         let ctx = FilterContext::default();
         ctx.composite(None, None);
 
-        assert_xml(ctx.to_string(), r#"<feComposite result="result-1" />"#);
+        assert_xml(ctx.to_string(), r#"<feComposite result="r1" />"#);
     }
 
     #[test]
@@ -201,7 +201,7 @@ mod tests {
     k2="0.2"
     k3="0.3"
     k4="0.4"
-    result="result-1"
+    result="r1"
 />
 "#,
         );
@@ -228,7 +228,7 @@ mod tests {
     in2="{input2}"
     operator="{operator}"
     color-interpolation-filters="{color_interpolation}"
-    result="result-1"
+    result="r1"
 />
 "#
             ),

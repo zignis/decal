@@ -93,7 +93,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            r#"<feBlend x="0.5" y="0.6" width="110" height="120" result="result-1" />"#,
+            r#"<feBlend x="0.5" y="0.6" width="110" height="120" result="r1" />"#,
         );
     }
 
@@ -102,7 +102,7 @@ mod tests {
         let ctx = FilterContext::default();
         ctx.blend(None, None);
 
-        assert_xml(ctx.to_string(), r#"<feBlend result="result-1" />"#);
+        assert_xml(ctx.to_string(), r#"<feBlend result="r1" />"#);
     }
 
     #[test]
@@ -126,7 +126,7 @@ mod tests {
     in2="{input2}"
     mode="{mode}"
     color-interpolation-filters="{color_interpolation}"
-    result="result-1"
+    result="r1"
 />
 "#
             ),

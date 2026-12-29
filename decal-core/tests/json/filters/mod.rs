@@ -210,7 +210,7 @@ fn arguments() -> Vec<Case> {
                 ctx.offset(FilterInput::from(flood));
             },
             [{ "type": "flood", "result": "a" }, { "type": "offset", "input": "a" }]
-            => [{ "type": "flood", "result": "result-1" }, { "type": "offset", "input": "result-1" }];
+            => [{ "type": "flood", "result": "r1" }, { "type": "offset", "input": "r1" }];
         FilterContext::source_graphic: |ctx| { ctx.offset(ctx.source_graphic()); },
             [{ "type": "offset", "input": "source_graphic" }];
         FilterContext::source_alpha: |ctx| { ctx.offset(ctx.source_alpha()); },

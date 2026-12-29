@@ -149,7 +149,7 @@ mod tests {
 
         assert_xml(
             ctx.to_string(),
-            r#"<feDisplacementMap x="0.5" y="0.6" width="110" height="120" result="result-1" />"#,
+            r#"<feDisplacementMap x="0.5" y="0.6" width="110" height="120" result="r1" />"#,
         );
     }
 
@@ -158,10 +158,7 @@ mod tests {
         let ctx = FilterContext::default();
         ctx.displacement_map(None, None);
 
-        assert_xml(
-            ctx.to_string(),
-            r#"<feDisplacementMap result="result-1" />"#,
-        );
+        assert_xml(ctx.to_string(), r#"<feDisplacementMap result="r1" />"#);
     }
 
     #[test]
@@ -190,7 +187,7 @@ mod tests {
     xChannelSelector="{x_channel}"
     yChannelSelector="{y_channel}"
     color-interpolation-filters="{color_interpolation}"
-    result="result-1"
+    result="r1"
 />
 "#
             ),

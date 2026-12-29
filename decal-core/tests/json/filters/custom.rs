@@ -310,9 +310,9 @@ fn combinations() -> Vec<Case> {
                 { "type": "merge", "inputs": ["shifted", "background"] },
             ]
             => [
-                { "type": "flood", "result": "result-1" },
-                { "type": "offset", "input": "source_graphic", "dx": 4, "result": "result-2" },
-                { "type": "merge", "inputs": ["result-2", "result-1"] },
+                { "type": "flood", "result": "r1" },
+                { "type": "offset", "input": "source_graphic", "dx": 4, "result": "r2" },
+                { "type": "merge", "inputs": ["r2", "r1"] },
             ];
         filter_primitives::Merge::color_interpolation:
             |ctx| { ctx.merge(Vec::<FilterInput>::new()).color_interpolation(ColorInterpolation::SRgb); },
