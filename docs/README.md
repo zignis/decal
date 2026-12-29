@@ -77,6 +77,23 @@ cargo test
 
 Icons from [Tabler Icons](https://tabler.io/icons) (MIT).
 
+## Emoji fonts
+
+Used in playground:
+
+- [Twemoji](https://github.com/mozilla/twemoji-colr) by Twitter and Mozilla
+  ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+- [Noto Emoji and Noto 3D](https://github.com/googlefonts/noto-emoji) by Google
+  ([OFL 1.1](https://openfontlicense.org/open-font-license-official-text/))
+- [Fluent 3D](https://github.com/tetunori/fluent-emoji-webfont) by Microsoft and
+  Tetsunori Nakayama ([MIT](https://opensource.org/license/mit))
+- [FxEmoji](https://github.com/mozilla/fxemoji) by Mozilla
+  ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+- [OpenMoji](https://openmoji.org) by HfG Schwäbisch Gmünd
+  ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/))
+- [EmojiTwo](https://emojitwo.github.io) by EmojiOne and EmojiTwo
+  ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+
 ## Theme
 
 The code blocks use the syntax colors of
