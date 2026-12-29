@@ -26,7 +26,7 @@ fn main() {
                 // unlit dots behind every char
                 Column {
                     for line in LINES {
-                        Text("\u{2588}".repeat(line.chars().count()))
+                        Text("\u{2588}".repeat(16))
                     }
                 }
                     .position(Position::Absolute)
