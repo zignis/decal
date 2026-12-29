@@ -12,6 +12,8 @@ import { scrollableTables } from './config/plugins/scrollable-tables.mjs';
 export default defineConfig({
 	site: 'https://decal.mem.red',
 	prefetch: false,
+	markdown: { processor: satteri({ hastPlugins: [scrollableTables] }) },
+	image: { service: sharpImageService({ webp: { smartSubsample: true, smartDeblock: true } }) },
 	fonts: [
 		{
 			provider: fontProviders.fontsource(),
