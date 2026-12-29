@@ -4,8 +4,8 @@ fmt:
 
     cargo +nightly fmt --all
 
-    for dir in "{{justfile_directory()}}"/docs/examples/*/; do
-        cargo +nightly fmt --manifest-path "$dir/Cargo.toml"
+    for dir in "{{justfile_directory()}}"/docs/{examples,playground,scenes}; do
+        cargo +nightly fmt --all --manifest-path "$dir/Cargo.toml"
     done
 
 clippy:
@@ -14,8 +14,8 @@ clippy:
 
     cargo clippy --workspace --all-targets
 
-    for dir in "{{justfile_directory()}}"/docs/examples/*/; do
-        cargo clippy --manifest-path "$dir/Cargo.toml" --all-targets
+    for dir in "{{justfile_directory()}}"/docs/{examples,playground,scenes}; do
+        cargo clippy --workspace --all-targets --manifest-path "$dir/Cargo.toml"
     done
 
 schema:
