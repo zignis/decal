@@ -47,6 +47,7 @@ export default defineConfig({
 			customCss: ['./src/styles/index.css'],
 			plugins: [starlightChangelogs()],
 			routeMiddleware: './src/routeData.ts',
+			disable404Route: true,
 			components: {
 				Header: './src/components/starlight/Header.astro',
 				Footer: './src/components/starlight/Footer.astro',
