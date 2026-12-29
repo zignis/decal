@@ -1,0 +1,77 @@
+---
+import Share from '@tabler/icons-astro/icons/share';
+import { loadSnippet } from '../../utils/snippets';
+import Bar from './Bar.astro';
+import Button from './Button.astro';
+import CodeArea from './CodeArea.astro';
+import CopyButton from './CopyButton.astro';
+import Select from './Select.astro';
+import Upload from './Upload.astro';
+
+/** snippets in the list of examples */
+const examples = {
+	'quick-start': 'Quick start',
+	'macro-for': 'Loops',
+	'grid-placement': 'Grid',
+	'gradient-spread': 'Gradients',
+	'text-spans': 'Text',
+	'path-plot': 'Chart',
+	'filter-lighting': 'Lighting',
+	'transform-3d-flip': '3D transform',
+	'json-scene': 'JSON',
+};
+---
+
+<section id="code">
+	<Bar>
+		<Select id="examples" aria-label="Examples">
+			<option value="" disabled hidden>Examples</option>
+			{Object.entries(examples).map(async ([name, label]) => {
+				const { code } = await loadSnippet(name);
+				return <option value={code}>{label}</option>;
+			})}
+		</Select>
+		<Upload id="import" accept=".json">Import JSON</Upload>
+		<Button id="export">Export JSON</Button>
+		<CopyButton id="share" icon={Share} title="Share" />
+	</Bar>
+	<CodeArea />
+	<p id="message" role="status"></p>
+</section>
+
+<style>
+	#code {
+		display: flex;
+		flex-direction: column;
+		flex-basis: max(20rem, var(--code-size, 50%));
+		min-width: 0;
+		container-type: inline-size;
+	}
+
+	#code :global(.select) {
+		flex: 1;
+		min-width: 0;
+		max-width: max-content;
+		margin-inline-end: auto;
+		border-inline-end: var(--line);
+
+		@media (width < 50rem) {
+			max-width: none;
+			border: none;
+		}
+	}
+
+	#message {
+		max-height: 8rem;
+		padding: var(--gap) var(--pad);
+		overflow: auto;
+		border-top: var(--line);
+		color: var(--sl-color-red-high);
+		font-family: var(--sl-font-mono);
+		white-space: pre-line;
+
+		&:empty {
+			display: none;
+		}
+	}
+</style>
