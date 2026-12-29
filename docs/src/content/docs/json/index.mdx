@@ -1,0 +1,95 @@
+---
+title: JSON scenes
+description: Reading and writing scenes as JSON.
+sidebar:
+  label: Overview
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Scene from '../../../components/Scene.astro';
+
+With the `serde` feature, scenes can be read and written as JSON. This lets us
+keep scenes in files, send them over the network, or build them in
+[other languages](/guides/other-languages/).
+
+```sh
+cargo add decal --features serde
+cargo add serde_json
+```
+
+`Scene` implements `Serialize` and `Deserialize` from [serde](https://serde.rs):
+
+```rust
+let json = serde_json::to_string(&scene)?;
+let scene: Scene = serde_json::from_str(&json)?;
+```
+
+A scene is its root node, with the other nodes as `children`:
+
+<Scene
+	name="json-scene"
+	alt="A white card with the text “Less, but better” and a gray subtitle."
+/>
+
+<Aside>
+	The [playground](/playground/) can export and import scenes as JSON.
+</Aside>
+
+## From Rust to JSON
+
+The keys of a node are the names of its methods, and their values are the
+arguments. This is the same scene in Rust:
+
+```rust
+decal! {
+    Column {
+        Text("Less, but better")
+            .font_size(32.0)
+            .font_weight(FontWeight::Bold)
+
+        Text("This is a subtitle.")
+            .color(rgb(0x63635e))
+    }
+        .padding(16)
+        .gap(8)
+        .background(rgb(0xffffff))
+}
+```
+
+| Rust                            | JSON                 |
+| ------------------------------- | -------------------- |
+| `Row { ... }`                   | `"type": "row"`      |
+| `.font_size(24.0)`              | `"font_size": 24`    |
+| `.padding((8, 16))`             | `"padding": [8, 16]` |
+| `AlignItems::FlexEnd`           | `"flex_end"`         |
+| `rgb(0x8b8d98)`                 | `"#8b8d98"`          |
+| `pct(50.0)`                     | `"50%"`              |
+| `Transform::new().rotate(45.0)` | `{ "rotate": 45 }`   |
+| `Filter::blur(4.0)`             | `{ "blur": 4 }`      |
+
+Methods without an argument are written as the value that they set:
+
+| Method              | JSON                         |
+| ------------------- | ---------------------------- |
+| `aspect_square()`   | `"aspect_ratio": "square"`   |
+| `overflow_hidden()` | `"overflow": "hidden"`       |
+| `flex_col()`        | `"flex_direction": "column"` |
+| `reverse()`         | `"reversed": true`           |
+| `hide()`            | `"hidden": true`             |
+
+## Writing scenes
+
+There can be several ways to write the same value. Scenes are always written in
+the same way, which can be different from the JSON that was read:
+
+- properties with their default value are left out,
+- shorthands are written in full, so `size` becomes `width` and `height`,
+- colors are written in hex.
+
+The scene that is read from it renders the same image.
+
+## Not part of a scene
+
+Fonts, image options, and output options belong to the
+[engine](/guides/rendering/), so they are not in the JSON. A scene only has the
+names of its font families.
