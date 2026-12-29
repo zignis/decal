@@ -6,6 +6,7 @@ on:
     paths:
       - docs/**
       - Cargo.toml
+      - decal.schema.json
       - .github/workflows/docs.yml
   release:
     types: [published, edited, deleted]
@@ -31,7 +32,11 @@ jobs:
           node-version: 24
           cache: yarn
           cache-dependency-path: docs/yarn.lock
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
       - run: yarn install --frozen-lockfile
+      - run: yarn playground
       - run: yarn build
         env:
           # read by starlight-changelogs to fetch releases
