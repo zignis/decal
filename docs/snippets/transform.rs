@@ -12,7 +12,7 @@ decal! {
             Block {}
                 .size(64)
                 .transform(transform)
-                .background(rgb(0x3e63dd))
+                .background(rgb(0x8b8d98))
         }
     }
         .padding(16)

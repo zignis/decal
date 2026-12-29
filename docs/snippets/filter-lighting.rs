@@ -34,6 +34,6 @@ decal! {
         .font_size(72.0)
         .line_height(88.0)
         .font_weight(FontWeight::Bold)
-        .color(rgb(0x3e63dd))
+        .color(rgb(0x8b8d98))
         .background(rgb(0xf9f9f8))
 }
