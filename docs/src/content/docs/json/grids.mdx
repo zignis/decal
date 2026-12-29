@@ -1,0 +1,75 @@
+---
+title: JSON grids
+description: Tracks, areas, and placement in JSON scenes.
+sidebar:
+  label: Grids
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Keys from '../../../components/Keys.astro';
+import Scene from '../../../components/Scene.astro';
+
+A `grid` node places its children in rows and columns. See the
+[grid guide](/guides/grid/) for how grids work.
+
+<Scene
+	name="json-grid"
+	alt="A wide blue bar over two dark blue bars next to a green block that covers both rows."
+/>
+
+<Aside>Grids need the `grid` feature.</Aside>
+
+<Keys
+	of="Node"
+	only="grid_template_columns grid_template_rows grid_auto_columns grid_auto_rows grid_auto_flow justify_items grid_template_areas grid_template_column_names grid_template_row_names"
+/>
+
+A `block` with `"display": "grid"` has the same keys.
+
+## Tracks
+
+A track is the size of a row or a column:
+
+| Track                                           | Size                                                             |
+| ----------------------------------------------- | ---------------------------------------------------------------- |
+| `80`, `"50%"`                                   | fixed size, or a percentage of the grid                          |
+| `"1fr"`                                         | share of the free space                                          |
+| `"auto"`, `"min_content"`, `"max_content"`      | depends on the content                                           |
+| `{ "minmax": [80, "1fr"] }`                     | between a minimum and a maximum                                  |
+| `{ "fit_content": 200 }`                        | size of the content but not more than a limit                    |
+| `{ "flex": 1 }`                                 | share of the free space; even if it is too small for the content |
+| `{ "repeat": { "count": 3, "tracks": "1fr" } }` | repeats one or more tracks                                       |
+| `{ "evenly_sized_tracks": 3 }`                  | number of tracks with the same size                              |
+
+The last two only work in `grid_template_columns` and `grid_template_rows`.
+
+### Repeated tracks
+
+<Keys of="TemplateTrack.repeat" only="count tracks line_names" />
+
+## Placement
+
+Nodes are placed in the next free cell. All nodes have these keys to change
+that:
+
+<Keys of="Node" only="grid_row grid_column justify_self" />
+
+A placement is `"auto"` or an object. A list has the start and the end, such as
+`[{ "line": 1 }, { "line": 3 }]`.
+
+<Keys of="GridPlacement" />
+
+## Areas
+
+An area gives a name to a part of the grid. Its lines have the names
+`<name>-start` and `<name>-end`:
+
+<Scene
+	name="json-areas"
+	alt="A blue header over a small green sidebar and a dark blue page."
+/>
+
+<Keys
+	of="GridTemplateArea"
+	only="name row_start row_end column_start column_end"
+/>
