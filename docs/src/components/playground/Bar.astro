@@ -1,0 +1,38 @@
+---
+---
+
+<div class="bar"><slot /></div>
+
+<style>
+	.bar {
+		display: flex;
+		flex: none;
+		box-sizing: content-box;
+		height: 2rem;
+		border-bottom: var(--line);
+		white-space: nowrap;
+
+		@container (width >= 24rem) {
+			--control-pad: var(--pad);
+		}
+
+		@media (pointer: coarse) {
+			height: 2.5rem;
+		}
+	}
+
+	.bar :global(.control) {
+		height: auto;
+		border-width: 0;
+		border-radius: 0;
+		outline-offset: -2px;
+	}
+
+	.bar :global(.control:hover) {
+		background-color: var(--sl-color-gray-6);
+	}
+
+	.bar > :global(.control) {
+		border-inline-start: var(--line);
+	}
+</style>
