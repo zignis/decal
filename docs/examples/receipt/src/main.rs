@@ -1,8 +1,5 @@
 use decal::prelude::*;
-use std::{
-    f32::consts::FRAC_1_SQRT_2,
-    fs,
-};
+use std::fs;
 
 // receipt from ReceiptLine (Apache-2.0)
 const STORE: [&str; 2] = ["Ichigaya Terminal", "1-Y-X Kudan, Chiyoda-ku"];
@@ -19,23 +16,35 @@ const INK: u32 = 0x2b2a26;
 
 /// Zig-zag edge of the torn paper
 fn edge(points_down: bool) -> Scene {
-    let depth = TOOTH * FRAC_1_SQRT_2;
-    // centers the squares on the top or bottom of the row
-    let offset = if points_down { 0.0 } else { depth } - TOOTH / 2.0;
+    let depth = TOOTH / 2.0;
+    let (base, tip) = if points_down {
+        (0.0, depth)
+    } else {
+        (depth, 0.0)
+    };
+
+    // along the teeth and back along the base
+    let mut points = vec![(0.0, base)];
+
+    for i in 0..(WIDTH / TOOTH) as usize {
+        let x = i as f32 * TOOTH;
+        points.push((x + TOOTH / 2.0, tip));
+        points.push((x + TOOTH, base));
+    }
 
     decal! {
-        Row {
-            for _ in 0..(WIDTH / TOOTH) as usize {
-                Block {}
-                    .size(TOOTH)
-                    .margin_top(offset)
-                    .transform(Transform::new().rotate(45.0))
-                    .background(rgb(PAPER))
-            }
-        }
-            .width(WIDTH)
-            .height(depth)
-            .overflow_hidden()
+        Path(PathData::polygon(points)).fill(rgb(PAPER))
+    }
+}
+
+/// Dashed line across the receipt
+fn divider() -> Scene {
+    decal! {
+        Block {}
+            .margin_y(8)
+            .border_top_width(1)
+            .border(rgb(INK))
+            .border_style(BorderStyle::Dashed)
     }
 }
 
@@ -51,7 +60,7 @@ fn barcode(code: &str) -> Scene {
             for digit in code.chars().filter_map(|c| c.to_digit(10)) {
                 for bit in 0..4 {
                     Block {}
-                        .width(if digit >> bit & 1 == 1 { 3 } else { 1 })
+                        .width(if (digit >> bit) & 1 == 1 { 3 } else { 1 })
                         .height(48)
                         .background(rgb(INK))
                 }
@@ -69,7 +78,6 @@ fn main() {
     let mut engine = Engine::new(EngineOptions::default().fonts(fonts));
 
     let total: f32 = ITEMS.iter().map(|(_, _, amount)| amount).sum();
-    let divider = "-".repeat(COLUMNS);
 
     let scene = decal! {
         Column {
@@ -83,7 +91,7 @@ fn main() {
                 }
                     .align_items(AlignItems::Center)
 
-                Text(divider.clone())
+                Scene(divider())
                 Text(DATE)
                 Text("RECEIPT")
                     .font_size(22.0)
@@ -94,7 +102,7 @@ fn main() {
                     Text(line(&format!("{name:<23}{qty:>2}"), amount))
                 }
 
-                Text(divider.clone())
+                Scene(divider())
                 Text(line("TOTAL", total))
                 Text(line("CASH", CASH))
                 Text(line("CHANGE", CASH - total))
