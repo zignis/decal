@@ -1,0 +1,86 @@
+---
+title: JSON paints
+description: Colors, gradients, patterns, images, and layers in JSON scenes.
+sidebar:
+  label: Paints
+---
+
+import Keys from '../../../components/Keys.astro';
+import Scene from '../../../components/Scene.astro';
+
+`background`, `border`, `stencil`, `color`, `fill`, and `stroke` are paints. A
+paint is a color, `"none"`, or an object with a `type`:
+
+<Scene
+	name="json-paints"
+	alt="Four squares having solid blue, an amber-to-red gradient, blue dots, and an image of Freedo as content."
+/>
+
+The guides explain [colors](/guides/colors-and-paint/) and
+[gradients, patterns, and images](/guides/gradients-and-patterns/).
+
+## Colors
+
+A color is a string with any CSS color, such as `"red"`, `"#8b8d98"`,
+`"rgb(139 141 152 / 50%)"`, `"hsl(240 50% 50%)"`, or `"oklch(60% 0.15 50)"`.
+Colors are converted to sRGB. `currentColor` is not supported.
+
+## Linear gradients
+
+The `angle` is a number in degrees, or the side or corner where the gradient
+ends. `x1`, `y1`, `x2`, and `y2` set the line instead.
+
+<Keys
+	of="Paint.linear_gradient"
+	only="angle x1 y1 x2 y2 stops spread_method units transform color_interpolation"
+/>
+
+### Stops
+
+A stop is a list or an object:
+
+| Stop                                                | Meaning                          |
+| --------------------------------------------------- | -------------------------------- |
+| `[0.5, "red"]`                                      | offset and color                 |
+| `[0.5, "red", 0.8]`                                 | offset, color, and opacity       |
+| `["red", 0.8]`                                      | color and opacity, at offset `0` |
+| `{ "offset": 0.5, "color": "red", "opacity": 0.8 }` | object with the keys below       |
+
+<Keys of="Stop" only="offset offset_pct color opacity" />
+
+## Radial gradients
+
+<Keys
+	of="Paint.radial_gradient"
+	only="cx cy r fx fy fr stops spread_method units transform color_interpolation"
+/>
+
+## Patterns
+
+<Keys
+	of="Paint.pattern"
+	only="content x y width height pattern_units pattern_content_units view_box preserve_aspect_ratio transform"
+/>
+
+An alignment is `"align_none"`, or `x_min`, `x_mid`, or `x_max` with `_y_min`,
+`_y_mid`, or `_y_max`, such as `"x_min_y_max"`. It can also be `"meet"` or
+`"slice"`, or a list with both, such as `["x_min_y_max", "slice"]`.
+
+## Images
+
+The position and the size are fractions of the size of the node.
+
+<Keys of="Paint.image" only="source position x y width height cross_origin" />
+
+## Layers
+
+`background`, `border`, and `stencil` can be a list of paints, where the first
+layer is placed at the bottom. A paint in a `layer` has its own opacity and
+blend mode:
+
+<Scene
+	name="json-layers"
+	alt="A blue card with a pink glow in the top left corner."
+/>
+
+<Keys of="PaintLayer.layer" only="paint opacity blend_mode" />
