@@ -13,7 +13,16 @@
     "format:check": "prettier -c --cache ."
   },
   "dependencies": {
+    "@astrojs/markdown-satteri": "^0.4.10",
     "@astrojs/starlight": "^0.43.2",
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/view": "^6.44.5",
+    "@lezer/highlight": "^1.2.5",
+    "@tabler/icons": "^3.63.0",
+    "@tabler/icons-astro": "^3.63.0",
     "astro": "^7.3.6",
     "sharp": "^0.35.3",
     "starlight-changelogs": "^0.7.2"
