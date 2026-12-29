@@ -11,6 +11,11 @@ The `decal!` macro builds a
 tree of nodes. It returns the scene for you to render it or nest it in another
 scene.
 
+<Aside>
+	The [playground](/playground/) emulates Decal in the browser. It supports
+	basic Rust syntax, but not every construct is guaranteed to work.
+</Aside>
+
 ## Nodes
 
 A node is written as its name, optional constructor arguments in parentheses,
@@ -40,6 +45,12 @@ decal! {
 
 A `decal!` macro can only have exactly one root node (root cannot be a `Scene`
 or a `Snippet`).
+
+The `prelude` needs to be imported in order to write scenes:
+
+```rust
+use decal::prelude::*;
+```
 
 ## Methods
 
