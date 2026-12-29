@@ -113,7 +113,7 @@ const CASES: &[(&str, &str, &str)] = &[
     ),
     (r#"{ "type": "text" }"#, "missing field `content`", "}"),
     (r#"{ "type": "row", }"#, "trailing comma", "}"),
-    ("{ x }", "key must be a string", "é"),
+    ("{ é }", "key must be a string", "é"),
     ("{\n", "EOF while parsing an object", "\n"),
     (
         r#"{ "type": "row" }"#,
