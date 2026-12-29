@@ -1,7 +1,7 @@
 [workspace]
 members = ["decal-core", "decal-macros", "decal-schema", "decal-syntax"]
 default-members = ["decal-core"]
-resolver = "2"
+resolver = "3"
 
 [workspace.package]
 version = "0.10.0"
