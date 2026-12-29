@@ -1,0 +1,34 @@
+---
+interface Props {
+	title: string;
+	id?: string;
+}
+
+const { title, id } = Astro.props;
+---
+
+<section class="panel" id={id}>
+	<h2>{title}</h2>
+	<slot />
+</section>
+
+<style>
+	.panel {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
+		gap: var(--gap);
+		padding: var(--pad);
+		overflow: auto;
+	}
+
+	h2 {
+		font-size: var(--sl-text-sm);
+		line-height: var(--sl-line-height-headings);
+	}
+
+	.panel > :global(.button) {
+		margin-block-start: var(--gap);
+		justify-self: start;
+	}
+</style>
