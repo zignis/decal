@@ -16,10 +16,14 @@ cargo build --target wasm32-unknown-unknown
 | Feature                       | Native                        | WebAssembly                                  |
 | ----------------------------- | ----------------------------- | -------------------------------------------- |
 | system fonts                  | `load_system_fonts()`         | not available; load font data                |
-| remote images                 | `fetch` / `fetch-async`       | browser `fetch`                              |
+| remote images                 | `fetch` / `fetch-async`       | `fetch-async`                                |
 | `rasterize`                   | fetches images (with `fetch`) | does not fetch remote images                 |
-| `rasterize_async`             | with `fetch-async`            | always available                             |
 | `ImageOptions::fetch_timeout` | available                     | not available; the browser controls timeouts |
+
+## Scenes
+
+JavaScript can pass scenes as plain objects. See
+[JSON scenes in JavaScript](/json/javascript/).
 
 ## Fonts
 
@@ -34,9 +38,11 @@ let fonts = FontRegistry::new()
 
 ## Images
 
-`rasterize` cannot make network requests on WebAssembly builds. Use
-`rasterize_async` which loads remote images using the browser's `fetch` API, or
-use a custom [image resolver](/guides/images/#resolvers).
+`rasterize` cannot make network requests on WebAssembly builds. Enable the
+`fetch-async` feature and use `rasterize_async` which loads remote images using
+the `fetch` API, or use a custom [image resolver](/guides/images/#resolvers).
+
+`rasterize_async` works on pages, in web workers, and in Node.js.
 
 <Aside>
 	Remote images must allow cross-origin requests (CORS), otherwise the browser
