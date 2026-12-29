@@ -1,0 +1,58 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { typeName } from '../../scripts/playground/rust';
+import Checkbox from './Checkbox.astro';
+import Input from './Input.astro';
+import Select from './Select.astro';
+
+interface Props extends HTMLAttributes<'input'> {
+	name: string;
+	/** text in front of the control */
+	label?: string;
+	/** values of the select */
+	values?: string[];
+}
+
+const { name, label = name, type, values = [], ...input } = Astro.props;
+const control = { name, 'aria-label': label, ...input };
+---
+
+<div>
+	<span title={label}>{label}</span>
+	{type === 'checkbox' ? (
+		<Checkbox {...control} />
+	) : type ? (
+		<Input type={type} {...control} />
+	) : (
+		<Select {...control}>
+			<slot>
+				{values.map((value) => <option value={value}>{typeName(value)}</option>)}
+			</slot>
+		</Select>
+	)}
+</div>
+
+<style>
+	div {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--gap);
+		min-height: 1.75rem;
+		font-family: var(--sl-font-mono);
+	}
+
+	span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	div > :global(:is(.select, .control)) {
+		flex: none;
+	}
+
+	div > :global(:is(.select, .control:not([type='color']))) {
+		width: 11.5rem;
+	}
+</style>
