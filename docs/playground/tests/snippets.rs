@@ -28,6 +28,7 @@ const FONTS: &[(&str, &str)] = &[
         "IBM Plex Sans Arabic",
         "../examples/right-to-left/fonts/IBMPlexSansArabic-Regular.ttf",
     ),
+    ("Fira Code", "../examples/ligatures/fonts/FiraCode-Var.ttf"),
 ];
 
 fn playground() -> Playground {
