@@ -84,15 +84,16 @@ let (pixmap, size) = engine.rasterize(&scene, &options)?;
 
 ### Options
 
-| Option              | Description                                                                                                 |
-| ------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `image`             | [image loading and caching](/guides/images/) options                                                        |
-| `vectorize_options` | options for the SVG generation step                                                                         |
-| `shape_rendering`   | anti-aliasing for shapes (`ShapeRendering`)                                                                 |
-| `text_rendering`    | quality for text (`TextRendering`)                                                                          |
-| `image_rendering`   | scaling quality for images (`ImageRendering`)                                                               |
-| `scale`             | multiplies the pixmap size and the drawing; defaults to `1.0`                                               |
-| `root_transform`    | a `decal::tiny_skia::Transform` applied to the whole scene, before `scale`; does not change the pixmap size |
+| Option              | Description                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `image`             | [image loading and caching](/guides/images/) options                                                               |
+| `vectorize_options` | options for the SVG generation step                                                                                |
+| `shape_rendering`   | anti-aliasing for shapes (`ShapeRendering`)                                                                        |
+| `text_rendering`    | quality for text (`TextRendering`)                                                                                 |
+| `image_rendering`   | scaling quality for images (`ImageRendering`)                                                                      |
+| `scale`             | multiplies the pixmap size and the drawing; defaults to `1.0`                                                      |
+| `max_size`          | maximum width and height of the pixmap, such as `(4096, 4096)`; larger scenes return an error; infinite by default |
+| `root_transform`    | a `decal::tiny_skia::Transform` applied to the whole scene, before `scale`; does not change the pixmap size        |
 
 ```rust
 let options = RasterizeOptions::default()
@@ -117,7 +118,7 @@ let (pixmap, size) = engine
 [`VectorizeError`](https://docs.rs/decal/latest/decal/layout/enum.VectorizeError.html)
 when the scene is empty or has zero width or height. `rasterize` returns a
 [`RasterizeError`](https://docs.rs/decal/latest/decal/layout/enum.RasterizeError.html),
-which also covers SVG parsing and pixmap allocation.
+which also covers scenes above `max_size`, SVG parsing, and pixmap allocation.
 
 Missing fonts, glyphs, and images are logged as warnings instead.
 
