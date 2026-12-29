@@ -1,0 +1,38 @@
+---
+title: JSON transforms
+description: Move, rotate, scale, and skew nodes and paints in JSON scenes.
+sidebar:
+  label: Transforms
+---
+
+import Keys from '../../../components/Keys.astro';
+import Scene from '../../../components/Scene.astro';
+
+A `transform` is an object with the name of an operation, or a list of
+operations that are applied in order:
+
+<Scene
+	name="json-transforms"
+	alt="Three gray squares, each rotated, rotated by 45 degrees and scaled down, and skewed."
+/>
+
+The [transforms guide](/guides/transforms/) explains the operations and 3D
+rotations.
+
+<Keys of="Transform" />
+
+## Paints
+
+The `transform` of gradients and patterns has the same operations, except for
+`rotate_origin`, `rotate_x`, and `rotate_y`:
+
+```json
+{
+	"type": "linear_gradient",
+	"stops": [
+		[0, "#3e63dd"],
+		[1, "#e54d2e"]
+	],
+	"transform": [{ "rotate": 45 }, { "scale": 0.5 }]
+}
+```
