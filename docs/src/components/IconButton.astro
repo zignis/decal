@@ -1,0 +1,32 @@
+---
+import type { AstroComponent } from '@tabler/icons-astro';
+import Icon from './Icon.astro';
+
+interface Props {
+	icon: AstroComponent;
+	title: string;
+	href?: string;
+}
+
+const { icon, title, href } = Astro.props;
+const Tag = href ? 'a' : 'button';
+---
+
+<Tag class="icon-button" type={href ? undefined : 'button'} title={title} href={href}>
+	<Icon icon={icon} />
+</Tag>
+
+<style>
+	.icon-button {
+		display: flex;
+		padding: var(--dcl-icon-pad);
+		border: none;
+		background: none;
+		color: var(--sl-color-gray-2);
+		cursor: pointer;
+	}
+
+	.icon-button:hover {
+		color: var(--sl-color-white);
+	}
+</style>
