@@ -1,0 +1,22 @@
+---
+import { EMOJI_FONTS, LICENSES } from '../scripts/playground/emoji';
+---
+
+<table>
+	<thead>
+		<tr>
+			<th>Font</th>
+			<th>Author</th>
+			<th>License</th>
+			<th>Size</th>
+		</tr>
+	</thead>
+	<tbody>
+		{EMOJI_FONTS.map(({ family, author, license, size, source }) => <tr>
+			<td><a href={source}>{family}</a></td>
+			<td>{author}</td>
+			<td><a href={LICENSES[license]}>{license}</a></td>
+			<td>{size} MB</td>
+		</tr>)}
+	</tbody>
+</table>
