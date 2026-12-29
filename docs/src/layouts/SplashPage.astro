@@ -1,0 +1,25 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+
+interface Props {
+	title: string;
+	description: string;
+}
+---
+
+<StarlightPage frontmatter={{ ...Astro.props, template: 'splash', pagefind: false }} hasSidebar>
+	<slot />
+</StarlightPage>
+
+<style is:global>
+	@media (width >= 50rem) {
+		.sidebar {
+			display: none;
+		}
+
+		.main-frame {
+			--dcl-gutter: 0rem;
+			--sl-content-inline-start: 0rem;
+		}
+	}
+</style>
