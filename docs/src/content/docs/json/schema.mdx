@@ -1,0 +1,72 @@
+---
+title: JSON schema
+description: Obtain suggestions in editors and check scenes in other languages.
+sidebar:
+  label: Schema
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { schemaUrl } from '../../../utils/schema';
+
+The [JSON schema](https://json-schema.org) of scenes describes all nodes, keys,
+and values. Each release of Decal has its own schema file:
+
+<Code code={schemaUrl} lang="text" wrap />
+
+Change the version in the URL to the version of Decal that reads your scenes, or
+`main` for the latest commit.
+
+## Editors
+
+Editors such as VS Code use the schema to suggest keys and to highlight
+mistakes. Add its URL to the root node:
+
+export const scene = `{
+	"$schema": "${schemaUrl}",
+	"type": "row"
+}`;
+
+<Code code={scene} lang="json" />
+
+`$schema` is ignored when the scene is read.
+
+VS Code can also use the schema for all files with a certain name:
+
+export const settings = `{
+	"json.schemas": [
+		{
+			"fileMatch": ["*.scene.json"],
+			"url": "${schemaUrl}"
+		}
+	]
+}`;
+
+<Code code={settings} lang="json" title=".vscode/settings.json" />
+
+## Other languages
+
+Any validator for draft 2020-12 of JSON Schema can check scenes before they are
+sent to Decal. TypeScript can use [types](/json/javascript/#types) that are
+generated from the schema.
+
+The schema has its limits and cannot describe everything. For example, it
+accepts any string as a color, and as the `input` of a filter primitive. These
+are still checked when the scene is read.
+
+## Rust
+
+With the `schemars` feature, `Scene` implements `JsonSchema` from
+[schemars](https://docs.rs/schemars) so it can be a part of other schemas:
+
+```rust
+use schemars::{JsonSchema, schema_for};
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize, JsonSchema)]
+struct Template {
+    name: String,
+    scene: Scene,
+}
+
+let schema = schema_for!(Template);
+```
