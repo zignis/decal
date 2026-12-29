@@ -1,0 +1,135 @@
+---
+title: JSON nodes
+description: The types of nodes and their keys.
+sidebar:
+  label: Nodes
+---
+
+import Keys from '../../../components/Keys.astro';
+import Scene from '../../../components/Scene.astro';
+
+A node is an object with a `type`. Its other keys can be in any order.
+
+<Scene name="json-nodes" alt="Freedo" />
+
+| Type     | Node                                             |
+| -------- | ------------------------------------------------ |
+| `block`  | container with block layout                      |
+| `row`    | container that lays out children in a row        |
+| `column` | container that lays out children in a column     |
+| `flex`   | container with the direction in `flex_direction` |
+| `grid`   | container with a [grid](/json/grids/)            |
+| `text`   | [text](#texts)                                   |
+| `image`  | [image](#images)                                 |
+| `path`   | [path](#paths)                                   |
+
+Containers can have `children` which is a list of nodes or a single node.
+
+A key that is left out or `null` has its default value. A key that the node does
+not have is an [error](/json/errors/).
+
+## All nodes
+
+<Keys
+	of="Node"
+	only="size min_size max_size margin position align_self flex_basis flex_grow flex_shrink transform opacity blend_mode fx backdrop_fx visible hidden"
+/>
+
+There are more keys for [single sides](/json/values/#sides-and-corners), such as
+`width` and `margin_top`, and for the
+[placement in a grid](/json/grids/#placement).
+
+## Containers
+
+<Keys
+	of="Node"
+	only="padding gap overflow align_items align_content justify_content"
+/>
+
+`block`, `flex`, `row`, and `column` nodes also have `flex_wrap` and `reversed`.
+
+Only `block` and `flex` nodes have a `flex_direction`, and only `block` nodes
+have a `display`:
+
+<Keys of="Node" only="flex_wrap reversed flex_direction display" />
+
+## Backgrounds and borders
+
+All nodes except `Path` have a background. Containers and images also have
+borders, corners, and an aspect ratio.
+
+<Keys
+	of="Node"
+	only="background border border_width border_style corner_radius aspect_ratio"
+/>
+
+`bg` is a short alias for `background`.
+
+## Text styles
+
+Containers and texts have the same text styles. Texts inherit the styles of
+their containers.
+
+<Keys
+	of="Node"
+	only="color font_family font_size font_weight font_style line_height letter_spacing font_features tab_size text_align text_wrap ellipsize"
+/>
+
+### Font features
+
+`font_features` is an object with the tags of the
+[features](/guides/text/#font-features) and their values. `1` turns a feature on
+and `0` turns it off:
+
+```json
+{
+	"type": "text",
+	"content": "a -> b",
+	"font_features": { "ss01": 1, "calt": 0 }
+}
+```
+
+## Texts
+
+The `content` of a text is a string, or a list of strings and spans. A span is
+an object with its own style:
+
+<Scene name="json-text" alt="Text with a bold word and a red word." />
+
+<Keys
+	of="TextSpan"
+	only="content color family size weight style line_height letter_spacing features ellipsize hidden"
+/>
+
+A [stencil](/guides/text/#stencils) fills the text with a paint:
+
+<Keys of="Node" only="stencil stencil_scope stencil_type" />
+
+## Images
+
+An image needs its `source` and a fixed `width` and `height`. If one of them is
+a percentage or `"auto"`, set the `intrinsic_size` too.
+
+<Keys of="Node" only="source intrinsic_size cross_origin" />
+
+```json
+{
+	"type": "image",
+	"source": { "svg": "<svg><circle cx='8' cy='8' r='8' /></svg>" },
+	"width": "100%",
+	"height": "auto",
+	"intrinsic_size": 16
+}
+```
+
+## Paths
+
+The `data` of a path is a string with SVG path data, or an object with the
+points of a `polyline` or a `polygon`.
+
+<Scene name="json-paths" alt="A gray arc and a gray triangle." />
+
+<Keys
+	of="Node"
+	only="data fill fill_rule stroke stroke_width stroke_cap stroke_join"
+/>
