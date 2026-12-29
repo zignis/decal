@@ -1,0 +1,83 @@
+---
+title: JSON values
+description: Numbers, lengths, names, and shorthands in JSON scenes.
+sidebar:
+  label: Values
+---
+
+import Scene from '../../../components/Scene.astro';
+
+Values are the same for all keys that take the same type in Rust.
+
+## Numbers
+
+Like Rust, numbers are 32-bit floats. `24`, `24.0`, and `2.4e1` are the same.
+
+JavaScript and most other languages use 64-bit floats which can hold every
+32-bit float. Numbers do not have to be strings to keep their precision and a
+string such as `"24"` is an error. Also, `NaN` and infinity cannot be written in
+JSON.
+
+## Lengths
+
+A length is a number, or a percentage as a string:
+
+| JSON     | Rust        |
+| -------- | ----------- |
+| `24`     | `24`        |
+| `"50%"`  | `pct(50.0)` |
+| `"auto"` | `auto()`    |
+
+Sizes, margins, and `flex_basis` can be `"auto"`. Other units, such as `"24px"`,
+are errors.
+
+## Names
+
+The variants of Rust enums are strings in snake case:
+
+| Rust                        | JSON            |
+| --------------------------- | --------------- |
+| `Position::Absolute`        | `"absolute"`    |
+| `FlexDirection::RowReverse` | `"row_reverse"` |
+| `BlendMode::ColorDodge`     | `"color_dodge"` |
+
+Variants with a value are an object, for example, `Ellipsize::End(2)` is
+`{ "end": 2 }`.
+
+Font weights and aspect ratios can be a name or a number, such as `"bold"` or
+`700`, and `"sixteen_nine"` or `1.6`.
+
+## Sides and corners
+
+Values for several sides or corners can be a list, which works like the tuples
+in Rust:
+
+| JSON           | Sides                    | Corners                                              |
+| -------------- | ------------------------ | ---------------------------------------------------- |
+| `8`            | all sides                | all corners                                          |
+| `[8, 16]`      | vertical, horizontal     | top left and bottom right, top right and bottom left |
+| `[8, 16, 4]`   | top, horizontal, bottom  | top left, top right and bottom left, bottom right    |
+| `[8, 4, 2, 0]` | top, right, bottom, left | top left, top right, bottom right, bottom left       |
+
+Lists with a value for each axis start with the horizontal one, such as
+`"size": [width, height]` or `"gap": [x, y]`.
+
+Single sides have their own keys:
+
+| Key             | Keys for single sides                                                                                                    |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `size`          | `width`, `height`                                                                                                        |
+| `min_size`      | `min_width`, `min_height`                                                                                                |
+| `max_size`      | `max_width`, `max_height`                                                                                                |
+| `margin`        | `margin_x`, `margin_y`, `margin_top`, `margin_right`, `margin_bottom`, `margin_left`                                     |
+| `padding`       | `padding_x`, `padding_y`, `padding_top`, `padding_right`, `padding_bottom`, `padding_left`                               |
+| `border_width`  | `border_x_width`, `border_y_width`, `border_top_width`, `border_right_width`, `border_bottom_width`, `border_left_width` |
+| `corner_radius` | `corner_top_left_radius`, `corner_top_right_radius`, `corner_bottom_right_radius`, `corner_bottom_left_radius`           |
+| `overflow`      | `overflow_x`, `overflow_y`                                                                                               |
+
+The key for fewer sides wins, no matter which one comes first:
+
+<Scene
+	name="json-sides"
+	alt="A white square in a blue box with more space on its right."
+/>
