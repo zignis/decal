@@ -54,11 +54,9 @@ The closure receives a
 [`FilterContext`](https://docs.rs/decal/latest/decal/filters/struct.FilterContext.html)
 with a method for each primitive.
 
-Each primitive is configured with methods and added with `finish()`, which
-returns a
-[`PrimitiveNode`](https://docs.rs/decal/latest/decal/filters/struct.PrimitiveNode.html).
-This node can be passed as an input to later filter primitives. The last
-primitive is the output.
+A primitive takes its inputs as arguments and everything else is optional. A
+primitive can be passed to a later one to use its result, and the last primitive
+is the output of the filter.
 
 <Scene
 	name="filter-glow"
