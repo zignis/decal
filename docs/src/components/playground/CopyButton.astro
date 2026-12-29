@@ -1,0 +1,26 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import type { AstroComponent } from '@tabler/icons-astro';
+import Check from '@tabler/icons-astro/icons/check';
+import Icon from '../Icon.astro';
+import Button from './Button.astro';
+
+interface Props extends HTMLAttributes<'button'> {
+	icon: AstroComponent;
+}
+
+const { icon, ...attributes } = Astro.props;
+---
+
+<Button {...attributes}>
+	<Icon icon={icon} class="icon" />
+	<Icon icon={Check} class="copied" />
+	<slot />
+</Button>
+
+<style>
+	:disabled > .icon,
+	:enabled > .copied {
+		display: none;
+	}
+</style>
