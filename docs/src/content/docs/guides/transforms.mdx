@@ -1,0 +1,87 @@
+---
+title: Transforms
+description: Move, rotate, scale, and skew nodes, and turn them in 3D.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Scene from '../../../components/Scene.astro';
+
+`transform` moves, rotates, scales, or skews a node without changing its layout.
+Rotation and scale happen around the node's center.
+
+<Scene
+	name="transform"
+	alt="Five gray squares that are rotated, scaled down, moved down, skewed, and rotated 45 degrees while scaled."
+/>
+
+## Operations
+
+Chain operations on a
+[`Transform`](https://docs.rs/decal/latest/decal/primitives/struct.Transform.html).
+They are applied in order:
+
+```rust
+Transform::new()
+    .translate((10.0, 0.0))
+    .rotate(45.0)
+    .scale(0.5)
+```
+
+| Method                      | Description                                         |
+| --------------------------- | --------------------------------------------------- |
+| `translate((x, y))`         | moves the node; also `translate_x`, `translate_y`   |
+| `scale(s)`, `scale((x, y))` | scales the node; also `scale_x`, `scale_y`          |
+| `rotate(deg)`               | rotates around the node's center                    |
+| `rotate_origin(deg)`        | rotates around the top left corner of the parent    |
+| `rotate_at(deg, x, y)`      | rotates around a point in the parent                |
+| `rotate_x(deg)`             | turns around the horizontal axis                    |
+| `rotate_y(deg)`             | turns around the vertical axis                      |
+| `skew((x, y))`              | skews by angles in degrees; also `skew_x`, `skew_y` |
+| `Transform::matrix(..)`     | sets a raw 2D matrix                                |
+
+## 3D rotations
+
+`rotate_x` and `rotate_y` turn a node around the horizontal and vertical axes
+through its center. Angles are in degrees.
+
+<Scene
+	name="transform-3d"
+	alt="Four gray cards that are facing forward, tilted back, turned sideways, and turned and tilted."
+/>
+
+Positive `rotate_x` angles turn the top edge away from the viewer, and positive
+`rotate_y` angles turn the right edge away.
+
+Rotations combine in 3D so swapping two of them gives a different result:
+
+<Scene
+	name="transform-3d-order"
+	alt="Two gray cards with the same two rotations applied in opposite orders, slanted in different directions."
+/>
+
+## Perspective
+
+Scenes are drawn without perspective, therefore edges that are parallel stay
+parallel. This lets every 3D transform be drawn exactly as a 2D transform in the
+SVG output for compatibility.
+
+## The back face
+
+Past 90 degrees, the back of a node faces the viewer and it is drawn mirrored.
+At exactly 90 degrees the node is seen edge-on and is not drawn, along with its
+children.
+
+<Scene
+	name="transform-3d-flip"
+	alt="A gray card turned around the vertical axis in steps of 45 degrees. It disappears at 90 degrees and is mirrored past it."
+/>
+
+## Children
+
+Children are drawn in the plane of their parent. A rotation on a parent turns
+its content as one flat picture including any filters and shadows.
+
+<Aside>
+	Nodes are drawn in order and are not sorted by depth. Put the parts that are
+	farther away first.
+</Aside>
