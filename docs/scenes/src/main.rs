@@ -45,6 +45,10 @@ fn engine() -> Engine {
             "IBM Plex Sans Arabic",
             fs::read("../examples/right-to-left/fonts/IBMPlexSansArabic-Regular.ttf").unwrap(),
         )
+        .load_font(
+            "Fira Code",
+            fs::read("../examples/ligatures/fonts/FiraCode-Var.ttf").unwrap(),
+        )
         .default_family("IBM Plex Sans");
 
     Engine::new(EngineOptions::default().fonts(fonts))
