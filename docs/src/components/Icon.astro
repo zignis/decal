@@ -1,0 +1,21 @@
+---
+import type { AstroComponent } from '@tabler/icons-astro';
+
+interface Props {
+	/** component from https://tabler.io/icons */
+	icon: AstroComponent;
+	class?: string;
+}
+
+const { icon: TablerIcon, ...attributes } = Astro.props;
+---
+
+<TablerIcon {...attributes} aria-hidden="true" />
+
+<style>
+	svg {
+		flex: none;
+		width: var(--dcl-icon-size);
+		height: var(--dcl-icon-size);
+	}
+</style>
