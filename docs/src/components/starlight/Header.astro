@@ -1,7 +1,7 @@
 ---
 import Search from '@astrojs/starlight/components/Search.astro';
 import SiteTitle from '@astrojs/starlight/components/SiteTitle.astro';
-import { version } from '../version';
+import { version } from '../../utils/version';
 import Preferences from './Preferences.astro';
 ---
 
@@ -13,7 +13,8 @@ import Preferences from './Preferences.astro';
 	<div class="search sl-flex print:hidden">
 		<Search />
 	</div>
-	<div class="sl-hidden md:sl-flex print:hidden">
+	<div class="links sl-hidden md:sl-flex print:hidden">
+		<a href="/playground/">Playground</a>
 		<Preferences />
 	</div>
 </div>
@@ -22,7 +23,6 @@ import Preferences from './Preferences.astro';
 	.header {
 		display: flex;
 		gap: var(--sl-nav-gap);
-		justify-content: space-between;
 		align-items: center;
 		height: 100%;
 	}
@@ -41,7 +41,6 @@ import Preferences from './Preferences.astro';
 		color: var(--sl-color-white);
 		font-family: var(--sl-font-mono);
 		font-size: var(--sl-text-lg);
-		font-weight: 600;
 		letter-spacing: -0.25px;
 		text-transform: uppercase;
 	}
@@ -58,38 +57,26 @@ import Preferences from './Preferences.astro';
 		text-decoration: none;
 	}
 
-	.version:hover {
+	.links {
+		align-items: center;
+		gap: var(--sl-nav-gap);
+	}
+
+	.links > a {
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+	}
+
+	:is(.version, .links > a):hover {
 		color: var(--sl-color-white);
 	}
 
-	@media (min-width: 50rem) {
-		.header {
-			display: grid;
-			grid-template-columns: auto minmax(0, 1fr) auto;
-		}
+	.search {
+		margin-inline-start: auto;
 
-		:global(:root[data-has-sidebar]) .header {
-			grid-template-columns:
-				calc(var(--sl-sidebar-width) - var(--sl-nav-pad-x) - var(--sl-nav-gap))
-				minmax(0, 1fr)
-				auto;
-		}
-
-		.search {
-			justify-self: end;
+		@media (width >= 50rem) {
 			min-width: 13rem;
-		}
-
-		.search :global(button[data-open-modal]) {
-			height: 2.125rem;
-			border-radius: var(--dcl-radius);
-			color: var(--sl-color-gray-1);
-		}
-
-		.search :global(button[data-open-modal]:hover) {
-			border-color: var(--sl-color-gray-5);
-			background-color: var(--sl-color-gray-6);
-			color: var(--sl-color-gray-1);
 		}
 	}
 </style>
