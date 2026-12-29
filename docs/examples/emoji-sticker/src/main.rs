@@ -14,23 +14,16 @@ const OUTLINE: f32 = SIZE / 14.0;
 fn sticker() -> Filter {
     Filter::new(|ctx| {
         let blurred = ctx
-            .gaussian_blur()
-            .input(FilterInput::source_alpha())
-            .std_deviation(OUTLINE / 1.6)
-            .finish();
+            .gaussian_blur(ctx.source_alpha())
+            .std_deviation(OUTLINE / 1.6);
         let white = TransferFunction::linear(0.0, 1.0);
         let outline = ctx
-            .component_transfer()
-            .input(blurred)
+            .component_transfer(blurred)
             .func_r(white.clone())
             .func_g(white.clone())
             .func_b(white)
-            .func_a(TransferFunction::linear(50.0, -1.5))
-            .finish();
-        ctx.merge()
-            .input(outline)
-            .input(FilterInput::source_graphic())
-            .finish();
+            .func_a(TransferFunction::linear(50.0, -1.5));
+        ctx.merge((outline, ctx.source_graphic()));
     })
     // room for the outline
     .x(pct(-30.0))
