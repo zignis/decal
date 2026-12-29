@@ -109,9 +109,7 @@ fn main() {
             Scene(table(&ENGLISH))
             Scene(table(&ARABIC))
         }
-            .padding(16)
             .gap(16)
-            .background(rgb(0xffffff))
             .font_family("IBM Plex Sans Arabic")
             .font_size(16.0)
             .line_height(24.0)
