@@ -10,24 +10,14 @@ fn main() {
             .background(rgb(0x0))
             .fx(
                 Filter::new(|ctx| {
-                    ctx.composite()
-                        .input(
-                            ctx.specular_lighting(LightSource::distant_light(225.0, 35.0))
-                                .input(
-                                    ctx.turbulence()
-                                        .fractal_noise()
-                                        .base_freq(0.1)
-                                        .num_octaves(4)
-                                        .finish(),
-                                )
-                                .surface_scale(5.0)
-                                .specular_exponent(20.0)
-                                .lighting_color(rgb((255, 240, 200)))
-                                .finish(),
-                        )
-                        .input2(FilterInput::source_alpha())
-                        .operator(CompositeOperator::r#in())
-                        .finish();
+                    let noise = ctx.turbulence().fractal_noise().base_freq(0.1).num_octaves(4);
+                    let shine = ctx
+                        .specular_lighting(noise, LightSource::distant_light(225.0, 35.0))
+                        .surface_scale(5.0)
+                        .specular_exponent(20.0)
+                        .lighting_color(rgb((255, 240, 200)));
+
+                    ctx.composite(shine, ctx.source_alpha()).operator(CompositeOperator::In);
                 })
             )
     };

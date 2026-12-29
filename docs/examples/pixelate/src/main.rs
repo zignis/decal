@@ -16,27 +16,16 @@ fn pixelate() -> Filter {
             .x(BLOCK / 2.0 - 1.0)
             .y(BLOCK / 2.0 - 1.0)
             .width(2)
-            .height(2)
-            .finish();
-        let cell = ctx
-            .composite()
-            .input(dot)
-            .width(BLOCK)
-            .height(BLOCK)
-            .finish();
-        let grid = ctx.tile().input(cell).finish();
+            .height(2);
+        let cell = ctx.composite(&dot, &dot).width(BLOCK).height(BLOCK);
+        let grid = ctx.tile(cell);
         let dots = ctx
-            .composite()
-            .input(FilterInput::source_graphic())
-            .input2(grid)
-            .operator(CompositeOperator::r#in())
-            .finish();
+            .composite(ctx.source_graphic(), grid)
+            .operator(CompositeOperator::In);
 
-        ctx.morphology()
-            .input(dots)
+        ctx.morphology(dots)
             .operator(MorphologyOperator::Dilate)
-            .radius(BLOCK / 2.0)
-            .finish();
+            .radius(BLOCK / 2.0);
     })
     .x(0)
     .y(0)

@@ -38,22 +38,15 @@ fn fractal_glass(engine: &mut Engine, width: f32, height: f32) -> Filter {
             .x(0)
             .y(0)
             .width(width)
-            .height(height)
-            .finish();
+            .height(height);
 
         let refracted = ctx
-            .displacement_map()
-            .input(FilterInput::source_graphic())
-            .map(map)
+            .displacement_map(ctx.source_graphic(), map)
             .scale(SHIFT * RIB)
             .x_channel(ChannelSelector::R)
-            .y_channel(ChannelSelector::G)
-            .finish();
+            .y_channel(ChannelSelector::G);
 
-        ctx.gaussian_blur()
-            .input(refracted)
-            .std_deviation((1.0, 4.0))
-            .finish();
+        ctx.gaussian_blur(refracted).std_deviation((1.0, 4.0));
     })
     .color_interpolation(ColorInterpolation::SRgb)
 }
