@@ -1,0 +1,115 @@
+---
+import Download from '@tabler/icons-astro/icons/download';
+import Icon from '../Icon.astro';
+import Bar from './Bar.astro';
+import Button from './Button.astro';
+import Engine from './Engine.astro';
+import Files from './Files.astro';
+import FormatTabs from './FormatTabs.astro';
+import Separator from './Separator.astro';
+---
+
+<form id="options">
+	<Bar>
+		<FormatTabs />
+		<span id="info">Loading…</span>
+		<Button id="download" title="Download">
+			<Icon icon={Download} />
+			<span>Download</span>
+		</Button>
+	</Bar>
+
+	<div class="preview">
+		<img id="render" alt="Render of the scene" />
+	</div>
+
+	<Separator panel="panels" label="Options" orientation="horizontal" />
+
+	<div id="panels">
+		<Engine />
+		<Separator panel="engine" label="Engine" orientation="vertical" />
+		<Files />
+	</div>
+</form>
+
+<style>
+	form {
+		display: flex;
+		flex: 1 0 20rem;
+		flex-direction: column;
+		border-inline-start: var(--line);
+		container-type: inline-size;
+
+		@media (width < 50rem) {
+			border-inline-start: none;
+			border-top: var(--line);
+		}
+	}
+
+	#info {
+		flex: 1;
+		align-self: center;
+		padding-inline: var(--pad);
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.preview {
+		display: grid;
+		flex: 1;
+		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+		place-items: center;
+		min-height: 8rem;
+		padding: var(--pad);
+		background: var(--dcl-backdrop);
+	}
+
+	#render {
+		max-width: 100%;
+		max-height: 100%;
+		object-fit: contain;
+	}
+
+	#panels {
+		display: flex;
+		flex-basis: var(--panels-size, auto);
+		max-height: var(--panels-size, 50%);
+		overflow: auto;
+		border-top: var(--line);
+
+		@media (width < 50rem) {
+			max-height: none;
+		}
+	}
+
+	#panels > :global(#engine) {
+		flex-basis: max(20rem, var(--engine-size, 60%));
+	}
+
+	#panels > :global(:last-child) {
+		flex: 1 0 12rem;
+		border-inline-start: var(--line);
+	}
+
+	@container (width < 28rem) {
+		#info > :global(span),
+		#download > span {
+			display: none;
+		}
+	}
+
+	@container (width < 36rem) {
+		#panels {
+			display: block;
+		}
+
+		#panels > :global([role='separator']) {
+			display: none;
+		}
+
+		#panels > :global(:last-child) {
+			border-inline-start: none;
+			border-top: var(--line);
+		}
+	}
+</style>
