@@ -1,32 +1,14 @@
 let grain = Filter::new(|ctx| {
-    let noise = ctx
-        .turbulence()
-        .fractal_noise()
-        .base_freq(0.9)
-        .num_octaves(4)
-        .finish();
-    let gray = ctx
-        .color_matrix()
-        .input(noise)
-        .matrix([
-            [1.0, 0.0, 0.0, 0.0, 0.0],
-            [1.0, 0.0, 0.0, 0.0, 0.0],
-            [1.0, 0.0, 0.0, 0.0, 0.0],
-            [0.0, 0.0, 0.0, 0.0, 1.0],
-        ])
-        .finish();
-    let texture = ctx
-        .composite()
-        .input(gray)
-        .input2(FilterInput::source_alpha())
-        .operator(CompositeOperator::r#in())
-        .finish();
+    let noise = ctx.turbulence().fractal_noise().base_freq(0.9).num_octaves(4);
+    let gray = ctx.color_matrix(noise).matrix([
+        [1.0, 0.0, 0.0, 0.0, 0.0],
+        [1.0, 0.0, 0.0, 0.0, 0.0],
+        [1.0, 0.0, 0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0, 0.0, 1.0],
+    ]);
+    let texture = ctx.composite(gray, ctx.source_alpha()).operator(CompositeOperator::In);
 
-    ctx.blend()
-        .input(texture)
-        .input2(FilterInput::source_graphic())
-        .mode(BlendMode::Overlay)
-        .finish();
+    ctx.blend(texture, ctx.source_graphic()).mode(BlendMode::Overlay);
 })
     .color_interpolation(ColorInterpolation::SRgb);
 

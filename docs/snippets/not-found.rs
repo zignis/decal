@@ -1,18 +1,9 @@
 let glow = Filter::new(|ctx| {
-    let blur = ctx
-        .gaussian_blur()
-        .input(FilterInput::source_alpha())
-        .std_deviation(24.0)
-        .finish();
-    let light = ctx.flood().color(rgba(0xffffff59)).finish();
-    let halo = ctx
-        .composite()
-        .input(light)
-        .input2(blur)
-        .operator(CompositeOperator::r#in())
-        .finish();
+    let blur = ctx.gaussian_blur(ctx.source_alpha()).std_deviation(24.0);
+    let light = ctx.flood().color(rgba(0xffffff59));
+    let halo = ctx.composite(light, blur).operator(CompositeOperator::In);
 
-    ctx.merge().input(halo).input(FilterInput::source_graphic()).finish();
+    ctx.merge((halo, ctx.source_graphic()));
 });
 
 let dots = Pattern::new(r##"<circle cx="2" cy="2" r="1" fill="#ffffff" fill-opacity="0.12" />"##.into())

@@ -51,7 +51,8 @@ See [backdrop filters](/guides/backdrop-filters/).
 `Filter::new` builds a filter graph from
 [filter primitives](https://docs.rs/decal/latest/decal/filters/filter_primitives/index.html).
 The closure receives a
-[`FilterContext`](https://docs.rs/decal/latest/decal/filters/struct.FilterContext.html).
+[`FilterContext`](https://docs.rs/decal/latest/decal/filters/struct.FilterContext.html)
+with a method for each primitive.
 
 Each primitive is configured with methods and added with `finish()`, which
 returns a
@@ -66,42 +67,45 @@ primitive is the output.
 
 Inputs can be:
 
-- `FilterInput::source_graphic()`: the node as drawn (the default),
-- `FilterInput::source_alpha()`: its alpha channel only,
-- a `PrimitiveNode` from an earlier primitive.
+- `ctx.source_graphic()`: the node as drawn,
+- `ctx.source_alpha()`: its alpha channel only,
+- an earlier primitive. Use a reference like `&halo` to pass it more than once,
+- `None`: the primitive before it, or the node as drawn for the first one.
 
 ### Primitives
 
-Filter primitives are exposed as methods on `FilterContext`. Most of the filter
-primitives take their input with `input`, while some two-input primitives take
-the second with `input2`.
+The arguments and defaults follow the
+[SVG specification](https://www.w3.org/TR/filter-effects-1/#FilterPrimitivesOverview).
 
-| Primitive                  | Settings                                                                                          |
-| -------------------------- | ------------------------------------------------------------------------------------------------- |
-| `gaussian_blur()`          | `std_deviation`, `edge_mode`                                                                      |
-| `offset()`                 | `dx`, `dy`                                                                                        |
-| `drop_shadow()`            | `dx`, `dy`, `std_deviation`, `flood_color`, `flood_opacity`                                       |
-| `flood()`                  | `color`, `opacity`; fills the region with a color                                                 |
-| `blend()`                  | `input2`, `mode` (a `BlendMode`)                                                                  |
-| `composite()`              | `input2`, `operator` (see below), or `arithmetic(k1, k2, k3, k4)`                                 |
-| `merge()`                  | `inputs`; draws its inputs on top of each other                                                   |
-| `color_matrix()`           | `matrix`, `saturate`, `hue_rotate`, `luminance_to_alpha`, or `identity`                           |
-| `component_transfer()`     | `func_r`, `func_g`, `func_b`, `func_a`, each a `TransferFunction`                                 |
-| `convolve_matrix(kernel)`  | `order`, `divisor`, `bias`, `target_x`, `target_y`, `edge_mode`, `preserve_alpha`                 |
-| `morphology()`             | `operator` (erode or dilate), `radius`                                                            |
-| `displacement_map()`       | `map`, `scale`, `x_channel`, `y_channel`                                                          |
-| `turbulence()`             | `base_freq`, `num_octaves`, `seed`, `fractal_noise` or `kind`                                     |
-| `diffuse_lighting(light)`  | `lighting_color`, `surface_scale`, `diffuse_constant`, `kernel_unit_length`                       |
-| `specular_lighting(light)` | `lighting_color`, `surface_scale`, `specular_constant`, `specular_exponent`, `kernel_unit_length` |
-| `image(href)`              | `cross_origin`; draws an image into the region                                                    |
-| `tile()`                   | repeats its input to fill the region                                                              |
+| Primitive                         | Settings                                                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `gaussian_blur(input)`            | `std_deviation`, `edge_mode`                                                                      |
+| `offset(input)`                   | `dx`, `dy`                                                                                        |
+| `drop_shadow(input)`              | `dx`, `dy`, `std_deviation`, `flood_color`, `flood_opacity`                                       |
+| `flood()`                         | `color`, `opacity`; fills the region with a color                                                 |
+| `blend(input, input2)`            | `mode` (a `BlendMode`); draws `input` over `input2`                                               |
+| `composite(input, input2)`        | `operator` (see below)                                                                            |
+| `merge(inputs)`                   | draws a list of inputs on top of each other (see below)                                           |
+| `color_matrix(input)`             | `matrix`, `saturate`, `hue_rotate`, `luminance_to_alpha`, or `identity`                           |
+| `component_transfer(input)`       | `func_r`, `func_g`, `func_b`, `func_a`, each a `TransferFunction`                                 |
+| `convolve_matrix(input, kernel)`  | `order`, `divisor`, `bias`, `target_x`, `target_y`, `edge_mode`, `preserve_alpha`                 |
+| `morphology(input)`               | `operator` (erode or dilate), `radius`                                                            |
+| `displacement_map(input, map)`    | `scale`, `x_channel`, `y_channel`                                                                 |
+| `turbulence()`                    | `base_freq`, `num_octaves`, `seed`, `fractal_noise` or `kind`                                     |
+| `diffuse_lighting(input, light)`  | `lighting_color`, `surface_scale`, `diffuse_constant`, `kernel_unit_length`                       |
+| `specular_lighting(input, light)` | `lighting_color`, `surface_scale`, `specular_constant`, `specular_exponent`, `kernel_unit_length` |
+| `image(href)`                     | `cross_origin`, `preserve_aspect_ratio`; draws an image into the region                           |
+| `tile(input)`                     | repeats its input to fill the region                                                              |
 
 Every primitive accepts a region with `x`, `y`, `width`, and `height` (see
 below). All primitives except `flood`, `offset`, `image`, and `tile` also accept
 `color_interpolation`.
 
-- `CompositeOperator` is `over`, `in`, `out`, `atop`, `xor`, `lighter`, or
-  `arithmetic`.
+- `merge` takes an array / `Vec` for inputs of the same type and a tuple of
+  up to 8 for different primitives. For more, convert them with
+  `FilterInput::from(primitive)` and use an array.
+- `CompositeOperator` is `Over`, `In`, `Out`, `Atop`, `Xor`, `Lighter`, or
+  `arithmetic(k1, k2, k3, k4)`.
 - `TransferFunction` is `identity()`, `table(values)`, `discrete(values)`,
   `linear(slope, intercept)`, or `gamma(amplitude, exponent, offset)`.
 - Light sources are `LightSource::distant_light(azimuth, elevation)`,

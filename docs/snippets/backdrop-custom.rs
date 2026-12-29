@@ -1,13 +1,10 @@
 let freedo = "<freedo.png>";
 
 let glass = Filter::new(|ctx| {
-    let blurred = ctx
-        .gaussian_blur()
-        .input(FilterInput::source_graphic()) // source graphic is everything behind the Block
-        .std_deviation(5.0)
-        .finish();
+    // source graphic is everything behind the Block
+    let blurred = ctx.gaussian_blur(ctx.source_graphic()).std_deviation(5.0);
 
-    ctx.color_matrix().input(blurred).saturate(2.5).finish();
+    ctx.color_matrix(blurred).saturate(2.5);
 });
 
 decal! {

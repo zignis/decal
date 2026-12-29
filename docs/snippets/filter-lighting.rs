@@ -1,29 +1,15 @@
 let bevel = Filter::new(|ctx| {
-    let bump = ctx
-        .gaussian_blur()
-        .input(FilterInput::source_alpha())
-        .std_deviation(3.0)
-        .finish();
+    let bump = ctx.gaussian_blur(ctx.source_alpha()).std_deviation(3.0);
     let light = ctx
-        .specular_lighting(LightSource::distant_light(225.0, 45.0))
-        .input(bump)
+        .specular_lighting(bump, LightSource::distant_light(225.0, 45.0))
         .surface_scale(6.0)
         .specular_constant(1.0)
         .specular_exponent(24.0)
-        .lighting_color(rgb(0xffffff))
-        .finish();
-    let shine = ctx
-        .composite()
-        .input(light)
-        .input2(FilterInput::source_alpha())
-        .operator(CompositeOperator::r#in())
-        .finish();
+        .lighting_color(rgb(0xffffff));
+    let shine = ctx.composite(light, ctx.source_alpha()).operator(CompositeOperator::In);
 
-    ctx.composite()
-        .input(FilterInput::source_graphic())
-        .input2(shine)
-        .operator(CompositeOperator::arithmetic(0.0, 1.0, 1.0, 0.0))
-        .finish();
+    ctx.composite(ctx.source_graphic(), shine)
+        .operator(CompositeOperator::arithmetic(0.0, 1.0, 1.0, 0.0));
 });
 
 decal! {

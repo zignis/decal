@@ -1,20 +1,13 @@
 let freedo = "<freedo.png>";
 let sticker = Filter::new(|ctx| {
     let thick = ctx
-        .morphology()
-        .input(FilterInput::source_alpha())
+        .morphology(ctx.source_alpha())
         .operator(MorphologyOperator::Dilate)
-        .radius(6.0)
-        .finish();
-    let color = ctx.flood().color(rgb(0xffffff)).finish();
-    let stroke = ctx
-        .composite()
-        .input(color)
-        .input2(thick)
-        .operator(CompositeOperator::r#in())
-        .finish();
+        .radius(6.0);
+    let color = ctx.flood().color(rgb(0xffffff));
+    let stroke = ctx.composite(color, thick).operator(CompositeOperator::In);
 
-    ctx.merge().input(stroke).input(FilterInput::source_graphic()).finish();
+    ctx.merge((stroke, ctx.source_graphic()));
 });
 
 decal! {

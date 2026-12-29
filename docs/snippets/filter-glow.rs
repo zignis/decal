@@ -1,11 +1,7 @@
 let glow = Filter::new(|ctx| {
-    let halo = ctx
-        .gaussian_blur()
-        .input(FilterInput::source_graphic())
-        .std_deviation(12.0)
-        .finish();
+    let halo = ctx.gaussian_blur(ctx.source_graphic()).std_deviation(12.0);
 
-    ctx.merge().inputs([halo, halo]).input(FilterInput::source_graphic()).finish();
+    ctx.merge((&halo, &halo, ctx.source_graphic()));
 })
     .x(pct(-100.0))
     .y(pct(-100.0))
