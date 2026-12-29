@@ -51,7 +51,7 @@ cd decal/docs/examples/${name}
 cargo run`;
 ---
 
-<Render src={output} alt={alt} />
+<Render src={output} alt={alt} priority />
 
 {Astro.slots.has('default') && <Aside><slot /></Aside>}
 
