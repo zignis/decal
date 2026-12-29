@@ -1,0 +1,11 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import Button from './Button.astro';
+
+type Props = HTMLAttributes<'input'>;
+---
+
+<Button as="label">
+	<slot />
+	<input class="sr-only" type="file" {...Astro.props} />
+</Button>
