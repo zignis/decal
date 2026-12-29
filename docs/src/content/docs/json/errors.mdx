@@ -1,0 +1,80 @@
+---
+title: JSON errors
+description: What is checked when a scene is read and how errors look.
+sidebar:
+  label: Errors
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Scenes are checked while they are read. An error starts with the path of the
+value:
+
+```text wrap
+children[1].color: expected a CSS color or a paint object, found "xyz" at line 1 column 99
+```
+
+## Mistakes
+
+Nothing is skipped or guessed, and all of these are errors:
+
+| Mistake                     | Example                             |
+| --------------------------- | ----------------------------------- |
+| unknown key                 | `"font_sise": 24`                   |
+| key of another node         | `"padding": 8` on a `text`          |
+| missing key                 | a `text` without `content`          |
+| same key twice              | `"gap": 8, "gap": 4`                |
+| two keys for the same value | `"bg": "red", "background": "blue"` |
+| unknown name                | `"align_items": "flex-start"`       |
+| wrong type or unit          | `"padding": "8px"`                  |
+| number out of range         | `"opacity": 50`                     |
+
+The messages say what is expected:
+
+```text wrap
+`text` has no property `font_sise` at line 1 column 45
+padding: expected a number or a percentage like "50%", found "8px" at line 1 column 33
+opacity: expected a number from 0 to 1, found 50 at line 1 column 30
+```
+
+The key for a [single side](/json/values/#sides-and-corners) can be used
+together with the key for all sides, such as `width` and `size`.
+
+<Aside>
+	Fonts and images are not checked since they depend on the engine. If one is
+	missing, rendering logs a [warning](/guides/rendering/#errors).
+</Aside>
+
+## Position
+
+The error is a
+[`serde_json::Error`](https://docs.rs/serde_json/latest/serde_json/struct.Error.html),
+which has the line and the column:
+
+```rust
+if let Err(error) = serde_json::from_str::<Scene>(&json) {
+    eprintln!("{}:{}: {error}", error.line(), error.column());
+}
+```
+
+Both are `0` for a scene that is read from a `serde_json::Value` but the error
+still has the path.
+
+## Deep scenes
+
+By default, `serde_json` reads at most 128 nested levels which is enough for
+around 63 nested containers. Use its `unbounded_depth` feature to turn off the
+limit:
+
+```rust
+use serde::Deserialize;
+
+let mut deserializer = serde_json::Deserializer::from_str(&json);
+deserializer.disable_recursion_limit();
+let scene = Scene::deserialize(&mut deserializer)?;
+```
+
+<Aside>
+	Only do this for scenes that you trust, since a scene that is too deep can
+	overflow the stack at runtime.
+</Aside>
