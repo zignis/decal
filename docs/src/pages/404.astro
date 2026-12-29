@@ -1,0 +1,40 @@
+---
+import { LinkButton } from '@astrojs/starlight/components';
+import Scene from '../components/Scene.astro';
+import SplashPage from '../layouts/SplashPage.astro';
+---
+
+<SplashPage title="Page not found" description="This page could not be found.">
+	<div class="not-found not-content">
+		<p>The page you are looking for does not exist or has moved.</p>
+		<LinkButton class="home" href="/" icon="right-arrow">Back to home</LinkButton>
+		<Scene name="not-found" alt="A glowing 404 on a dark background" banner />
+	</div>
+</SplashPage>
+
+<style>
+	:global(.sl-container) {
+		max-width: 40rem;
+		margin-inline: auto;
+	}
+
+	:global(h1),
+	p {
+		text-align: center;
+	}
+
+	.not-found {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.5rem;
+	}
+
+	.home {
+		justify-self: center;
+		margin: 0;
+	}
+
+	.not-found :global(pre) {
+		max-height: 12rem;
+	}
+</style>
