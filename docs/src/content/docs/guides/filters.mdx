@@ -99,8 +99,8 @@ Every primitive accepts a region with `x`, `y`, `width`, and `height` (see
 below). All primitives except `flood`, `offset`, `image`, and `tile` also accept
 `color_interpolation`.
 
-- `merge` takes an array / `Vec` for inputs of the same type and a tuple of
-  up to 8 for different primitives. For more, convert them with
+- `merge` takes an array / `Vec` for inputs of the same type and a tuple of up
+  to 8 for different primitives. For more, convert them with
   `FilterInput::from(primitive)` and use an array.
 - `CompositeOperator` is `Over`, `In`, `Out`, `Atop`, `Xor`, `Lighter`, or
   `arithmetic(k1, k2, k3, k4)`.
