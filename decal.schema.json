@@ -358,7 +358,7 @@
       ]
     },
     "CompositeOperator": {
-      "description": "How two inputs of a filter are combined.",
+      "description": "How the inputs of a `composite` are combined.",
       "oneOf": [
         {
           "description": "Places `input` over `input2`.",
@@ -395,7 +395,7 @@
           "type": "object",
           "properties": {
             "arithmetic": {
-              "description": "Calculates `k1 * input * input2 + k2 * input + k3 * input2 + k4`.",
+              "description": "The numbers of an arithmetic operator.",
               "type": "object",
               "properties": {
                 "k1": {
