@@ -1,0 +1,42 @@
+---
+import BrandGithub from '@tabler/icons-astro/icons/brand-github';
+import Package from '@tabler/icons-astro/icons/package';
+import ThemeSelect from '@astrojs/starlight/components/ThemeSelect.astro';
+import IconButton from '../IconButton.astro';
+---
+
+<div class="preferences sl-flex">
+	<IconButton icon={BrandGithub} title="GitHub" href="https://github.com/zignis/decal" />
+	<IconButton icon={Package} title="crates.io" href="https://crates.io/crates/decal" />
+	<ThemeSelect />
+</div>
+
+<style>
+	.preferences {
+		align-items: center;
+		gap: calc(var(--sl-nav-gap) - 2 * var(--dcl-icon-pad));
+		margin-inline: calc(-1 * var(--dcl-icon-pad));
+	}
+
+	.preferences :global(label) {
+		padding: var(--dcl-icon-pad);
+	}
+
+	.preferences :global(.label-icon) {
+		position: static;
+		font-size: var(--dcl-icon-size);
+	}
+
+	.preferences :global(select) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		margin: 0;
+		padding: 0;
+		color: transparent;
+	}
+
+	.preferences :global(.caret) {
+		display: none;
+	}
+</style>
