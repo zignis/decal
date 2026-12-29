@@ -30,12 +30,11 @@ impl Filter {
         };
 
         Self::preset(preset, |ctx| {
-            ctx.drop_shadow()
+            ctx.drop_shadow(None)
                 .dx(dx)
                 .dy(dy)
                 .std_deviation(blur_amount)
-                .flood_color(color)
-                .finish();
+                .flood_color(color);
         })
     }
 }

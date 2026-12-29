@@ -21,9 +21,8 @@ impl Filter {
         let ia = 1.0 - a;
 
         Self::preset(Preset::Invert(amount), |ctx| {
-            ctx.component_transfer()
-                .func_rgb(TransferFunction::table(vec![a, ia]))
-                .finish();
+            ctx.component_transfer(None)
+                .func_rgb(TransferFunction::table(vec![a, ia]));
         })
     }
 }

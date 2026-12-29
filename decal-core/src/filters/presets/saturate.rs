@@ -16,7 +16,7 @@ impl Filter {
     /// <https://www.w3.org/TR/filter-effects-1/#saturateEquivalent>
     pub fn saturate(amount: f32) -> Self {
         Self::preset(Preset::Saturate(ff32!(amount)), |ctx| {
-            ctx.color_matrix().saturate(amount).finish();
+            ctx.color_matrix(None).saturate(amount);
         })
     }
 }

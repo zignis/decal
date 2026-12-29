@@ -1,135 +1,141 @@
 use crate::{
-    filters::primitives::{
-        Blend,
-        ColorMatrix,
-        ComponentTransfer,
-        Composite,
-        ConvolveMatrix,
-        DiffuseLighting,
-        DisplacementMap,
-        DropShadow,
-        Flood,
-        GaussianBlur,
-        Image,
-        Merge,
-        Morphology,
-        Offset,
-        SpecularLighting,
-        Tile,
-        Turbulence,
+    filters::{
+        FilterRegion,
+        primitives::{
+            Blend,
+            ColorMatrix,
+            ComponentTransfer,
+            Composite,
+            ConvolveMatrix,
+            DiffuseLighting,
+            DisplacementMap,
+            DropShadow,
+            Flood,
+            GaussianBlur,
+            Image,
+            Merge,
+            Morphology,
+            Offset,
+            SpecularLighting,
+            Tile,
+            Turbulence,
+        },
     },
-    svg::{
-        Iri,
-        ResourceIri,
-    },
+    primitives::FilterInput,
 };
-use std::fmt::{
-    Display,
-    Formatter,
-};
+use std::fmt::Formatter;
 
-/// The filter primitive wrapper.
-#[derive(Debug, Hash, Eq, PartialEq, Clone)]
-#[non_exhaustive]
-pub enum FilterPrimitive {
-    /// The [`Flood`] filter primitive.
-    Flood(Flood),
-    /// The [`Image`] filter primitive.
-    Image(Image),
-    /// The [`GaussianBlur`] filter primitive.
-    GaussianBlur(GaussianBlur),
-    /// The [`Turbulence`] filter primitive.
-    Turbulence(Turbulence),
-    /// The [`ColorMatrix`] filter primitive.
-    ColorMatrix(ColorMatrix),
-    /// The [`ComponentTransfer`] filter primitive.
-    ComponentTransfer(ComponentTransfer),
-    /// The [`DisplacementMap`] filter primitive.
-    DisplacementMap(DisplacementMap),
-    /// The [`Composite`] filter primitive.
-    Composite(Composite),
-    /// The [`Blend`] filter primitive.
-    Blend(Blend),
-    /// The [`Merge`] filter primitive.
-    Merge(Merge),
-    /// The [`SpecularLighting`] filter primitive.
-    SpecularLighting(SpecularLighting),
-    /// The [`DiffuseLighting`] filter primitive.
-    DiffuseLighting(DiffuseLighting),
-    /// The [`ConvolveMatrix`] filter primitive.
-    ConvolveMatrix(ConvolveMatrix),
-    /// The [`DropShadow`] filter primitive.
-    DropShadow(DropShadow),
-    /// The [`Morphology`] filter primitive.
-    Morphology(Morphology),
-    /// The [`Offset`] filter primitive.
-    Offset(Offset),
-    /// The [`Tile`] filter primitive.
-    Tile(Tile),
+/// A type that is wrapped by a variant of [`FilterPrimitive`].
+pub(crate) trait Variant {
+    fn from_primitive(primitive: &mut FilterPrimitive) -> Option<&mut Self>;
 }
 
-macro_rules! delegate_primitive {
-    ($this:expr, $method:ident($($arg:expr),*)) => {
-        match $this {
-            Self::Flood(x) => x.$method($($arg),*),
-            Self::Image(x) => x.$method($($arg),*),
-            Self::GaussianBlur(x) => x.$method($($arg),*),
-            Self::Turbulence(x) => x.$method($($arg),*),
-            Self::ColorMatrix(x) => x.$method($($arg),*),
-            Self::ComponentTransfer(x) => x.$method($($arg),*),
-            Self::DisplacementMap(x) => x.$method($($arg),*),
-            Self::Composite(x) => x.$method($($arg),*),
-            Self::Blend(x) => x.$method($($arg),*),
-            Self::Merge(x) => x.$method($($arg),*),
-            Self::SpecularLighting(x) => x.$method($($arg),*),
-            Self::DiffuseLighting(x) => x.$method($($arg),*),
-            Self::ConvolveMatrix(x) => x.$method($($arg),*),
-            Self::DropShadow(x) => x.$method($($arg),*),
-            Self::Morphology(x) => x.$method($($arg),*),
-            Self::Offset(x) => x.$method($($arg),*),
-            Self::Tile(x) => x.$method($($arg),*),
+/// Defines the filter primitives with the names of their inputs.
+macro_rules! primitives {
+    ($($name:ident [$($input:ident),*],)*) => {
+        /// A step of a filter.
+        #[derive(Debug, Hash, Eq, PartialEq, Clone)]
+        pub(crate) enum FilterPrimitive {
+            $(
+                #[doc = concat!("The [`", stringify!($name), "`] filter primitive.")]
+                $name($name),
+            )*
+        }
+
+        $(
+            impl From<$name> for FilterPrimitive {
+                fn from(value: $name) -> Self {
+                    Self::$name(value)
+                }
+            }
+
+            impl Variant for $name {
+                fn from_primitive(primitive: &mut FilterPrimitive) -> Option<&mut Self> {
+                    match primitive {
+                        FilterPrimitive::$name(primitive) => Some(primitive),
+                        _ => None,
+                    }
+                }
+            }
+        )*
+
+        impl FilterPrimitive {
+            /// Writes the element with a name for its result.
+            pub(crate) fn write_xml(
+                &self,
+                f: &mut Formatter<'_>,
+                result: FilterInput,
+            ) -> std::fmt::Result {
+                match self {
+                    $(Self::$name(primitive) => primitive.write_xml(f, result),)*
+                }
+            }
+
+            pub(crate) fn region_mut(&mut self) -> &mut FilterRegion {
+                match self {
+                    $(Self::$name(primitive) => &mut primitive.region,)*
+                }
+            }
+
+            /// Returns the inputs with their names. The inputs of a [`Merge`]
+            /// have no name.
+            #[cfg(feature = "serde")]
+            pub(crate) fn inputs(&self) -> Vec<(&'static str, Option<FilterInput>)> {
+                match self {
+                    $(Self::$name(_primitive) => {
+                        vec![$((stringify!($input), _primitive.$input)),*]
+                    })*
+                }
+            }
+
+            /// Returns the inputs with their names. The inputs of a [`Merge`]
+            /// have no name.
+            pub(crate) fn inputs_mut(
+                &mut self,
+            ) -> Vec<(&'static str, &mut Option<FilterInput>)> {
+                match self {
+                    $(Self::$name(_primitive) => {
+                        vec![$((stringify!($input), &mut _primitive.$input)),*]
+                    })*
+                }
+            }
         }
     };
 }
 
-impl Display for FilterPrimitive {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        delegate_primitive!(self, fmt(f))
-    }
+primitives! {
+    Flood [],
+    Image [],
+    GaussianBlur [input],
+    Turbulence [],
+    ColorMatrix [input],
+    ComponentTransfer [input],
+    DisplacementMap [input, map],
+    Composite [input, input2],
+    Blend [input, input2],
+    Merge [],
+    SpecularLighting [input],
+    DiffuseLighting [input],
+    ConvolveMatrix [input],
+    DropShadow [input],
+    Morphology [input],
+    Offset [input],
+    Tile [input],
 }
 
-impl ResourceIri for FilterPrimitive {
-    fn iri(&self) -> Iri {
-        delegate_primitive!(self, iri())
-    }
-}
-
-macro_rules! impl_from_primitive {
-    ($($name:ident),* $(,)?) => {
-        $(impl From<$name> for FilterPrimitive {
-            fn from(value: $name) -> Self {
-                Self::$name(value)
+impl FilterPrimitive {
+    /// Moves the inputs of a primitive that is placed after `count` others.
+    pub(crate) fn shift_inputs(&mut self, count: usize) {
+        if let Self::Merge(merge) = self {
+            for input in &mut merge.inputs {
+                input.shift(count);
             }
-        })*
-    };
-}
+        }
 
-impl_from_primitive!(
-    Flood,
-    Image,
-    GaussianBlur,
-    Turbulence,
-    ColorMatrix,
-    ComponentTransfer,
-    DisplacementMap,
-    Composite,
-    Blend,
-    Merge,
-    SpecularLighting,
-    DiffuseLighting,
-    ConvolveMatrix,
-    DropShadow,
-    Morphology,
-    Offset,
-    Tile,
-);
+        for (_, input) in self.inputs_mut() {
+            if let Some(input) = input {
+                input.shift(count);
+            }
+        }
+    }
+}

@@ -21,7 +21,7 @@ pub use offset::*;
 pub use specular_lighting::*;
 pub use tile::*;
 pub use turbulence::*;
-pub use variants::*;
+pub(crate) use variants::*;
 
 mod blend;
 mod builder;

@@ -1,15 +1,14 @@
 use crate::{
     filters::{
         FilterRegion,
-        HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
     macros::properties,
     primitives::{
         CrossOrigin,
+        FilterInput,
         PreserveAspectRatio,
     },
-    svg::ResourceIri,
     utils::{
         ElementWriter,
         Escaped,
@@ -54,18 +53,9 @@ impl Image {
     pub(crate) fn href(&self) -> &str {
         &self.href
     }
-}
 
-impl HasFilterRegion for Image {
-    fn region_mut(&mut self) -> &mut FilterRegion {
-        &mut self.region
-    }
-}
-
-impl ResourceIri for Image {}
-
-impl Display for Image {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    /// Writes the element with a name for its result.
+    pub(crate) fn write_xml(&self, f: &mut Formatter<'_>, result: FilterInput) -> std::fmt::Result {
         ElementWriter::new(f, "feImage")?
             .write(|out| self.region.fmt(out))?
             .attr("href", (Escaped(&self.href),))?
@@ -75,28 +65,28 @@ impl Display for Image {
                 (&self.preserve_aspect_ratio,),
                 !self.preserve_aspect_ratio.is_default(),
             )?
-            .attr("result", (self.iri(),))?
+            .attr("result", (result,))?
             .close()
     }
 }
 
-impl PrimitiveBuilder<'_, Image> {
+impl PrimitiveBuilder<Image> {
     /// Sets the cross-origin policy used when loading the image.
-    pub fn cross_origin<T>(mut self, cross_origin: T) -> Self
+    pub fn cross_origin<T>(self, cross_origin: T) -> Self
     where
         T: Into<Option<CrossOrigin>>,
     {
-        self.inner.cross_origin = cross_origin.into();
-        self
+        let cross_origin = cross_origin.into();
+        self.set(|image| image.cross_origin = cross_origin)
     }
 
     /// Sets how the image is fitted into its subregion.
-    pub fn preserve_aspect_ratio<T>(mut self, value: T) -> Self
+    pub fn preserve_aspect_ratio<T>(self, value: T) -> Self
     where
         T: Into<Option<PreserveAspectRatio>>,
     {
-        self.inner.preserve_aspect_ratio = value.into().unwrap_or_default();
-        self
+        let value = value.into().unwrap_or_default();
+        self.set(|image| image.preserve_aspect_ratio = value)
     }
 }
 
@@ -114,41 +104,31 @@ mod tests {
     #[test]
     fn renders_with_filter_region() {
         let ctx = FilterContext::default();
-        ctx.image("test")
-            .x(0.5)
-            .y(0.6)
-            .width(110)
-            .height(120)
-            .finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.image("test").x(0.5).y(0.6).width(110).height(120);
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"
+            ctx.to_string(),
+            r#"
 <feImage
     x="0.5"
     y="0.6"
     width="110"
     height="120"
     href="test"
-    result="{}"
+    result="result-1"
 />
 "#,
-                node.iri()
-            ),
         );
     }
 
     #[test]
     fn renders() {
         let ctx = FilterContext::default();
-        ctx.image("test").finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.image("test");
 
         assert_xml(
-            node.to_string(),
-            format!(r#"<feImage href="test" result="{}" />"#, node.iri()),
+            ctx.to_string(),
+            r#"<feImage href="test" result="result-1" />"#,
         );
     }
 
@@ -158,22 +138,19 @@ mod tests {
         let cross_origin = CrossOrigin::UseCredentials;
         ctx.image("test")
             .cross_origin(cross_origin)
-            .preserve_aspect_ratio(PreserveAspectRatio::new().align_none())
-            .finish();
-        let node = &ctx.into_primitives()[0];
+            .preserve_aspect_ratio(PreserveAspectRatio::new().align_none());
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
                 r#"
 <feImage
     href="test"
     crossorigin="{cross_origin}"
     preserveAspectRatio="none meet"
-    result="{}"
+    result="result-1"
 />
-"#,
-                node.iri()
+"#
             ),
         );
     }
@@ -181,15 +158,11 @@ mod tests {
     #[test]
     fn escapes_href_only_in_output() {
         let ctx = FilterContext::default();
-        ctx.image("a.png?w=1&h=2").finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.image("a.png?w=1&h=2");
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"<feImage href="a.png?w=1&amp;h=2" result="{}" />"#,
-                node.iri()
-            ),
+            ctx.to_string(),
+            r#"<feImage href="a.png?w=1&amp;h=2" result="result-1" />"#,
         );
     }
 }

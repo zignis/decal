@@ -1,7 +1,6 @@
 use crate::{
     filters::{
         FilterRegion,
-        HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
     macros::properties,
@@ -9,7 +8,6 @@ use crate::{
         ColorInterpolation,
         FilterInput,
     },
-    svg::ResourceIri,
     utils::ElementWriter,
 };
 use smart_default::SmartDefault;
@@ -35,22 +33,16 @@ properties!(Merge {
 impl Merge {
     /// Creates a new [`Merge`] primitive.
     ///
-    /// The primitive produces no output until at least one input is added.
-    pub(crate) fn new() -> Self {
-        Merge::default()
+    /// The primitive produces no output without an input.
+    pub(crate) fn new(inputs: Vec<FilterInput>) -> Self {
+        Merge {
+            inputs,
+            ..Default::default()
+        }
     }
-}
 
-impl HasFilterRegion for Merge {
-    fn region_mut(&mut self) -> &mut FilterRegion {
-        &mut self.region
-    }
-}
-
-impl ResourceIri for Merge {}
-
-impl Display for Merge {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    /// Writes the element with a name for its result.
+    pub(crate) fn write_xml(&self, f: &mut Formatter<'_>, result: FilterInput) -> std::fmt::Result {
         if self.inputs.is_empty() {
             return Ok(());
         }
@@ -58,7 +50,7 @@ impl Display for Merge {
         ElementWriter::new(f, "feMerge")?
             .write(|out| self.region.fmt(out))?
             .attrs(self.color_interpolation.filter_attr())?
-            .attr("result", (self.iri(),))?
+            .attr("result", (result,))?
             .content(|out| {
                 for input in &self.inputs {
                     ElementWriter::new(out, "feMergeNode")?
@@ -72,34 +64,63 @@ impl Display for Merge {
     }
 }
 
-impl PrimitiveBuilder<'_, Merge> {
-    /// Appends a single input to the merge primitive.
-    ///
-    /// Inputs are merged in the order they are added.
-    pub fn input<T>(mut self, input: T) -> Self
-    where
-        T: Into<FilterInput>,
-    {
-        self.inner.inputs.push(input.into());
-        self
-    }
+/// The inputs of a [`Merge`] from bottom to top.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` is not a list of filter inputs",
+    note = "use a tuple for inputs with different types"
+)]
+pub trait MergeInputs {
+    /// Returns the inputs as a list.
+    fn into_inputs(self) -> Vec<FilterInput>;
+}
 
-    /// Appends multiple inputs to the merge primitive.
-    ///
-    /// Inputs are merged in the order they are provided.
-    pub fn inputs<I, T>(mut self, inputs: I) -> Self
-    where
-        I: IntoIterator<Item = T>,
-        T: Into<FilterInput>,
-    {
-        self.inner.inputs.extend(inputs.into_iter().map(Into::into));
-        self
+impl<T> MergeInputs for Vec<T>
+where
+    T: Into<FilterInput>,
+{
+    fn into_inputs(self) -> Vec<FilterInput> {
+        self.into_iter().map(Into::into).collect()
     }
+}
 
+impl<T, const N: usize> MergeInputs for [T; N]
+where
+    T: Into<FilterInput>,
+{
+    fn into_inputs(self) -> Vec<FilterInput> {
+        self.map(Into::into).to_vec()
+    }
+}
+
+macro_rules! impl_merge_inputs {
+    ($(($($name:ident),+);)*) => {$(
+        #[allow(non_snake_case)]
+        impl<$($name),+> MergeInputs for ($($name,)+)
+        where
+            $($name: Into<FilterInput>,)+
+        {
+            fn into_inputs(self) -> Vec<FilterInput> {
+                let ($($name,)+) = self;
+                vec![$($name.into()),+]
+            }
+        }
+    )*};
+}
+
+impl_merge_inputs! {
+    (A, B);
+    (A, B, C);
+    (A, B, C, D);
+    (A, B, C, D, E);
+    (A, B, C, D, E, F);
+    (A, B, C, D, E, F, G);
+    (A, B, C, D, E, F, G, H);
+}
+
+impl PrimitiveBuilder<Merge> {
     /// Sets the color interpolation space used when merging inputs.
-    pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
-        self.inner.color_interpolation = value;
-        self
+    pub fn color_interpolation(self, value: ColorInterpolation) -> Self {
+        self.set(|merge| merge.color_interpolation = value)
     }
 }
 
@@ -117,27 +138,18 @@ mod tests {
     #[test]
     fn renders_with_filter_region() {
         let ctx = FilterContext::default();
-        let input = FilterInput::source_alpha();
+        let input = ctx.source_alpha();
 
-        ctx.merge()
-            .input(input)
-            .x(0.5)
-            .y(0.6)
-            .width(110)
-            .height(120)
-            .finish();
-
-        let node = &ctx.into_primitives()[0];
+        ctx.merge([input]).x(0.5).y(0.6).width(110).height(120);
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
                 r#"
-<feMerge x="0.5" y="0.6" width="110" height="120" result="{}">
+<feMerge x="0.5" y="0.6" width="110" height="120" result="result-1">
     <feMergeNode in="{input}" />
 </feMerge>
-"#,
-                node.iri()
+"#
             ),
         );
     }
@@ -145,27 +157,34 @@ mod tests {
     #[test]
     fn does_not_render_when_empty() {
         let ctx = FilterContext::default();
-        ctx.merge().finish();
-        let node = &ctx.into_primitives()[0];
-        assert!(node.to_string().is_empty());
+        ctx.merge(Vec::<FilterInput>::new());
+        assert!(ctx.to_string().is_empty());
+    }
+
+    #[test]
+    fn converts_different_primitives_for_an_array() {
+        let ctx = FilterContext::default();
+        let flood = ctx.flood();
+        let tile = ctx.tile(None);
+        let inputs = [FilterInput::from(&flood), FilterInput::from(&tile)];
+
+        assert_eq!(inputs.into_inputs(), (flood, tile).into_inputs());
     }
 
     #[test]
     fn renders_with_single_input() {
         let ctx = FilterContext::default();
-        let input = FilterInput::source_graphic();
-        ctx.merge().input(input).finish();
-        let node = &ctx.into_primitives()[0];
+        let input = ctx.source_graphic();
+        ctx.merge([input]);
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
                 r#"
-<feMerge result="{}">
+<feMerge result="result-1">
     <feMergeNode in="{input}" />
 </feMerge>
-"#,
-                node.iri()
+"#
             ),
         );
     }
@@ -174,30 +193,28 @@ mod tests {
     fn renders_with_multiple_inputs() {
         let ctx = FilterContext::default();
 
-        ctx.merge()
-            .input(FilterInput::source_graphic())
-            .input(FilterInput::source_alpha())
-            .inputs([FilterInput::source_alpha(), FilterInput::source_graphic()])
-            .finish();
-
-        let node = &ctx.into_primitives()[0];
+        ctx.merge((
+            ctx.source_graphic(),
+            ctx.source_alpha(),
+            ctx.source_alpha(),
+            ctx.source_graphic(),
+        ));
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
                 r#"
-<feMerge result="{}">
+<feMerge result="result-1">
     <feMergeNode in="{}" />
     <feMergeNode in="{}" />
     <feMergeNode in="{}" />
     <feMergeNode in="{}" />
 </feMerge>
 "#,
-                node.iri(),
-                FilterInput::source_graphic(),
-                FilterInput::source_alpha(),
-                FilterInput::source_alpha(),
-                FilterInput::source_graphic(),
+                ctx.source_graphic(),
+                ctx.source_alpha(),
+                ctx.source_alpha(),
+                ctx.source_graphic(),
             ),
         );
     }
@@ -205,25 +222,19 @@ mod tests {
     #[test]
     fn renders_with_attrs() {
         let ctx = FilterContext::default();
-        let input = FilterInput::source_alpha();
+        let input = ctx.source_alpha();
         let color_interpolation = ColorInterpolation::SRgb;
 
-        ctx.merge()
-            .input(input)
-            .color_interpolation(color_interpolation)
-            .finish();
-
-        let node = &ctx.into_primitives()[0];
+        ctx.merge([input]).color_interpolation(color_interpolation);
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
                 r#"
-<feMerge color-interpolation-filters="{color_interpolation}" result="{}">
+<feMerge color-interpolation-filters="{color_interpolation}" result="result-1">
     <feMergeNode in="{input}" />
 </feMerge>
-"#,
-                node.iri()
+"#
             ),
         );
     }

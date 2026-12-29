@@ -9,20 +9,16 @@ use crate::{
         Properties,
         schema::impl_schema,
     },
-    primitives::{
-        FilterInput,
-        LightSource,
-    },
+    primitives::LightSource,
 };
 use serde::{
     de::MapAccess,
     ser::SerializeMap,
 };
 
-/// Lists the types of the filter primitives with their defaults and the names
-/// of their inputs.
+/// Lists the types of the filter primitives with their defaults.
 macro_rules! primitives {
-    ($($name:tt => $variant:ident($default:expr) [$($input:ident),*],)*) => {
+    ($($name:tt => $variant:ident($default:expr),)*) => {
         pub(super) const PRIMITIVE_TYPES: &[&str] = &[$($name),*];
 
         impl FilterPrimitive {
@@ -39,31 +35,6 @@ macro_rules! primitives {
                 match self {
                     $(Self::$variant(_) => $name,)*
                 }
-            }
-
-            /// Returns the inputs with their keys.
-            pub(super) fn inputs(&self) -> Vec<(&'static str, Option<FilterInput>)> {
-                match self {
-                    $(Self::$variant(_primitive) => {
-                        vec![$((stringify!($input), _primitive.$input)),*]
-                    })*
-                }
-            }
-
-            /// Returns an input with its key.
-            pub(super) fn input_mut(
-                &mut self,
-                key: &str,
-            ) -> Option<(&'static str, &mut Option<FilterInput>)> {
-                match self {
-                    $(Self::$variant(_primitive) => {
-                        $(if key == stringify!($input) {
-                            return Some((stringify!($input), &mut _primitive.$input));
-                        })*
-                    })*
-                }
-
-                None
             }
 
             /// Returns the keys without a default.
@@ -108,7 +79,6 @@ macro_rules! primitives {
             "oneOf": [$(super::schema::primitive_schema(
                 stringify!($variant),
                 $name,
-                &[$(stringify!($input)),*],
                 &$default,
                 generator,
             )),*],
@@ -117,23 +87,23 @@ macro_rules! primitives {
 }
 
 primitives! {
-    "flood" => Flood(Flood::new()) [],
-    "image" => Image(Image::new("")) [],
-    "gaussian_blur" => GaussianBlur(GaussianBlur::new()) [input],
-    "turbulence" => Turbulence(Turbulence::new()) [],
-    "color_matrix" => ColorMatrix(ColorMatrix::new()) [input],
-    "component_transfer" => ComponentTransfer(ComponentTransfer::new()) [input],
-    "displacement_map" => DisplacementMap(DisplacementMap::new()) [input, map],
-    "composite" => Composite(Composite::new()) [input, input2],
-    "blend" => Blend(Blend::new()) [input, input2],
-    MERGE => Merge(Merge::new()) [],
-    "specular_lighting" => SpecularLighting(SpecularLighting::new(no_light())) [input],
-    "diffuse_lighting" => DiffuseLighting(DiffuseLighting::new(no_light())) [input],
-    "convolve_matrix" => ConvolveMatrix(ConvolveMatrix::new(Vec::new())) [input],
-    "drop_shadow" => DropShadow(DropShadow::new()) [input],
-    "morphology" => Morphology(Morphology::new()) [input],
-    "offset" => Offset(Offset::new()) [input],
-    "tile" => Tile(Tile::new()) [input],
+    "flood" => Flood(Flood::default()),
+    "image" => Image(Image::new("")),
+    "gaussian_blur" => GaussianBlur(GaussianBlur::default()),
+    "turbulence" => Turbulence(Turbulence::default()),
+    "color_matrix" => ColorMatrix(ColorMatrix::default()),
+    "component_transfer" => ComponentTransfer(ComponentTransfer::default()),
+    "displacement_map" => DisplacementMap(DisplacementMap::default()),
+    "composite" => Composite(Composite::default()),
+    "blend" => Blend(Blend::default()),
+    MERGE => Merge(Merge::default()),
+    "specular_lighting" => SpecularLighting(SpecularLighting::new(None, no_light())),
+    "diffuse_lighting" => DiffuseLighting(DiffuseLighting::new(None, no_light())),
+    "convolve_matrix" => ConvolveMatrix(ConvolveMatrix::default()),
+    "drop_shadow" => DropShadow(DropShadow::default()),
+    "morphology" => Morphology(Morphology::default()),
+    "offset" => Offset(Offset::default()),
+    "tile" => Tile(Tile::default()),
 }
 
 /// Returns an empty light.

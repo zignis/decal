@@ -37,7 +37,7 @@ pub trait FilterEffects: Drawable {
     /// let scene = decal! {
     ///     Text("hello")
     ///         .fx(Filter::new(|ctx| {
-    ///             ctx.gaussian_blur().std_deviation(5.0).finish();
+    ///             ctx.gaussian_blur(ctx.source_graphic()).std_deviation(5.0);
     ///         }))
     /// };
     /// ```

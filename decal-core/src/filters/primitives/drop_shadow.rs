@@ -1,7 +1,6 @@
 use crate::{
     filters::{
         FilterRegion,
-        HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
     macros::{
@@ -15,7 +14,6 @@ use crate::{
         FilterInput,
         PositiveF32Pair,
     },
-    svg::ResourceIri,
     utils::ElementWriter,
 };
 use smart_default::SmartDefault;
@@ -29,7 +27,7 @@ use strict_num::{
 };
 
 /// The drop shadow filter primitive.
-#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, SmartDefault)]
+#[derive(Debug, Hash, Eq, PartialEq, Clone, SmartDefault)]
 pub struct DropShadow {
     pub(crate) input: Option<FilterInput>,
     #[default(ff32!(2.0))]
@@ -62,21 +60,15 @@ properties!(DropShadow {
 
 impl DropShadow {
     /// Creates a new [`DropShadow`] primitive.
-    pub(crate) fn new() -> Self {
-        DropShadow::default()
+    pub(crate) fn new(input: Option<FilterInput>) -> Self {
+        DropShadow {
+            input,
+            ..Default::default()
+        }
     }
-}
 
-impl HasFilterRegion for DropShadow {
-    fn region_mut(&mut self) -> &mut FilterRegion {
-        &mut self.region
-    }
-}
-
-impl ResourceIri for DropShadow {}
-
-impl Display for DropShadow {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    /// Writes the element with a name for its result.
+    pub(crate) fn write_xml(&self, f: &mut Formatter<'_>, result: FilterInput) -> std::fmt::Result {
         ElementWriter::new(f, "feDropShadow")?
             .write(|out| self.region.fmt(out))?
             .attr("in", self.input.map(|x| (x,)))?
@@ -90,66 +82,54 @@ impl Display for DropShadow {
             .attr("flood-color", self.flood_color.map(|x| (x,)))?
             .attr("flood-opacity", self.flood_opacity)?
             .attrs(self.color_interpolation.filter_attr())?
-            .attr("result", (self.iri(),))?
+            .attr("result", (result,))?
             .close()
     }
 }
 
-impl PrimitiveBuilder<'_, DropShadow> {
-    /// Sets the input for the drop shadow.
-    pub fn input<T>(mut self, input: T) -> Self
-    where
-        T: Into<FilterInput>,
-    {
-        self.inner.input = Some(input.into());
-        self
-    }
-
+impl PrimitiveBuilder<DropShadow> {
     /// Sets the horizontal offset of the shadow.
-    pub fn dx(mut self, dx: f32) -> Self {
-        self.inner.dx = ff32!(dx);
-        self
+    pub fn dx(self, dx: f32) -> Self {
+        self.set(|shadow| shadow.dx = ff32!(dx))
     }
 
     /// Sets the vertical offset of the shadow.
-    pub fn dy(mut self, dy: f32) -> Self {
-        self.inner.dy = ff32!(dy);
-        self
+    pub fn dy(self, dy: f32) -> Self {
+        self.set(|shadow| shadow.dy = ff32!(dy))
     }
 
     /// Sets the standard deviation for the shadow blur.
-    pub fn std_deviation<T>(mut self, std_deviation: T) -> Self
+    pub fn std_deviation<T>(self, std_deviation: T) -> Self
     where
         T: Into<PositiveF32Pair>,
     {
-        self.inner.std_deviation = std_deviation.into();
-        self
+        let std_deviation = std_deviation.into();
+        self.set(|shadow| shadow.std_deviation = std_deviation)
     }
 
     /// Sets the shadow fill color.
-    pub fn flood_color<T>(mut self, color: T) -> Self
+    pub fn flood_color<T>(self, color: T) -> Self
     where
         T: Into<Option<Color>>,
     {
-        self.inner.flood_color = color.into();
-        self
+        let color = color.into();
+        self.set(|shadow| shadow.flood_color = color)
     }
 
     /// Sets the opacity of the shadow color.
     ///
     /// `0.0` is fully transparent and `1.0` is fully opaque.
-    pub fn flood_opacity<T>(mut self, opacity: T) -> Self
+    pub fn flood_opacity<T>(self, opacity: T) -> Self
     where
         T: Into<Option<f32>>,
     {
-        self.inner.flood_opacity = opacity.into().map(|x| nf32!(x));
-        self
+        let opacity = opacity.into().map(|x| nf32!(x));
+        self.set(|shadow| shadow.flood_opacity = opacity)
     }
 
     /// Sets the color interpolation space used during filtering.
-    pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
-        self.inner.color_interpolation = value;
-        self
+    pub fn color_interpolation(self, value: ColorInterpolation) -> Self {
+        self.set(|shadow| shadow.color_interpolation = value)
     }
 }
 
@@ -167,56 +147,39 @@ mod tests {
     #[test]
     fn renders_with_filter_region() {
         let ctx = FilterContext::default();
-        ctx.drop_shadow()
-            .x(0.5)
-            .y(0.6)
-            .width(110)
-            .height(120)
-            .finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.drop_shadow(None).x(0.5).y(0.6).width(110).height(120);
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"<feDropShadow x="0.5" y="0.6" width="110" height="120" result="{}" />"#,
-                node.iri()
-            ),
+            ctx.to_string(),
+            r#"<feDropShadow x="0.5" y="0.6" width="110" height="120" result="result-1" />"#,
         );
     }
 
     #[test]
     fn renders() {
         let ctx = FilterContext::default();
-        ctx.drop_shadow().finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.drop_shadow(None);
 
-        assert_xml(
-            node.to_string(),
-            format!(r#"<feDropShadow result="{}" />"#, node.iri()),
-        );
+        assert_xml(ctx.to_string(), r#"<feDropShadow result="result-1" />"#);
     }
 
     #[test]
     fn renders_with_attrs() {
         let ctx = FilterContext::default();
-        let input = FilterInput::source_graphic();
+        let input = ctx.source_graphic();
         let color = Color::rgb(10, 15, 20);
         let color_interpolation = ColorInterpolation::SRgb;
 
-        ctx.drop_shadow()
-            .input(input)
+        ctx.drop_shadow(input)
             .dx(3.0)
             .dy(5.0)
             .std_deviation((2.5, 3.5))
             .flood_color(color)
             .flood_opacity(0.4)
-            .color_interpolation(color_interpolation)
-            .finish();
-
-        let node = &ctx.into_primitives()[0];
+            .color_interpolation(color_interpolation);
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
                 r#"
 <feDropShadow
@@ -227,10 +190,9 @@ mod tests {
     flood-color="{color}"
     flood-opacity="0.4"
     color-interpolation-filters="{color_interpolation}"
-    result="{}"
+    result="result-1"
 />
-"#,
-                node.iri()
+"#
             ),
         );
     }

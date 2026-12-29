@@ -1,15 +1,16 @@
 use crate::{
     filters::{
         FilterRegion,
-        HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
     macros::{
         nf32,
         properties,
     },
-    primitives::Color,
-    svg::ResourceIri,
+    primitives::{
+        Color,
+        FilterInput,
+    },
     utils::ElementWriter,
 };
 use smart_default::SmartDefault;
@@ -20,7 +21,7 @@ use std::fmt::{
 use strict_num::NormalizedF32;
 
 /// The flood filter primitive.
-#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, SmartDefault)]
+#[derive(Debug, Hash, Eq, PartialEq, Clone, SmartDefault)]
 pub struct Flood {
     #[default(Color::rgb(0, 0, 0))]
     color: Color,
@@ -37,22 +38,8 @@ properties!(Flood {
 });
 
 impl Flood {
-    /// Creates a new [`Flood`] primitive.
-    pub(crate) fn new() -> Self {
-        Flood::default()
-    }
-}
-
-impl HasFilterRegion for Flood {
-    fn region_mut(&mut self) -> &mut FilterRegion {
-        &mut self.region
-    }
-}
-
-impl ResourceIri for Flood {}
-
-impl Display for Flood {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    /// Writes the element with a name for its result.
+    pub(crate) fn write_xml(&self, f: &mut Formatter<'_>, result: FilterInput) -> std::fmt::Result {
         ElementWriter::new(f, "feFlood")?
             .write(|out| self.region.fmt(out))?
             .attr("flood-color", (self.color,))?
@@ -61,24 +48,22 @@ impl Display for Flood {
                 self.opacity,
                 self.opacity != NormalizedF32::ONE,
             )?
-            .attr("result", (self.iri(),))?
+            .attr("result", (result,))?
             .close()
     }
 }
 
-impl PrimitiveBuilder<'_, Flood> {
+impl PrimitiveBuilder<Flood> {
     /// Sets the flood fill color.
-    pub fn color(mut self, color: Color) -> Self {
-        self.inner.color = color;
-        self
+    pub fn color(self, color: Color) -> Self {
+        self.set(|flood| flood.color = color)
     }
 
     /// Sets the opacity of the flood fill.
     ///
     /// `0.0` is fully transparent and `1.0` is fully opaque.
-    pub fn opacity(mut self, opacity: f32) -> Self {
-        self.inner.opacity = nf32!(opacity);
-        self
+    pub fn opacity(self, opacity: f32) -> Self {
+        self.set(|flood| flood.opacity = nf32!(opacity))
     }
 }
 
@@ -96,11 +81,10 @@ mod tests {
     #[test]
     fn renders_with_filter_region() {
         let ctx = FilterContext::default();
-        ctx.flood().x(0.5).y(0.6).width(110).height(120).finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.flood().x(0.5).y(0.6).width(110).height(120);
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
                 r#"
 <feFlood
@@ -109,11 +93,10 @@ mod tests {
     width="110"
     height="120"
     flood-color="{}"
-    result="{}"
+    result="result-1"
 />
 "#,
-                Color::rgb(0, 0, 0),
-                node.iri()
+                Color::rgb(0, 0, 0)
             ),
         );
     }
@@ -121,15 +104,13 @@ mod tests {
     #[test]
     fn renders() {
         let ctx = FilterContext::default();
-        ctx.flood().finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.flood();
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
-                r#"<feFlood flood-color="{}" result="{}" />"#,
-                Color::rgb(0, 0, 0),
-                node.iri()
+                r#"<feFlood flood-color="{}" result="result-1" />"#,
+                Color::rgb(0, 0, 0)
             ),
         );
     }
@@ -138,20 +119,18 @@ mod tests {
     fn renders_with_attrs() {
         let ctx = FilterContext::default();
         let color = Color::rgb(10, 15, 20);
-        ctx.flood().color(color).opacity(0.5).finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.flood().color(color).opacity(0.5);
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
                 r#"
 <feFlood
     flood-color="{color}"
     flood-opacity="0.5"
-    result="{}"
+    result="result-1"
 />
-"#,
-                node.iri()
+"#
             ),
         );
     }

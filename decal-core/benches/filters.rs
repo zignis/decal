@@ -20,43 +20,26 @@ pub(crate) fn bench(c: &mut Criterion) {
                 .background(rgb(0x000))
                 .fx(
                     Filter::new(|ctx| {
-                        ctx.composite()
-                            .input(
-                                ctx.specular_lighting(LightSource::distant_light(225.0, 35.0))
-                                    .input(
-                                        ctx.turbulence()
-                                            .fractal_noise()
-                                            .base_freq(0.1)
-                                            .num_octaves(4)
-                                            .finish(),
-                                    )
-                                    .surface_scale(5.0)
-                                    .specular_exponent(20.0)
-                                    .lighting_color(rgb((255, 240, 200)))
-                                    .finish(),
-                            )
-                            .input2(FilterInput::source_alpha())
-                            .operator(CompositeOperator::r#in())
-                            .finish();
+                        let noise = ctx.turbulence().fractal_noise().base_freq(0.1).num_octaves(4);
+                        let shine = ctx
+                            .specular_lighting(noise, LightSource::distant_light(225.0, 35.0))
+                            .surface_scale(5.0)
+                            .specular_exponent(20.0)
+                            .lighting_color(rgb((255, 240, 200)));
+
+                        ctx.composite(shine, ctx.source_alpha()).operator(CompositeOperator::In);
                     })
                 )
         }
             .size((400, 400))
             .background(rgb(0x336699))
             .fx(Filter::new(|ctx| {
-                ctx.displacement_map()
-                    .input(FilterInput::source_graphic())
-                    .map(
-                        ctx.turbulence()
-                            .base_freq((0.05, 0.05))
-                            .num_octaves(3)
-                            .fractal_noise()
-                            .finish()
-                    )
+                let noise = ctx.turbulence().base_freq((0.05, 0.05)).num_octaves(3).fractal_noise();
+
+                ctx.displacement_map(ctx.source_graphic(), noise)
                     .scale(20.0)
                     .x_channel(ChannelSelector::R)
-                    .y_channel(ChannelSelector::G)
-                    .finish();
+                    .y_channel(ChannelSelector::G);
             }))
     };
 

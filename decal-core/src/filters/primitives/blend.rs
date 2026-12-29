@@ -1,7 +1,6 @@
 use crate::{
     filters::{
         FilterRegion,
-        HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
     macros::properties,
@@ -10,7 +9,6 @@ use crate::{
         ColorInterpolation,
         FilterInput,
     },
-    svg::ResourceIri,
     utils::{
         ElementWriter,
         IsDefault,
@@ -23,7 +21,7 @@ use std::fmt::{
 };
 
 /// The blend filter primitive.
-#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, SmartDefault)]
+#[derive(Debug, Hash, Eq, PartialEq, Clone, SmartDefault)]
 pub struct Blend {
     pub(crate) input: Option<FilterInput>,
     pub(crate) input2: Option<FilterInput>,
@@ -42,21 +40,16 @@ properties!(Blend {
 
 impl Blend {
     /// Creates a new [`Blend`] primitive.
-    pub(crate) fn new() -> Self {
-        Blend::default()
+    pub(crate) fn new(input: Option<FilterInput>, input2: Option<FilterInput>) -> Self {
+        Blend {
+            input,
+            input2,
+            ..Default::default()
+        }
     }
-}
 
-impl HasFilterRegion for Blend {
-    fn region_mut(&mut self) -> &mut FilterRegion {
-        &mut self.region
-    }
-}
-
-impl ResourceIri for Blend {}
-
-impl Display for Blend {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    /// Writes the element with a name for its result.
+    pub(crate) fn write_xml(&self, f: &mut Formatter<'_>, result: FilterInput) -> std::fmt::Result {
         ElementWriter::new(f, "feBlend")?
             .write(|out| self.region.fmt(out))?
             .attrs([
@@ -65,40 +58,20 @@ impl Display for Blend {
             ])?
             .attr_if("mode", (self.mode,), !self.mode.is_default())?
             .attrs(self.color_interpolation.filter_attr())?
-            .attr("result", (self.iri(),))?
+            .attr("result", (result,))?
             .close()
     }
 }
 
-impl PrimitiveBuilder<'_, Blend> {
-    /// Sets the first input for the blend operation.
-    pub fn input<T>(mut self, input: T) -> Self
-    where
-        T: Into<FilterInput>,
-    {
-        self.inner.input = Some(input.into());
-        self
-    }
-
-    /// Sets the second input for the blend operation.
-    pub fn input2<T>(mut self, input2: T) -> Self
-    where
-        T: Into<FilterInput>,
-    {
-        self.inner.input2 = Some(input2.into());
-        self
-    }
-
+impl PrimitiveBuilder<Blend> {
     /// Sets the blend mode used to combine the two inputs.
-    pub fn mode(mut self, mode: BlendMode) -> Self {
-        self.inner.mode = mode;
-        self
+    pub fn mode(self, mode: BlendMode) -> Self {
+        self.set(|blend| blend.mode = mode)
     }
 
     /// Sets the color interpolation space used during blending.
-    pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
-        self.inner.color_interpolation = value;
-        self
+    pub fn color_interpolation(self, value: ColorInterpolation) -> Self {
+        self.set(|blend| blend.color_interpolation = value)
     }
 }
 
@@ -116,49 +89,36 @@ mod tests {
     #[test]
     fn renders_with_filter_region() {
         let ctx = FilterContext::default();
-        ctx.blend().x(0.5).y(0.6).width(110).height(120).finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.blend(None, None).x(0.5).y(0.6).width(110).height(120);
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"<feBlend x="0.5" y="0.6" width="110" height="120" result="{}" />"#,
-                node.iri()
-            ),
+            ctx.to_string(),
+            r#"<feBlend x="0.5" y="0.6" width="110" height="120" result="result-1" />"#,
         );
     }
 
     #[test]
     fn renders() {
         let ctx = FilterContext::default();
-        ctx.blend().finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.blend(None, None);
 
-        assert_xml(
-            node.to_string(),
-            format!(r#"<feBlend result="{}" />"#, node.iri()),
-        );
+        assert_xml(ctx.to_string(), r#"<feBlend result="result-1" />"#);
     }
 
     #[test]
     fn renders_with_attrs() {
         let ctx = FilterContext::default();
-        let input = FilterInput::source_graphic();
-        let input2 = FilterInput::source_alpha();
+        let input = ctx.source_graphic();
+        let input2 = ctx.source_alpha();
         let mode = BlendMode::Multiply;
         let color_interpolation = ColorInterpolation::SRgb;
 
-        ctx.blend()
-            .input(input)
-            .input2(input2)
+        ctx.blend(input, input2)
             .mode(mode)
-            .color_interpolation(color_interpolation)
-            .finish();
-
-        let node = &ctx.into_primitives()[0];
+            .color_interpolation(color_interpolation);
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
                 r#"
 <feBlend
@@ -166,10 +126,9 @@ mod tests {
     in2="{input2}"
     mode="{mode}"
     color-interpolation-filters="{color_interpolation}"
-    result="{}"
+    result="result-1"
 />
-"#,
-                node.iri()
+"#
             ),
         );
     }

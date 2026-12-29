@@ -1,15 +1,14 @@
 use crate::{
     filters::{
         FilterRegion,
-        HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
     macros::properties,
     primitives::{
         ColorInterpolation,
+        FilterInput,
         PositiveF32Pair,
     },
-    svg::ResourceIri,
     utils::{
         ElementWriter,
         IsDefault,
@@ -42,7 +41,7 @@ pub enum TurbulenceType {
 impl IsDefault for TurbulenceType {}
 
 /// The turbulence filter primitive.
-#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, SmartDefault)]
+#[derive(Debug, Hash, Eq, PartialEq, Clone, SmartDefault)]
 pub struct Turbulence {
     base_freq: PositiveF32Pair,
     #[default(1)]
@@ -68,22 +67,8 @@ properties!(Turbulence {
 });
 
 impl Turbulence {
-    /// Creates a new [`Turbulence`] primitive.
-    pub(crate) fn new() -> Self {
-        Turbulence::default()
-    }
-}
-
-impl HasFilterRegion for Turbulence {
-    fn region_mut(&mut self) -> &mut FilterRegion {
-        &mut self.region
-    }
-}
-
-impl ResourceIri for Turbulence {}
-
-impl Display for Turbulence {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    /// Writes the element with a name for its result.
+    pub(crate) fn write_xml(&self, f: &mut Formatter<'_>, result: FilterInput) -> std::fmt::Result {
         ElementWriter::new(f, "feTurbulence")?
             .write(|out| self.region.fmt(out))?
             .attr_if("type", (self.kind,), !self.kind.is_default())?
@@ -91,49 +76,44 @@ impl Display for Turbulence {
             .attr_if("baseFrequency", self.base_freq, !self.base_freq.is_zero())?
             .attr_if("numOctaves", (self.num_octaves,), self.num_octaves != 1)?
             .attrs(self.color_interpolation.filter_attr())?
-            .attr("result", (self.iri(),))?
+            .attr("result", (result,))?
             .close()
     }
 }
 
-impl PrimitiveBuilder<'_, Turbulence> {
+impl PrimitiveBuilder<Turbulence> {
     /// Sets the base frequency of the turbulence noise.
-    pub fn base_freq<T>(mut self, base_freq: T) -> Self
+    pub fn base_freq<T>(self, base_freq: T) -> Self
     where
         T: Into<PositiveF32Pair>,
     {
-        self.inner.base_freq = base_freq.into();
-        self
+        let base_freq = base_freq.into();
+        self.set(|turbulence| turbulence.base_freq = base_freq)
     }
 
     /// Sets the number of octaves used to generate the noise.
-    pub fn num_octaves(mut self, num_octaves: u64) -> Self {
-        self.inner.num_octaves = num_octaves;
-        self
+    pub fn num_octaves(self, num_octaves: u64) -> Self {
+        self.set(|turbulence| turbulence.num_octaves = num_octaves)
     }
 
     /// Sets the seed used for noise generation.
-    pub fn seed(mut self, seed: u64) -> Self {
-        self.inner.seed = seed;
-        self
+    pub fn seed(self, seed: u64) -> Self {
+        self.set(|turbulence| turbulence.seed = seed)
     }
 
     /// Sets the turbulence function type.
-    pub fn kind(mut self, kind: TurbulenceType) -> Self {
-        self.inner.kind = kind;
-        self
+    pub fn kind(self, kind: TurbulenceType) -> Self {
+        self.set(|turbulence| turbulence.kind = kind)
     }
 
     /// Configures the turbulence to use fractal noise.
-    pub fn fractal_noise(mut self) -> Self {
-        self.inner.kind = TurbulenceType::FractalNoise;
-        self
+    pub fn fractal_noise(self) -> Self {
+        self.set(|turbulence| turbulence.kind = TurbulenceType::FractalNoise)
     }
 
     /// Sets the color interpolation space used during filtering.
-    pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
-        self.inner.color_interpolation = value;
-        self
+    pub fn color_interpolation(self, value: ColorInterpolation) -> Self {
+        self.set(|turbulence| turbulence.color_interpolation = value)
     }
 }
 
@@ -151,33 +131,20 @@ mod tests {
     #[test]
     fn renders_with_filter_region() {
         let ctx = FilterContext::default();
-        ctx.turbulence()
-            .x(0.5)
-            .y(0.6)
-            .width(110)
-            .height(120)
-            .finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.turbulence().x(0.5).y(0.6).width(110).height(120);
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"<feTurbulence x="0.5" y="0.6" width="110" height="120" result="{}" />"#,
-                node.iri()
-            ),
+            ctx.to_string(),
+            r#"<feTurbulence x="0.5" y="0.6" width="110" height="120" result="result-1" />"#,
         );
     }
 
     #[test]
     fn renders() {
         let ctx = FilterContext::default();
-        ctx.turbulence().finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.turbulence();
 
-        assert_xml(
-            node.to_string(),
-            format!(r#"<feTurbulence result="{}" />"#, node.iri()),
-        );
+        assert_xml(ctx.to_string(), r#"<feTurbulence result="result-1" />"#);
     }
 
     #[test]
@@ -191,13 +158,10 @@ mod tests {
             .num_octaves(64)
             .seed(92)
             .kind(kind)
-            .color_interpolation(color_interpolation)
-            .finish();
-
-        let node = &ctx.into_primitives()[0];
+            .color_interpolation(color_interpolation);
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
                 r#"
 <feTurbulence
@@ -206,10 +170,9 @@ mod tests {
     seed="92"
     type="{kind}"
     color-interpolation-filters="{color_interpolation}"
-    result="{}"
+    result="result-1"
 />
-"#,
-                node.iri()
+"#
             ),
         );
     }

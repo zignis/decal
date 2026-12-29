@@ -1,7 +1,6 @@
 use crate::{
     filters::{
         FilterRegion,
-        HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
     macros::{
@@ -12,7 +11,6 @@ use crate::{
         ColorInterpolation,
         FilterInput,
     },
-    svg::ResourceIri,
     utils::{
         ElementWriter,
         IsDefault,
@@ -25,24 +23,20 @@ use std::fmt::{
 };
 use strict_num::FiniteF32;
 
-/// How two inputs of a filter are combined.
+/// How the inputs of a [`Composite`] are combined.
+///
+/// # Reference
+///
+/// <https://www.w3.org/TR/filter-effects-1/#element-attrdef-fecomposite-operator>
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default, strum::Display)]
 #[strum(serialize_all = "lowercase")]
 #[cfg_attr(
     feature = "serde",
     derive(serde::Serialize, serde::Deserialize),
-    serde(
-        rename_all = "snake_case",
-        deny_unknown_fields,
-        expecting = "an object"
-    )
+    serde(rename_all = "snake_case", expecting = "an object")
 )]
-#[cfg_attr(
-    feature = "schemars",
-    derive(schemars::JsonSchema),
-    schemars(rename = "CompositeOperator")
-)]
-enum CompositeOperatorInner {
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
+pub enum CompositeOperator {
     /// Places `input` over `input2`.
     #[default]
     Over,
@@ -57,67 +51,38 @@ enum CompositeOperatorInner {
     /// Adds the inputs.
     Lighter,
     /// Calculates `k1 * input * input2 + k2 * input + k3 * input2 + k4`.
-    Arithmetic {
-        /// The factor of the product of both inputs.
-        #[cfg_attr(feature = "serde", serde(with = "crate::json::Number::<FiniteF32>"))]
-        k1: FiniteF32,
-        /// The factor of `input`.
-        #[cfg_attr(feature = "serde", serde(with = "crate::json::Number::<FiniteF32>"))]
-        k2: FiniteF32,
-        /// The factor of `input2`.
-        #[cfg_attr(feature = "serde", serde(with = "crate::json::Number::<FiniteF32>"))]
-        k3: FiniteF32,
-        /// The number that is added to the result.
-        #[cfg_attr(feature = "serde", serde(with = "crate::json::Number::<FiniteF32>"))]
-        k4: FiniteF32,
-    },
+    Arithmetic(Coefficients),
 }
 
-impl IsDefault for CompositeOperatorInner {}
+/// The numbers of an arithmetic operator.
+#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Serialize, serde::Deserialize),
+    serde(deny_unknown_fields, expecting = "an object")
+)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema), schemars(inline))]
+pub struct Coefficients {
+    /// The factor of the product of both inputs.
+    #[cfg_attr(feature = "serde", serde(with = "crate::json::Number::<FiniteF32>"))]
+    k1: FiniteF32,
+    /// The factor of `input`.
+    #[cfg_attr(feature = "serde", serde(with = "crate::json::Number::<FiniteF32>"))]
+    k2: FiniteF32,
+    /// The factor of `input2`.
+    #[cfg_attr(feature = "serde", serde(with = "crate::json::Number::<FiniteF32>"))]
+    k3: FiniteF32,
+    /// The number that is added to the result.
+    #[cfg_attr(feature = "serde", serde(with = "crate::json::Number::<FiniteF32>"))]
+    k4: FiniteF32,
+}
 
-/// The composite operator.
-#[derive(Debug, Copy, Clone, Default)]
-pub struct CompositeOperator(CompositeOperatorInner);
+impl IsDefault for CompositeOperator {}
 
 impl CompositeOperator {
-    /// Creates an `over` composite operator.
-    pub const fn over() -> Self {
-        Self(CompositeOperatorInner::Over)
-    }
-
-    /// Creates an `in` composite operator.
-    pub const fn r#in() -> Self {
-        Self(CompositeOperatorInner::In)
-    }
-
-    /// Creates an `out` composite operator.
-    pub const fn out() -> Self {
-        Self(CompositeOperatorInner::Out)
-    }
-
-    /// Creates an `atop` composite operator.
-    pub const fn atop() -> Self {
-        Self(CompositeOperatorInner::Atop)
-    }
-
-    /// Creates an `xor` composite operator.
-    pub const fn xor() -> Self {
-        Self(CompositeOperatorInner::Xor)
-    }
-
-    /// Creates an `lighter` composite operator.
-    pub const fn lighter() -> Self {
-        Self(CompositeOperatorInner::Lighter)
-    }
-
-    /// Creates an `arithmetic` composite operator.
-    ///
-    /// - `k1`: The first arithmetic coefficient.
-    /// - `k2`: The second arithmetic coefficient.
-    /// - `k3`: The third arithmetic coefficient.
-    /// - `k4`: The fourth arithmetic coefficient.
+    /// Copmutes `k1 * input * input2 + k2 * input + k3 * input2 + k4`.
     pub fn arithmetic(k1: f32, k2: f32, k3: f32, k4: f32) -> Self {
-        Self(CompositeOperatorInner::Arithmetic {
+        Self::Arithmetic(Coefficients {
             k1: ff32!(k1),
             k2: ff32!(k2),
             k3: ff32!(k3),
@@ -127,11 +92,11 @@ impl CompositeOperator {
 }
 
 /// The composite filter primitive.
-#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, SmartDefault)]
+#[derive(Debug, Hash, Eq, PartialEq, Clone, SmartDefault)]
 pub struct Composite {
     pub(crate) input: Option<FilterInput>,
     pub(crate) input2: Option<FilterInput>,
-    operator: CompositeOperatorInner,
+    operator: CompositeOperator,
     pub(crate) region: FilterRegion,
     #[default(ColorInterpolation::LinearRgb)]
     color_interpolation: ColorInterpolation,
@@ -146,21 +111,16 @@ properties!(Composite {
 
 impl Composite {
     /// Creates a new [`Composite`] primitive.
-    pub(crate) fn new() -> Self {
-        Composite::default()
+    pub(crate) fn new(input: Option<FilterInput>, input2: Option<FilterInput>) -> Self {
+        Composite {
+            input,
+            input2,
+            ..Default::default()
+        }
     }
-}
 
-impl HasFilterRegion for Composite {
-    fn region_mut(&mut self) -> &mut FilterRegion {
-        &mut self.region
-    }
-}
-
-impl ResourceIri for Composite {}
-
-impl Display for Composite {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    /// Writes the element with a name for its result.
+    pub(crate) fn write_xml(&self, f: &mut Formatter<'_>, result: FilterInput) -> std::fmt::Result {
         let mut composite = ElementWriter::new(f, "feComposite")?
             .write(|out| self.region.fmt(out))?
             .attrs([
@@ -169,46 +129,26 @@ impl Display for Composite {
             ])?
             .attr_if("operator", (self.operator,), !self.operator.is_default())?;
 
-        if let CompositeOperatorInner::Arithmetic { k1, k2, k3, k4 } = self.operator {
+        if let CompositeOperator::Arithmetic(Coefficients { k1, k2, k3, k4 }) = self.operator {
             composite = composite.attrs([("k1", k1), ("k2", k2), ("k3", k3), ("k4", k4)])?;
         }
 
         composite
             .attrs(self.color_interpolation.filter_attr())?
-            .attr("result", (self.iri(),))?
+            .attr("result", (result,))?
             .close()
     }
 }
 
-impl PrimitiveBuilder<'_, Composite> {
-    /// Sets the first input for the composite operation.
-    pub fn input<T>(mut self, input: T) -> Self
-    where
-        T: Into<FilterInput>,
-    {
-        self.inner.input = Some(input.into());
-        self
-    }
-
-    /// Sets the second input for the composite operation.
-    pub fn input2<T>(mut self, input2: T) -> Self
-    where
-        T: Into<FilterInput>,
-    {
-        self.inner.input2 = Some(input2.into());
-        self
-    }
-
+impl PrimitiveBuilder<Composite> {
     /// Sets the composite operator.
-    pub fn operator(mut self, operator: CompositeOperator) -> Self {
-        self.inner.operator = operator.0;
-        self
+    pub fn operator(self, operator: CompositeOperator) -> Self {
+        self.set(|composite| composite.operator = operator)
     }
 
     /// Sets the color interpolation space used during compositing.
-    pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
-        self.inner.color_interpolation = value;
-        self
+    pub fn color_interpolation(self, value: ColorInterpolation) -> Self {
+        self.set(|composite| composite.color_interpolation = value)
     }
 }
 
@@ -226,92 +166,71 @@ mod tests {
     #[test]
     fn renders_with_filter_region() {
         let ctx = FilterContext::default();
-        ctx.composite()
+        ctx.composite(None, None)
             .x(0.5)
             .y(0.6)
             .width(110)
-            .height(120)
-            .finish();
-        let node = &ctx.into_primitives()[0];
+            .height(120);
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"<feComposite x="0.5" y="0.6" width="110" height="120" result="{}" />"#,
-                node.iri()
-            ),
+            ctx.to_string(),
+            r#"<feComposite x="0.5" y="0.6" width="110" height="120" result="result-1" />"#,
         );
     }
 
     #[test]
     fn renders() {
         let ctx = FilterContext::default();
-        ctx.composite().finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.composite(None, None);
 
-        assert_xml(
-            node.to_string(),
-            format!(r#"<feComposite result="{}" />"#, node.iri()),
-        );
+        assert_xml(ctx.to_string(), r#"<feComposite result="result-1" />"#);
     }
 
     #[test]
     fn renders_with_arithmetic_operator() {
         let ctx = FilterContext::default();
-        ctx.composite()
-            .operator(CompositeOperator::arithmetic(0.1, 0.2, 0.3, 0.4))
-            .finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.composite(None, None)
+            .operator(CompositeOperator::arithmetic(0.1, 0.2, 0.3, 0.4));
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"
+            ctx.to_string(),
+            r#"
 <feComposite
     operator="arithmetic"
     k1="0.1"
     k2="0.2"
     k3="0.3"
     k4="0.4"
-    result="{}"
+    result="result-1"
 />
 "#,
-                node.iri()
-            ),
         );
     }
 
     #[test]
     fn renders_with_attrs() {
         let ctx = FilterContext::default();
-        let input = FilterInput::source_graphic();
-        let input2 = FilterInput::source_alpha();
-        let operator = CompositeOperator::atop();
+        let input = ctx.source_graphic();
+        let input2 = ctx.source_alpha();
+        let operator = CompositeOperator::Atop;
         let color_interpolation = ColorInterpolation::SRgb;
 
-        ctx.composite()
-            .input(input)
-            .input2(input2)
+        ctx.composite(input, input2)
             .operator(operator)
-            .color_interpolation(color_interpolation)
-            .finish();
-
-        let node = &ctx.into_primitives()[0];
+            .color_interpolation(color_interpolation);
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
                 r#"
 <feComposite
     in="{input}"
     in2="{input2}"
-    operator="{}"
+    operator="{operator}"
     color-interpolation-filters="{color_interpolation}"
-    result="{}"
+    result="result-1"
 />
-"#,
-                operator.0,
-                node.iri()
+"#
             ),
         );
     }

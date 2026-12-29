@@ -15,10 +15,6 @@ use crate::{
         FilterInput,
         FilterInputInner,
     },
-    svg::{
-        Iri,
-        ResourceIri,
-    },
 };
 use serde::{
     Deserialize,
@@ -67,29 +63,24 @@ impl Serialize for PrimitivesRef<'_> {
             }
         }
 
-        let mut results = Vec::new();
         let mut list = serializer.serialize_seq(Some(self.0.len()))?;
 
-        for primitive in self.0 {
-            let result = primitive.iri();
-
+        for (idx, primitive) in self.0.iter().enumerate() {
             list.serialize_element(&PrimitiveRef {
                 primitive,
-                results: &results,
-                is_used: inputs.contains(&FilterInput::reference(result)),
+                idx,
+                is_used: inputs.contains(&FilterInput::result(idx)),
             })?;
-
-            results.push(result);
         }
 
         list.end()
     }
 }
 
-/// A primitive with the results of the primitives before it.
+/// A primitive with its position in the filter.
 struct PrimitiveRef<'a> {
     primitive: &'a FilterPrimitive,
-    results: &'a [Iri],
+    idx: usize,
     /// Whether a later primitive uses the result.
     is_used: bool,
 }
@@ -103,19 +94,12 @@ impl PrimitiveRef<'_> {
         match input.0 {
             FilterInputInner::SourceGraphic => Ok(SOURCE_GRAPHIC.to_string()),
             FilterInputInner::SourceAlpha => Ok(SOURCE_ALPHA.to_string()),
-            FilterInputInner::Reference(iri) => {
-                match self.results.iter().rposition(|&result| result == iri) {
-                    Some(idx) => Ok(result_name(idx)),
-                    None => Err(E::custom("a filter uses the primitive of another filter")),
-                }
+            FilterInputInner::Result(idx) if idx < self.idx => Ok(input.to_string()),
+            FilterInputInner::Result(_) => {
+                Err(E::custom("a filter uses the primitive of another filter"))
             }
         }
     }
-}
-
-/// Returns the name for the result of a primitive.
-fn result_name(idx: usize) -> String {
-    format!("result_{}", idx + 1)
 }
 
 impl Serialize for PrimitiveRef<'_> {
@@ -153,7 +137,7 @@ impl Serialize for PrimitiveRef<'_> {
         self.primitive.write(&mut object)?;
 
         if self.is_used {
-            object.serialize_entry(RESULT, &result_name(self.results.len()))?;
+            object.serialize_entry(RESULT, &FilterInput::result(self.idx).to_string())?;
         }
 
         object.end()
@@ -194,7 +178,7 @@ impl<'de> Visitor<'de> for PrimitivesVisitor {
 
         while let Some((primitive, result)) = list.next_element_seed(PrimitiveSeed(&results))? {
             if let Some(name) = result {
-                let input = FilterInput::reference(primitive.iri());
+                let input = FilterInput::result(primitives.len());
                 results.0.push((name, input));
             }
 
@@ -215,8 +199,8 @@ impl Results {
         E: Error,
     {
         match name {
-            SOURCE_GRAPHIC => return Ok(FilterInput::source_graphic()),
-            SOURCE_ALPHA => return Ok(FilterInput::source_alpha()),
+            SOURCE_GRAPHIC => return Ok(FilterInput::SOURCE_GRAPHIC),
+            SOURCE_ALPHA => return Ok(FilterInput::SOURCE_ALPHA),
             _ => {}
         }
 
@@ -257,17 +241,19 @@ impl Results {
             return Ok(true);
         }
 
-        let Some((key, input)) = primitive.input_mut(key) else {
-            return Ok(false);
-        };
+        for (name, input) in primitive.inputs_mut() {
+            if name == key {
+                keys.add(name)?;
 
-        keys.add(key)?;
+                if let Some(result) = object.next_value::<Option<String>>()? {
+                    *input = Some(self.input(&result)?);
+                }
 
-        if let Some(name) = object.next_value::<Option<String>>()? {
-            *input = Some(self.input(&name)?);
+                return Ok(true);
+            }
         }
 
-        Ok(true)
+        Ok(false)
     }
 }
 

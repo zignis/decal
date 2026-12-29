@@ -10,6 +10,7 @@ use crate::{
     macros::properties,
     primitives::{
         ColorInterpolation,
+        FilterInput,
         FilterUnits,
         PrimitiveUnits,
         Rect,
@@ -22,18 +23,15 @@ use crate::{
     },
 };
 use smart_default::SmartDefault;
-use std::{
-    fmt::{
-        Display,
-        Formatter,
-    },
-    hash::Hash,
+use std::fmt::{
+    Display,
+    Formatter,
 };
 
 #[cfg(feature = "serde")]
 mod json;
 
-/// The container for one or more [`FilterPrimitive`].
+/// The container for one or more filter primitives.
 #[derive(Debug, Hash, Eq, PartialEq, Clone, SmartDefault)]
 pub struct Filter {
     pub(crate) filter_units: FilterUnits,
@@ -56,43 +54,32 @@ properties!(Filter {
 });
 
 impl Filter {
-    /// Creates a new [`Filter`] by executing a builder function on a
-    /// [`FilterContext`].
+    /// Creates a custom filter.
     ///
-    /// The provided closure receives a mutable reference to a
-    /// [`FilterContext`], which is used to construct and configure filter
-    /// primitives.
-    ///
-    /// # Note
-    /// Primitives are deduplicated automatically by the context, so
-    /// extra care is needed when defining multiple instances of similar filter
-    /// primitives, expecting them to use the result of the previous filter
-    /// primitive as their input.
+    /// The closure adds primitives with the methods of [`FilterContext`]. A
+    /// primitive can be the input of the primitives after it, and the last one
+    /// is the output of the filter.
     ///
     /// # Examples
     ///
     /// ```rust
     /// # use decal::prelude::*;
     ///
-    /// let filter = Filter::new(|ctx| {
-    ///     let background = ctx.flood().color(Color::rgb(255, 255, 0)).finish();
+    /// let glow = Filter::new(|ctx| {
+    ///     let halo = ctx.gaussian_blur(ctx.source_graphic()).std_deviation(5.0);
     ///
-    ///     ctx.gaussian_blur()
-    ///         .input(background)
-    ///         .std_deviation(5.0)
-    ///         .finish();
+    ///     ctx.merge((halo, ctx.source_graphic()));
     /// });
     /// ```
     pub fn new<T>(build: T) -> Self
     where
-        T: FnOnce(&mut FilterContext),
+        T: FnOnce(&FilterContext),
     {
+        let ctx = FilterContext::default();
+        build(&ctx);
+
         Filter {
-            primitives: {
-                let mut ctx = FilterContext::default();
-                build(&mut ctx);
-                ctx.into_primitives()
-            },
+            primitives: ctx.0.take(),
             ..Default::default()
         }
     }
@@ -100,7 +87,7 @@ impl Filter {
     /// Creates a preset filter.
     pub(crate) fn preset<T>(preset: Preset, build: T) -> Self
     where
-        T: FnOnce(&mut FilterContext),
+        T: FnOnce(&FilterContext),
     {
         Filter {
             presets: vec![preset],
@@ -232,7 +219,13 @@ impl Filter {
         self.primitive_units = next.primitive_units;
         self.region = next.region;
         self.color_interpolation = next.color_interpolation;
-        self.primitives.extend(next.primitives);
+
+        let count = self.primitives.len();
+
+        for mut primitive in next.primitives {
+            primitive.shift_inputs(count);
+            self.primitives.push(primitive);
+        }
 
         self
     }
@@ -260,8 +253,12 @@ impl Filter {
 }
 
 impl HasFilterRegion for Filter {
-    fn region_mut(&mut self) -> &mut FilterRegion {
-        &mut self.region
+    fn set_region<F>(mut self, change: F) -> Self
+    where
+        F: FnOnce(&mut FilterRegion),
+    {
+        change(&mut self.region);
+        self
     }
 }
 
@@ -285,13 +282,21 @@ impl Display for Filter {
                 !self.primitive_units.is_default(),
             )?
             .attrs(self.color_interpolation.filter_attr())?
-            .content(|out| {
-                self.primitives
-                    .iter()
-                    .try_for_each(|primitive| primitive.fmt(out))
-            })?
+            .content(|out| write_primitives(&self.primitives, out))?
             .close()
     }
+}
+
+/// Writes the primitives with names for their results.
+pub(super) fn write_primitives(
+    primitives: &[FilterPrimitive],
+    f: &mut Formatter<'_>,
+) -> std::fmt::Result {
+    for (idx, primitive) in primitives.iter().enumerate() {
+        primitive.write_xml(f, FilterInput::result(idx))?;
+    }
+
+    Ok(())
 }
 
 //
@@ -339,21 +344,19 @@ mod tests {
     #[test]
     fn renders() {
         let filter = Filter::new(|ctx| {
-            ctx.flood().finish();
-            ctx.gaussian_blur().finish();
+            ctx.flood();
+            ctx.gaussian_blur(None);
         });
-        let flood = &filter.primitives[0];
-        let blur = &filter.primitives[1];
 
         assert_xml(
             filter.to_string(),
             format!(
-                r#"
+                r##"
 <filter id="{}">
-    {flood}
-    {blur}
+    <feFlood flood-color="rgb(0,0,0)" result="result-1" />
+    <feGaussianBlur result="result-2" />
 </filter>
-"#,
+"##,
                 filter.iri()
             ),
         );
@@ -386,32 +389,31 @@ mod tests {
     }
 
     #[test]
-    fn appends_filter() {
-        let filter = Filter::from(vec![
-            Filter::new(|ctx| {
-                ctx.flood().finish();
-            }),
-            Filter::new(|ctx| {
-                ctx.gaussian_blur().finish();
-            }),
-            Filter::new(|ctx| {
-                ctx.flood().finish();
-            }),
-        ]);
-        let primitives = &filter.primitives;
+    fn appended_filters_keep_their_inputs() {
+        let glow = Filter::new(|ctx| {
+            let halo = ctx.gaussian_blur(ctx.source_alpha());
+            let light = ctx.composite(ctx.flood(), &halo);
+            ctx.merge((halo, light));
+        });
+
+        let filter = Filter::from([Filter::new(|ctx| drop(ctx.offset(None))), glow]);
 
         assert_xml(
             filter.to_string(),
             format!(
-                r#"
+                r##"
 <filter id="{}">
-    {}{}{}
+    <feOffset result="result-1" />
+    <feGaussianBlur in="SourceAlpha" result="result-2" />
+    <feFlood flood-color="rgb(0,0,0)" result="result-3" />
+    <feComposite in="result-3" in2="result-2" result="result-4" />
+    <feMerge result="result-5">
+        <feMergeNode in="result-2" />
+        <feMergeNode in="result-4" />
+    </feMerge>
 </filter>
-"#,
-                filter.iri(),
-                primitives[0],
-                primitives[1],
-                primitives[2]
+"##,
+                filter.iri()
             ),
         );
     }
@@ -461,7 +463,7 @@ mod tests {
     #[test]
     fn keeps_region_of_custom_filters() {
         let custom = Filter::new(|ctx| {
-            ctx.gaussian_blur().std_deviation(5.0).finish();
+            ctx.gaussian_blur(None).std_deviation(5.0);
         });
 
         assert!(custom.sized(10.0, 10.0).is_none());

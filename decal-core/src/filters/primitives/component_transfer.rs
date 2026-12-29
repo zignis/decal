@@ -1,7 +1,6 @@
 use crate::{
     filters::{
         FilterRegion,
-        HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
     macros::{
@@ -13,10 +12,8 @@ use crate::{
         ColorInterpolation,
         FilterInput,
     },
-    svg::ResourceIri,
     utils::{
         ElementWriter,
-        IsDefault,
         write_floats,
     },
 };
@@ -85,20 +82,13 @@ enum TransferFunctionInner {
     },
 }
 
-impl IsDefault for TransferFunctionInner {}
-
 impl TransferFunctionInner {
     fn serialize<T>(&self, out: &mut T, element_name: &str) -> std::fmt::Result
     where
         T: Write,
     {
-        if self.is_default() {
-            return Ok(());
-        }
-
-        let func_el = ElementWriter::new(out, element_name)?;
         match self {
-            Self::Identity => unreachable!("identity functions not written"),
+            Self::Identity => return Ok(()),
             Self::Table(values) | Self::Discrete(values) => {
                 let kind = if matches!(self, Self::Table(_)) {
                     "table"
@@ -107,22 +97,24 @@ impl TransferFunctionInner {
                 };
                 let values = values.iter().map(|value| value.get());
 
-                func_el
+                ElementWriter::new(out, element_name)?
                     .attr("type", kind)?
                     .write_attr("tableValues", |out| write_floats(out, values))
             }
-            Self::Linear { slope, intercept } => func_el
+            Self::Linear { slope, intercept } => ElementWriter::new(out, element_name)?
                 .attr("type", "linear")?
                 .attrs([("slope", *slope), ("intercept", *intercept)]),
             Self::Gamma {
                 amplitude,
                 exponent,
                 offset,
-            } => func_el.attr("type", "gamma")?.attrs([
-                ("amplitude", *amplitude),
-                ("exponent", *exponent),
-                ("offset", *offset),
-            ]),
+            } => ElementWriter::new(out, element_name)?
+                .attr("type", "gamma")?
+                .attrs([
+                    ("amplitude", *amplitude),
+                    ("exponent", *exponent),
+                    ("offset", *offset),
+                ]),
         }?
         .close()
     }
@@ -209,26 +201,20 @@ properties!(ComponentTransfer {
 
 impl ComponentTransfer {
     /// Creates a new [`ComponentTransfer`] primitive.
-    pub(crate) fn new() -> Self {
-        ComponentTransfer::default()
+    pub(crate) fn new(input: Option<FilterInput>) -> Self {
+        ComponentTransfer {
+            input,
+            ..Default::default()
+        }
     }
-}
 
-impl HasFilterRegion for ComponentTransfer {
-    fn region_mut(&mut self) -> &mut FilterRegion {
-        &mut self.region
-    }
-}
-
-impl ResourceIri for ComponentTransfer {}
-
-impl Display for ComponentTransfer {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    /// Writes the element with a name for its result.
+    pub(crate) fn write_xml(&self, f: &mut Formatter<'_>, result: FilterInput) -> std::fmt::Result {
         ElementWriter::new(f, "feComponentTransfer")?
             .write(|out| self.region.fmt(out))?
             .attr("in", self.input.map(|x| (x,)))?
             .attrs(self.color_interpolation.filter_attr())?
-            .attr("result", (self.iri(),))?
+            .attr("result", (result,))?
             .content(|out| {
                 self.func_r.serialize(out, "feFuncR")?;
                 self.func_g.serialize(out, "feFuncG")?;
@@ -240,32 +226,20 @@ impl Display for ComponentTransfer {
     }
 }
 
-impl PrimitiveBuilder<'_, ComponentTransfer> {
-    /// Sets the input for the component transfer operation.
-    pub fn input<T>(mut self, input: T) -> Self
-    where
-        T: Into<FilterInput>,
-    {
-        self.inner.input = Some(input.into());
-        self
-    }
-
+impl PrimitiveBuilder<ComponentTransfer> {
     /// Sets the red channel transfer function.
-    pub fn func_r(mut self, func: TransferFunction) -> Self {
-        self.inner.func_r = func;
-        self
+    pub fn func_r(self, func: TransferFunction) -> Self {
+        self.set(|transfer| transfer.func_r = func)
     }
 
     /// Sets the green channel transfer function.
-    pub fn func_g(mut self, func: TransferFunction) -> Self {
-        self.inner.func_g = func;
-        self
+    pub fn func_g(self, func: TransferFunction) -> Self {
+        self.set(|transfer| transfer.func_g = func)
     }
 
     /// Sets the blue channel transfer function.
-    pub fn func_b(mut self, func: TransferFunction) -> Self {
-        self.inner.func_b = func;
-        self
+    pub fn func_b(self, func: TransferFunction) -> Self {
+        self.set(|transfer| transfer.func_b = func)
     }
 
     /// Sets the transfer function of the three color channels.
@@ -274,15 +248,13 @@ impl PrimitiveBuilder<'_, ComponentTransfer> {
     }
 
     /// Sets the alpha channel transfer function.
-    pub fn func_a(mut self, func: TransferFunction) -> Self {
-        self.inner.func_a = func;
-        self
+    pub fn func_a(self, func: TransferFunction) -> Self {
+        self.set(|transfer| transfer.func_a = func)
     }
 
     /// Sets the color interpolation space used during filtering.
-    pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
-        self.inner.color_interpolation = value;
-        self
+    pub fn color_interpolation(self, value: ColorInterpolation) -> Self {
+        self.set(|transfer| transfer.color_interpolation = value)
     }
 }
 
@@ -300,196 +272,153 @@ mod tests {
     #[test]
     fn renders_with_filter_region() {
         let ctx = FilterContext::default();
-        ctx.component_transfer()
+        ctx.component_transfer(None)
             .x(0.5)
             .y(0.6)
             .width(110)
-            .height(120)
-            .finish();
-        let node = &ctx.into_primitives()[0];
+            .height(120);
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"
+            ctx.to_string(),
+            r#"
 <feComponentTransfer
     x="0.5"
     y="0.6"
     width="110"
     height="120"
-    result="{}">
+    result="result-1">
 </feComponentTransfer>
 "#,
-                node.iri()
-            ),
         );
     }
 
     #[test]
     fn renders() {
         let ctx = FilterContext::default();
-        ctx.component_transfer().finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.component_transfer(None);
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"<feComponentTransfer result="{}"></feComponentTransfer>"#,
-                node.iri()
-            ),
+            ctx.to_string(),
+            r#"<feComponentTransfer result="result-1"></feComponentTransfer>"#,
         );
     }
 
     #[test]
     fn renders_with_transfer_functions() {
         let ctx = FilterContext::default();
-        ctx.component_transfer()
+        ctx.component_transfer(None)
             .func_r(TransferFunction::table(vec![0.01, 0.02, 0.03]))
             .func_g(TransferFunction::table(vec![0.11, 0.12, 0.13]))
             .func_b(TransferFunction::table(vec![0.21, 0.22, 0.23]))
-            .func_a(TransferFunction::table(vec![0.31, 0.32, 0.33]))
-            .finish();
-        let node = &ctx.into_primitives()[0];
+            .func_a(TransferFunction::table(vec![0.31, 0.32, 0.33]));
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"
-<feComponentTransfer result="{}">
+            ctx.to_string(),
+            r#"
+<feComponentTransfer result="result-1">
     <feFuncR type="table" tableValues="0.01 0.02 0.03" />
     <feFuncG type="table" tableValues="0.11 0.12 0.13" />
     <feFuncB type="table" tableValues="0.21 0.22 0.23" />
     <feFuncA type="table" tableValues="0.31 0.32 0.33" />
 </feComponentTransfer>
 "#,
-                node.iri()
-            ),
         );
     }
 
     #[test]
     fn does_not_render_identity_function() {
         let ctx = FilterContext::default();
-        ctx.component_transfer()
-            .func_r(TransferFunction::identity())
-            .finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.component_transfer(None)
+            .func_r(TransferFunction::identity());
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"<feComponentTransfer result="{}"></feComponentTransfer>"#,
-                node.iri()
-            ),
+            ctx.to_string(),
+            r#"<feComponentTransfer result="result-1"></feComponentTransfer>"#,
         );
     }
 
     #[test]
     fn renders_with_table_function() {
         let ctx = FilterContext::default();
-        ctx.component_transfer()
-            .func_r(TransferFunction::table(vec![0.1, 0.2, 0.3]))
-            .finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.component_transfer(None)
+            .func_r(TransferFunction::table(vec![0.1, 0.2, 0.3]));
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"
-<feComponentTransfer result="{}">
+            ctx.to_string(),
+            r#"
+<feComponentTransfer result="result-1">
     <feFuncR type="table" tableValues="0.1 0.2 0.3" />
 </feComponentTransfer>
 "#,
-                node.iri()
-            ),
         );
     }
 
     #[test]
     fn renders_with_discrete_function() {
         let ctx = FilterContext::default();
-        ctx.component_transfer()
-            .func_r(TransferFunction::discrete(vec![0.1, 0.2]))
-            .finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.component_transfer(None)
+            .func_r(TransferFunction::discrete(vec![0.1, 0.2]));
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"
-<feComponentTransfer result="{}">
+            ctx.to_string(),
+            r#"
+<feComponentTransfer result="result-1">
     <feFuncR type="discrete" tableValues="0.1 0.2" />
 </feComponentTransfer>
 "#,
-                node.iri()
-            ),
         );
     }
 
     #[test]
     fn renders_with_linear_function() {
         let ctx = FilterContext::default();
-        ctx.component_transfer()
-            .func_r(TransferFunction::linear(0.2, 0.5))
-            .finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.component_transfer(None)
+            .func_r(TransferFunction::linear(0.2, 0.5));
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"
-<feComponentTransfer result="{}">
+            ctx.to_string(),
+            r#"
+<feComponentTransfer result="result-1">
     <feFuncR type="linear" slope="0.2" intercept="0.5" />
 </feComponentTransfer>
 "#,
-                node.iri()
-            ),
         );
     }
 
     #[test]
     fn renders_with_gamma_function() {
         let ctx = FilterContext::default();
-        ctx.component_transfer()
-            .func_r(TransferFunction::gamma(1.2, 0.5, 0.2))
-            .finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.component_transfer(None)
+            .func_r(TransferFunction::gamma(1.2, 0.5, 0.2));
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"
-<feComponentTransfer result="{}">
+            ctx.to_string(),
+            r#"
+<feComponentTransfer result="result-1">
     <feFuncR type="gamma" amplitude="1.2" exponent="0.5" offset="0.2" />
 </feComponentTransfer>
 "#,
-                node.iri()
-            ),
         );
     }
 
     #[test]
     fn renders_with_attrs() {
         let ctx = FilterContext::default();
-        let input = FilterInput::source_graphic();
+        let input = ctx.source_graphic();
         let color_interpolation = ColorInterpolation::SRgb;
-        ctx.component_transfer()
-            .input(input)
-            .color_interpolation(color_interpolation)
-            .finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.component_transfer(input)
+            .color_interpolation(color_interpolation);
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
                 r#"
 <feComponentTransfer
     in="{input}"
     color-interpolation-filters="{color_interpolation}"
-    result="{}">
+    result="result-1">
 </feComponentTransfer>
-"#,
-                node.iri()
+"#
             ),
         );
     }

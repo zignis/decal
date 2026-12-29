@@ -17,9 +17,8 @@ impl Filter {
         let intercept = -(0.5 * amount) + 0.5;
 
         Self::preset(Preset::Contrast(ff32!(amount, 1.0)), |ctx| {
-            ctx.component_transfer()
-                .func_rgb(TransferFunction::linear(amount, intercept))
-                .finish();
+            ctx.component_transfer(None)
+                .func_rgb(TransferFunction::linear(amount, intercept));
         })
     }
 }

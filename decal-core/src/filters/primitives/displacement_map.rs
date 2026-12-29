@@ -1,7 +1,6 @@
 use crate::{
     filters::{
         FilterRegion,
-        HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
     macros::{
@@ -12,7 +11,6 @@ use crate::{
         ColorInterpolation,
         FilterInput,
     },
-    svg::ResourceIri,
     utils::{
         ElementWriter,
         IsDefault,
@@ -49,7 +47,7 @@ pub enum ChannelSelector {
 impl IsDefault for ChannelSelector {}
 
 /// The displacement map filter primitive.
-#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, SmartDefault)]
+#[derive(Debug, Hash, Eq, PartialEq, Clone, SmartDefault)]
 pub struct DisplacementMap {
     pub(crate) input: Option<FilterInput>,
     pub(crate) map: Option<FilterInput>,
@@ -74,21 +72,16 @@ properties!(DisplacementMap {
 
 impl DisplacementMap {
     /// Creates a new [`DisplacementMap`] primitive.
-    pub(crate) fn new() -> Self {
-        DisplacementMap::default()
+    pub(crate) fn new(input: Option<FilterInput>, map: Option<FilterInput>) -> Self {
+        DisplacementMap {
+            input,
+            map,
+            ..Default::default()
+        }
     }
-}
 
-impl HasFilterRegion for DisplacementMap {
-    fn region_mut(&mut self) -> &mut FilterRegion {
-        &mut self.region
-    }
-}
-
-impl ResourceIri for DisplacementMap {}
-
-impl Display for DisplacementMap {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    /// Writes the element with a name for its result.
+    pub(crate) fn write_xml(&self, f: &mut Formatter<'_>, result: FilterInput) -> std::fmt::Result {
         ElementWriter::new(f, "feDisplacementMap")?
             .write(|out| self.region.fmt(out))?
             .attrs([
@@ -107,52 +100,30 @@ impl Display for DisplacementMap {
                 !self.y_channel_selector.is_default(),
             )?
             .attrs(self.color_interpolation.filter_attr())?
-            .attr("result", (self.iri(),))?
+            .attr("result", (result,))?
             .close()
     }
 }
 
-impl PrimitiveBuilder<'_, DisplacementMap> {
-    /// Sets the primary input to be displaced.
-    pub fn input<T>(mut self, input: T) -> Self
-    where
-        T: Into<FilterInput>,
-    {
-        self.inner.input = Some(input.into());
-        self
-    }
-
-    /// Sets the displacement map input.
-    pub fn map<T>(mut self, input: T) -> Self
-    where
-        T: Into<FilterInput>,
-    {
-        self.inner.map = Some(input.into());
-        self
-    }
-
+impl PrimitiveBuilder<DisplacementMap> {
     /// Sets the displacement scale factor.
-    pub fn scale(mut self, scale: f32) -> Self {
-        self.inner.scale = ff32!(scale);
-        self
+    pub fn scale(self, scale: f32) -> Self {
+        self.set(|displacement| displacement.scale = ff32!(scale))
     }
 
     /// Sets the channel used for horizontal displacement.
-    pub fn x_channel(mut self, channel_selector: ChannelSelector) -> Self {
-        self.inner.x_channel_selector = channel_selector;
-        self
+    pub fn x_channel(self, channel_selector: ChannelSelector) -> Self {
+        self.set(|displacement| displacement.x_channel_selector = channel_selector)
     }
 
     /// Sets the channel used for vertical displacement.
-    pub fn y_channel(mut self, channel_selector: ChannelSelector) -> Self {
-        self.inner.y_channel_selector = channel_selector;
-        self
+    pub fn y_channel(self, channel_selector: ChannelSelector) -> Self {
+        self.set(|displacement| displacement.y_channel_selector = channel_selector)
     }
 
     /// Sets the color interpolation space used during displacement.
-    pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
-        self.inner.color_interpolation = value;
-        self
+    pub fn color_interpolation(self, value: ColorInterpolation) -> Self {
+        self.set(|displacement| displacement.color_interpolation = value)
     }
 }
 
@@ -170,57 +141,46 @@ mod tests {
     #[test]
     fn renders_with_filter_region() {
         let ctx = FilterContext::default();
-        ctx.displacement_map()
+        ctx.displacement_map(None, None)
             .x(0.5)
             .y(0.6)
             .width(110)
-            .height(120)
-            .finish();
-        let node = &ctx.into_primitives()[0];
+            .height(120);
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"<feDisplacementMap x="0.5" y="0.6" width="110" height="120" result="{}" />"#,
-                node.iri()
-            ),
+            ctx.to_string(),
+            r#"<feDisplacementMap x="0.5" y="0.6" width="110" height="120" result="result-1" />"#,
         );
     }
 
     #[test]
     fn renders() {
         let ctx = FilterContext::default();
-        ctx.displacement_map().finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.displacement_map(None, None);
 
         assert_xml(
-            node.to_string(),
-            format!(r#"<feDisplacementMap result="{}" />"#, node.iri()),
+            ctx.to_string(),
+            r#"<feDisplacementMap result="result-1" />"#,
         );
     }
 
     #[test]
     fn renders_with_attrs() {
         let ctx = FilterContext::default();
-        let input = FilterInput::source_graphic();
-        let map = FilterInput::source_alpha();
+        let input = ctx.source_graphic();
+        let map = ctx.source_alpha();
         let x_channel = ChannelSelector::R;
         let y_channel = ChannelSelector::B;
         let color_interpolation = ColorInterpolation::SRgb;
 
-        ctx.displacement_map()
-            .input(input)
-            .map(map)
+        ctx.displacement_map(input, map)
             .scale(2.5)
             .x_channel(x_channel)
             .y_channel(y_channel)
-            .color_interpolation(color_interpolation)
-            .finish();
-
-        let node = &ctx.into_primitives()[0];
+            .color_interpolation(color_interpolation);
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
                 r#"
 <feDisplacementMap
@@ -230,10 +190,9 @@ mod tests {
     xChannelSelector="{x_channel}"
     yChannelSelector="{y_channel}"
     color-interpolation-filters="{color_interpolation}"
-    result="{}"
+    result="result-1"
 />
-"#,
-                node.iri()
+"#
             ),
         );
     }

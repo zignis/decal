@@ -1,7 +1,6 @@
 use crate::{
     filters::{
         FilterRegion,
-        HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
     macros::{
@@ -9,7 +8,6 @@ use crate::{
         properties,
     },
     primitives::FilterInput,
-    svg::ResourceIri,
     utils::ElementWriter,
 };
 use std::fmt::{
@@ -19,7 +17,7 @@ use std::fmt::{
 use strict_num::FiniteF32;
 
 /// The offset filter primitive.
-#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, Default)]
+#[derive(Debug, Hash, Eq, PartialEq, Clone, Default)]
 pub struct Offset {
     pub(crate) input: Option<FilterInput>,
     dx: FiniteF32,
@@ -36,57 +34,39 @@ properties!(Offset {
 
 impl Offset {
     /// Creates a new [`Offset`] primitive.
-    pub(crate) fn new() -> Self {
-        Offset::default()
+    pub(crate) fn new(input: Option<FilterInput>) -> Self {
+        Offset {
+            input,
+            ..Default::default()
+        }
     }
-}
 
-impl HasFilterRegion for Offset {
-    fn region_mut(&mut self) -> &mut FilterRegion {
-        &mut self.region
-    }
-}
-
-impl ResourceIri for Offset {}
-
-impl Display for Offset {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    /// Writes the element with a name for its result.
+    pub(crate) fn write_xml(&self, f: &mut Formatter<'_>, result: FilterInput) -> std::fmt::Result {
         ElementWriter::new(f, "feOffset")?
             .write(|out| self.region.fmt(out))?
             .attr("in", self.input.map(|x| (x,)))?
             .attr_if("dx", self.dx, self.dx.get() != 0.0)?
             .attr_if("dy", self.dy, self.dy.get() != 0.0)?
-            .attr("result", (self.iri(),))?
+            .attr("result", (result,))?
             .close()
     }
 }
 
-impl PrimitiveBuilder<'_, Offset> {
-    /// Sets the input for the offset operation.
-    pub fn input<T>(mut self, input: T) -> Self
-    where
-        T: Into<FilterInput>,
-    {
-        self.inner.input = Some(input.into());
-        self
-    }
-
+impl PrimitiveBuilder<Offset> {
     /// Sets the horizontal offset.
-    pub fn dx(mut self, dx: f32) -> Self {
-        self.inner.dx = ff32!(dx);
-        self
+    pub fn dx(self, dx: f32) -> Self {
+        self.set(|offset| offset.dx = ff32!(dx))
     }
 
     /// Sets the vertical offset.
-    pub fn dy(mut self, dy: f32) -> Self {
-        self.inner.dy = ff32!(dy);
-        self
+    pub fn dy(self, dy: f32) -> Self {
+        self.set(|offset| offset.dy = ff32!(dy))
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::{
         filters::{
             FilterContext,
@@ -98,43 +78,31 @@ mod tests {
     #[test]
     fn renders_with_filter_region() {
         let ctx = FilterContext::default();
-        ctx.offset().x(0.5).y(0.6).width(110).height(120).finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.offset(None).x(0.5).y(0.6).width(110).height(120);
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"<feOffset x="0.5" y="0.6" width="110" height="120" result="{}" />"#,
-                node.iri()
-            ),
+            ctx.to_string(),
+            r#"<feOffset x="0.5" y="0.6" width="110" height="120" result="result-1" />"#,
         );
     }
 
     #[test]
     fn renders() {
         let ctx = FilterContext::default();
-        ctx.offset().finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.offset(None);
 
-        assert_xml(
-            node.to_string(),
-            format!(r#"<feOffset result="{}" />"#, node.iri()),
-        );
+        assert_xml(ctx.to_string(), r#"<feOffset result="result-1" />"#);
     }
 
     #[test]
     fn renders_with_attrs() {
         let ctx = FilterContext::default();
-        let input = FilterInput::source_graphic();
-        ctx.offset().input(input).dx(2.5).dy(4.5).finish();
-        let node = &ctx.into_primitives()[0];
+        let input = ctx.source_graphic();
+        ctx.offset(input).dx(2.5).dy(4.5);
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"<feOffset in="{input}" dx="2.5" dy="4.5" result="{}" />"#,
-                node.iri()
-            ),
+            ctx.to_string(),
+            format!(r#"<feOffset in="{input}" dx="2.5" dy="4.5" result="result-1" />"#),
         );
     }
 }

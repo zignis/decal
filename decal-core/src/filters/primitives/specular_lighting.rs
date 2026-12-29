@@ -1,7 +1,6 @@
 use crate::{
     filters::{
         FilterRegion,
-        HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
     macros::{
@@ -16,7 +15,6 @@ use crate::{
         LightSource,
         PositiveF32Pair,
     },
-    svg::ResourceIri,
     utils::ElementWriter,
 };
 use std::fmt::{
@@ -62,9 +60,9 @@ properties!(SpecularLighting requires ["light_source"] {
 impl SpecularLighting {
     /// Creates a new [`SpecularLighting`] primitive with the given light
     /// source.
-    pub(crate) fn new(light_source: LightSource) -> Self {
+    pub(crate) fn new(input: Option<FilterInput>, light_source: LightSource) -> Self {
         SpecularLighting {
-            input: None,
+            input,
             light_source,
             lighting_color: None,
             surface_scale: ff32!(1.0),
@@ -75,18 +73,9 @@ impl SpecularLighting {
             color_interpolation: ColorInterpolation::LinearRgb,
         }
     }
-}
 
-impl HasFilterRegion for SpecularLighting {
-    fn region_mut(&mut self) -> &mut FilterRegion {
-        &mut self.region
-    }
-}
-
-impl ResourceIri for SpecularLighting {}
-
-impl Display for SpecularLighting {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    /// Writes the element with a name for its result.
+    pub(crate) fn write_xml(&self, f: &mut Formatter<'_>, result: FilterInput) -> std::fmt::Result {
         ElementWriter::new(f, "feSpecularLighting")?
             .write(|out| self.region.fmt(out))?
             .attr("in", self.input.map(|x| (x,)))?
@@ -108,47 +97,35 @@ impl Display for SpecularLighting {
             .attr("kernelUnitLength", self.kernel_unit_length.map(|x| (x,)))?
             .attr("lighting-color", self.lighting_color.map(|x| (x,)))?
             .attrs(self.color_interpolation.filter_attr())?
-            .attr("result", (self.iri(),))?
+            .attr("result", (result,))?
             .content(|out| self.light_source.fmt(out))?
             .close()
     }
 }
 
-impl PrimitiveBuilder<'_, SpecularLighting> {
-    /// Sets the input for the lighting computation.
-    pub fn input<T>(mut self, input: T) -> Self
-    where
-        T: Into<FilterInput>,
-    {
-        self.inner.input = Some(input.into());
-        self
-    }
-
+impl PrimitiveBuilder<SpecularLighting> {
     /// Sets the lighting color applied to the specular lighting result.
-    pub fn lighting_color<T>(mut self, color: T) -> Self
+    pub fn lighting_color<T>(self, color: T) -> Self
     where
         T: Into<Option<Color>>,
     {
-        self.inner.lighting_color = color.into();
-        self
+        let color = color.into();
+        self.set(|lighting| lighting.lighting_color = color)
     }
 
     /// Sets the surface scale factor.
-    pub fn surface_scale(mut self, scale: f32) -> Self {
-        self.inner.surface_scale = ff32!(scale);
-        self
+    pub fn surface_scale(self, scale: f32) -> Self {
+        self.set(|lighting| lighting.surface_scale = ff32!(scale))
     }
 
     /// Sets the specular reflection constant.
-    pub fn specular_constant(mut self, constant: f32) -> Self {
-        self.inner.specular_constant = pf32!(constant);
-        self
+    pub fn specular_constant(self, constant: f32) -> Self {
+        self.set(|lighting| lighting.specular_constant = pf32!(constant))
     }
 
     /// Sets the specular exponent controlling highlight sharpness.
-    pub fn specular_exponent(mut self, exponent: f32) -> Self {
-        self.inner.specular_exponent = pf32!(exponent);
-        self
+    pub fn specular_exponent(self, exponent: f32) -> Self {
+        self.set(|lighting| lighting.specular_exponent = pf32!(exponent))
     }
 
     /// Sets the kernel unit length used for normal calculation.
@@ -156,19 +133,18 @@ impl PrimitiveBuilder<'_, SpecularLighting> {
     /// # Reference
     ///
     /// <https://www.w3.org/TR/filter-effects-1/#element-attrdef-fespecularlighting-kernelunitlength>
-    pub fn kernel_unit_length<T, P>(mut self, value: T) -> Self
+    pub fn kernel_unit_length<T, P>(self, value: T) -> Self
     where
         T: Into<Option<P>>,
         P: Into<PositiveF32Pair>,
     {
-        self.inner.kernel_unit_length = value.into().map(Into::into);
-        self
+        let value = value.into().map(Into::into);
+        self.set(|lighting| lighting.kernel_unit_length = value)
     }
 
     /// Sets the color interpolation space used during lighting.
-    pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
-        self.inner.color_interpolation = value;
-        self
+    pub fn color_interpolation(self, value: ColorInterpolation) -> Self {
+        self.set(|lighting| lighting.color_interpolation = value)
     }
 }
 
@@ -187,22 +163,19 @@ mod tests {
     fn renders_with_filter_region() {
         let ctx = FilterContext::default();
         let light_source = LightSource::point_light(1.0, 2.0, 3.0);
-        ctx.specular_lighting(light_source)
+        ctx.specular_lighting(None, light_source)
             .x(0.5)
             .y(0.6)
             .width(110)
-            .height(120)
-            .finish();
-        let node = &ctx.into_primitives()[0];
+            .height(120);
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
                 r#"
-<feSpecularLighting x="0.5" y="0.6" width="110" height="120" result="{}">
+<feSpecularLighting x="0.5" y="0.6" width="110" height="120" result="result-1">
     {light_source}
-</feSpecularLighting>"#,
-                node.iri()
+</feSpecularLighting>"#
             ),
         );
     }
@@ -211,15 +184,11 @@ mod tests {
     fn renders() {
         let ctx = FilterContext::default();
         let light_source = LightSource::point_light(1.0, 2.0, 3.0);
-        ctx.specular_lighting(light_source).finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.specular_lighting(None, light_source);
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"<feSpecularLighting result="{}">{light_source}</feSpecularLighting>"#,
-                node.iri()
-            ),
+            ctx.to_string(),
+            format!(r#"<feSpecularLighting result="result-1">{light_source}</feSpecularLighting>"#),
         );
     }
 
@@ -227,24 +196,20 @@ mod tests {
     fn renders_with_attrs() {
         let ctx = FilterContext::default();
         let light_source = LightSource::point_light(1.0, 2.0, 3.0);
-        let input = FilterInput::source_graphic();
+        let input = ctx.source_graphic();
         let color = Color::rgb(10, 15, 20);
         let color_interpolation = ColorInterpolation::SRgb;
 
-        ctx.specular_lighting(light_source)
-            .input(input)
+        ctx.specular_lighting(input, light_source)
             .lighting_color(color)
             .surface_scale(5.0)
             .specular_constant(2.5)
             .specular_exponent(1.5)
             .kernel_unit_length((0.2, 0.3))
-            .color_interpolation(color_interpolation)
-            .finish();
-
-        let node = &ctx.into_primitives()[0];
+            .color_interpolation(color_interpolation);
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
                 r#"
 <feSpecularLighting
@@ -255,12 +220,11 @@ mod tests {
     specularExponent="1.5"
     kernelUnitLength="0.2 0.3"
     color-interpolation-filters="{color_interpolation}"
-    result="{}"
+    result="result-1"
 >
     {light_source}
 </feSpecularLighting>
-"#,
-                node.iri()
+"#
             ),
         );
     }

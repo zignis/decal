@@ -1,7 +1,6 @@
 use crate::{
     filters::{
         FilterRegion,
-        HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
     macros::{
@@ -16,7 +15,6 @@ use crate::{
         LightSource,
         PositiveF32Pair,
     },
-    svg::ResourceIri,
     utils::ElementWriter,
 };
 use std::fmt::{
@@ -58,9 +56,9 @@ properties!(DiffuseLighting requires ["light_source"] {
 
 impl DiffuseLighting {
     /// Creates a new [`DiffuseLighting`] primitive with the given light source.
-    pub(crate) fn new(light_source: LightSource) -> Self {
+    pub(crate) fn new(input: Option<FilterInput>, light_source: LightSource) -> Self {
         DiffuseLighting {
-            input: None,
+            input,
             light_source,
             lighting_color: None,
             surface_scale: ff32!(1.0),
@@ -70,18 +68,9 @@ impl DiffuseLighting {
             color_interpolation: ColorInterpolation::LinearRgb,
         }
     }
-}
 
-impl HasFilterRegion for DiffuseLighting {
-    fn region_mut(&mut self) -> &mut FilterRegion {
-        &mut self.region
-    }
-}
-
-impl ResourceIri for DiffuseLighting {}
-
-impl Display for DiffuseLighting {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    /// Writes the element with a name for its result.
+    pub(crate) fn write_xml(&self, f: &mut Formatter<'_>, result: FilterInput) -> std::fmt::Result {
         ElementWriter::new(f, "feDiffuseLighting")?
             .write(|out| self.region.fmt(out))?
             .attr("in", self.input.map(|x| (x,)))?
@@ -98,41 +87,30 @@ impl Display for DiffuseLighting {
             .attr("kernelUnitLength", self.kernel_unit_length.map(|x| (x,)))?
             .attr("lighting-color", self.lighting_color.map(|x| (x,)))?
             .attrs(self.color_interpolation.filter_attr())?
-            .attr("result", (self.iri(),))?
+            .attr("result", (result,))?
             .content(|out| self.light_source.fmt(out))?
             .close()
     }
 }
 
-impl PrimitiveBuilder<'_, DiffuseLighting> {
-    /// Sets the input for the lighting computation.
-    pub fn input<T>(mut self, input: T) -> Self
-    where
-        T: Into<FilterInput>,
-    {
-        self.inner.input = Some(input.into());
-        self
-    }
-
+impl PrimitiveBuilder<DiffuseLighting> {
     /// Sets the lighting color applied to the diffuse lighting result.
-    pub fn lighting_color<T>(mut self, color: T) -> Self
+    pub fn lighting_color<T>(self, color: T) -> Self
     where
         T: Into<Option<Color>>,
     {
-        self.inner.lighting_color = color.into();
-        self
+        let color = color.into();
+        self.set(|lighting| lighting.lighting_color = color)
     }
 
     /// Sets the surface scale factor.
-    pub fn surface_scale(mut self, scale: f32) -> Self {
-        self.inner.surface_scale = ff32!(scale);
-        self
+    pub fn surface_scale(self, scale: f32) -> Self {
+        self.set(|lighting| lighting.surface_scale = ff32!(scale))
     }
 
     /// Sets the diffuse reflection constant.
-    pub fn diffuse_constant(mut self, constant: f32) -> Self {
-        self.inner.diffuse_constant = pf32!(constant);
-        self
+    pub fn diffuse_constant(self, constant: f32) -> Self {
+        self.set(|lighting| lighting.diffuse_constant = pf32!(constant))
     }
 
     /// Sets the kernel unit length used for normal calculation.
@@ -140,19 +118,18 @@ impl PrimitiveBuilder<'_, DiffuseLighting> {
     /// # Reference
     ///
     /// <https://www.w3.org/TR/filter-effects-1/#element-attrdef-fediffuselighting-kernelunitlength>
-    pub fn kernel_unit_length<T, P>(mut self, value: T) -> Self
+    pub fn kernel_unit_length<T, P>(self, value: T) -> Self
     where
         T: Into<Option<P>>,
         P: Into<PositiveF32Pair>,
     {
-        self.inner.kernel_unit_length = value.into().map(Into::into);
-        self
+        let value = value.into().map(Into::into);
+        self.set(|lighting| lighting.kernel_unit_length = value)
     }
 
     /// Sets the color interpolation space used during lighting.
-    pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
-        self.inner.color_interpolation = value;
-        self
+    pub fn color_interpolation(self, value: ColorInterpolation) -> Self {
+        self.set(|lighting| lighting.color_interpolation = value)
     }
 }
 
@@ -171,22 +148,19 @@ mod tests {
     fn renders_with_filter_region() {
         let ctx = FilterContext::default();
         let light_source = LightSource::point_light(1.0, 2.0, 3.0);
-        ctx.diffuse_lighting(light_source)
+        ctx.diffuse_lighting(None, light_source)
             .x(0.5)
             .y(0.6)
             .width(110)
-            .height(120)
-            .finish();
-        let node = &ctx.into_primitives()[0];
+            .height(120);
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
                 r#"
-<feDiffuseLighting x="0.5" y="0.6" width="110" height="120" result="{}">
+<feDiffuseLighting x="0.5" y="0.6" width="110" height="120" result="result-1">
     {light_source}
-</feDiffuseLighting>"#,
-                node.iri()
+</feDiffuseLighting>"#
             ),
         );
     }
@@ -195,15 +169,11 @@ mod tests {
     fn renders() {
         let ctx = FilterContext::default();
         let light_source = LightSource::point_light(1.0, 2.0, 3.0);
-        ctx.diffuse_lighting(light_source).finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.diffuse_lighting(None, light_source);
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"<feDiffuseLighting result="{}">{light_source}</feDiffuseLighting>"#,
-                node.iri()
-            ),
+            ctx.to_string(),
+            format!(r#"<feDiffuseLighting result="result-1">{light_source}</feDiffuseLighting>"#),
         );
     }
 
@@ -211,23 +181,19 @@ mod tests {
     fn renders_with_attrs() {
         let ctx = FilterContext::default();
         let light_source = LightSource::point_light(1.0, 2.0, 3.0);
-        let input = FilterInput::source_graphic();
+        let input = ctx.source_graphic();
         let color = Color::rgb(10, 15, 20);
         let color_interpolation = ColorInterpolation::SRgb;
 
-        ctx.diffuse_lighting(light_source)
-            .input(input)
+        ctx.diffuse_lighting(input, light_source)
             .lighting_color(color)
             .surface_scale(5.0)
             .diffuse_constant(2.5)
             .kernel_unit_length((0.2, 0.3))
-            .color_interpolation(color_interpolation)
-            .finish();
-
-        let node = &ctx.into_primitives()[0];
+            .color_interpolation(color_interpolation);
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
                 r#"
 <feDiffuseLighting
@@ -237,12 +203,11 @@ mod tests {
     diffuseConstant="2.5"
     kernelUnitLength="0.2 0.3"
     color-interpolation-filters="{color_interpolation}"
-    result="{}"
+    result="result-1"
 >
     {light_source}
 </feDiffuseLighting>
-"#,
-                node.iri()
+"#
             ),
         );
     }

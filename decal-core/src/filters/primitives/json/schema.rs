@@ -6,7 +6,10 @@ use super::{
     SOURCE_GRAPHIC,
 };
 use crate::{
-    filters::FilterRegion,
+    filters::{
+        FilterRegion,
+        filter_primitives::FilterPrimitive,
+    },
     json::{
         ObjectSchema,
         Properties,
@@ -18,16 +21,16 @@ use crate::{
 pub(super) fn primitive_schema<T>(
     title: &str,
     name: &str,
-    inputs: &[&'static str],
     value: &T,
     generator: &mut schemars::SchemaGenerator,
 ) -> schemars::Schema
 where
-    T: Properties,
+    T: Clone + Into<FilterPrimitive> + Properties,
 {
     let mut object = ObjectSchema::with_type(name, generator);
+    let primitive: FilterPrimitive = value.clone().into();
 
-    for input in inputs {
+    for (input, _) in primitive.inputs() {
         object.add::<InputName>(
             input,
             "The `result` of an earlier primitive, `source_graphic` or `source_alpha`. \
@@ -45,6 +48,7 @@ where
         "A name for the result which later primitives can use as their input.",
         false,
     );
+
     value.schema(&mut object);
     FilterRegion::default().schema(&mut object);
     object.finish(title)

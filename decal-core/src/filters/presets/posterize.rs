@@ -20,9 +20,8 @@ impl Filter {
         }
 
         Self::preset(Preset::Posterize(levels), move |ctx| {
-            ctx.component_transfer()
-                .func_rgb(TransferFunction::discrete(values))
-                .finish();
+            ctx.component_transfer(None)
+                .func_rgb(TransferFunction::discrete(values));
         })
     }
 }

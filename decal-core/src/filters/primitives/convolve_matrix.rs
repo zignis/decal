@@ -1,7 +1,6 @@
 use crate::{
     filters::{
         FilterRegion,
-        HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
     macros::{
@@ -13,7 +12,6 @@ use crate::{
         EdgeMode,
         FilterInput,
     },
-    svg::ResourceIri,
     utils::{
         ElementWriter,
         IsDefault,
@@ -115,24 +113,16 @@ properties!(ConvolveMatrix requires ["kernel_matrix"] {
 impl ConvolveMatrix {
     /// Creates a new [`ConvolveMatrix`] primitive with the provided kernel
     /// matrix.
-    pub(crate) fn new(kernel_matrix: Vec<f32>) -> Self {
+    pub(crate) fn new(input: Option<FilterInput>, kernel_matrix: Vec<f32>) -> Self {
         ConvolveMatrix {
+            input,
             kernel_matrix: kernel_matrix.into_iter().map(|x| ff32!(x)).collect(),
             ..Default::default()
         }
     }
-}
 
-impl HasFilterRegion for ConvolveMatrix {
-    fn region_mut(&mut self) -> &mut FilterRegion {
-        &mut self.region
-    }
-}
-
-impl ResourceIri for ConvolveMatrix {}
-
-impl Display for ConvolveMatrix {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    /// Writes the element with a name for its result.
+    pub(crate) fn write_xml(&self, f: &mut Formatter<'_>, result: FilterInput) -> std::fmt::Result {
         ElementWriter::new(f, "feConvolveMatrix")?
             .write(|out| self.region.fmt(out))?
             .attr("in", self.input.map(|x| (x,)))?
@@ -149,79 +139,66 @@ impl Display for ConvolveMatrix {
             .attr_if("edgeMode", (self.edge_mode,), !self.edge_mode.is_default())?
             .attr_if("preserveAlpha", "true", self.preserve_alpha)?
             .attrs(self.color_interpolation.filter_attr())?
-            .attr("result", (self.iri(),))?
+            .attr("result", (result,))?
             .close()
     }
 }
 
-impl PrimitiveBuilder<'_, ConvolveMatrix> {
-    /// Sets the input for the convolution operation.
-    pub fn input<T>(mut self, input: T) -> Self
-    where
-        T: Into<FilterInput>,
-    {
-        self.inner.input = Some(input.into());
-        self
-    }
-
+impl PrimitiveBuilder<ConvolveMatrix> {
     /// Sets the kernel order for the convolution.
-    pub fn order<T>(mut self, order: T) -> Self
+    pub fn order<T>(self, order: T) -> Self
     where
         T: Into<Order>,
     {
-        self.inner.order = order.into();
-        self
+        let order = order.into();
+        self.set(|convolution| convolution.order = order)
     }
 
     /// Sets the divisor applied to the kernel sum.
-    pub fn divisor<T>(mut self, divisor: T) -> Self
+    pub fn divisor<T>(self, divisor: T) -> Self
     where
         T: Into<Option<f32>>,
     {
-        self.inner.divisor = divisor.into().map(|x| ff32!(x));
-        self
+        let divisor = divisor.into().map(|x| ff32!(x));
+        self.set(|convolution| convolution.divisor = divisor)
     }
 
     /// Sets the bias added to the convolution result.
-    pub fn bias(mut self, bias: f32) -> Self {
-        self.inner.bias = ff32!(bias);
-        self
+    pub fn bias(self, bias: f32) -> Self {
+        self.set(|convolution| convolution.bias = ff32!(bias))
     }
 
     /// Sets the target X coordinate within the kernel.
-    pub fn target_x<T>(mut self, target_x: T) -> Self
+    pub fn target_x<T>(self, target_x: T) -> Self
     where
         T: Into<Option<u32>>,
     {
-        self.inner.target_x = target_x.into();
-        self
+        let target_x = target_x.into();
+        self.set(|convolution| convolution.target_x = target_x)
     }
 
     /// Sets the target Y coordinate within the kernel.
-    pub fn target_y<T>(mut self, target_y: T) -> Self
+    pub fn target_y<T>(self, target_y: T) -> Self
     where
         T: Into<Option<u32>>,
     {
-        self.inner.target_y = target_y.into();
-        self
+        let target_y = target_y.into();
+        self.set(|convolution| convolution.target_y = target_y)
     }
 
     /// Sets the edge handling mode.
-    pub fn edge_mode(mut self, edge_mode: EdgeMode) -> Self {
-        self.inner.edge_mode = edge_mode;
-        self
+    pub fn edge_mode(self, edge_mode: EdgeMode) -> Self {
+        self.set(|convolution| convolution.edge_mode = edge_mode)
     }
 
     /// Controls whether the alpha channel is preserved.
-    pub fn preserve_alpha(mut self, value: bool) -> Self {
-        self.inner.preserve_alpha = value;
-        self
+    pub fn preserve_alpha(self, value: bool) -> Self {
+        self.set(|convolution| convolution.preserve_alpha = value)
     }
 
     /// Sets the color interpolation space used during filtering.
-    pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
-        self.inner.color_interpolation = value;
-        self
+    pub fn color_interpolation(self, value: ColorInterpolation) -> Self {
+        self.set(|convolution| convolution.color_interpolation = value)
     }
 }
 
@@ -257,56 +234,46 @@ mod tests {
     #[test]
     fn renders_with_filter_region() {
         let ctx = FilterContext::default();
-        ctx.convolve_matrix(vec![0.0])
+        ctx.convolve_matrix(None, vec![0.0])
             .x(0.5)
             .y(0.6)
             .width(110)
-            .height(120)
-            .finish();
-        let node = &ctx.into_primitives()[0];
+            .height(120);
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"
+            ctx.to_string(),
+            r#"
 <feConvolveMatrix
     x="0.5"
     y="0.6"
     width="110"
     height="120"
     kernelMatrix="0"
-    result="{}"
+    result="result-1"
 />
 "#,
-                node.iri()
-            ),
         );
     }
 
     #[test]
     fn renders() {
         let ctx = FilterContext::default();
-        ctx.convolve_matrix(vec![0.0, 0.1, 0.2]).finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.convolve_matrix(None, vec![0.0, 0.1, 0.2]);
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"<feConvolveMatrix kernelMatrix="0 0.1 0.2" result="{}" />"#,
-                node.iri()
-            ),
+            ctx.to_string(),
+            r#"<feConvolveMatrix kernelMatrix="0 0.1 0.2" result="result-1" />"#,
         );
     }
 
     #[test]
     fn renders_with_attrs() {
         let ctx = FilterContext::default();
-        let input = FilterInput::source_graphic();
+        let input = ctx.source_graphic();
         let edge_mode = EdgeMode::Wrap;
         let color_interpolation = ColorInterpolation::SRgb;
 
-        ctx.convolve_matrix(vec![0.0])
-            .input(input)
+        ctx.convolve_matrix(input, vec![0.0])
             .order(4)
             .divisor(1.2)
             .bias(1.5)
@@ -314,13 +281,10 @@ mod tests {
             .target_y(10)
             .edge_mode(edge_mode)
             .preserve_alpha(true)
-            .color_interpolation(color_interpolation)
-            .finish();
-
-        let node = &ctx.into_primitives()[0];
+            .color_interpolation(color_interpolation);
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
                 r#"
 <feConvolveMatrix
@@ -334,10 +298,9 @@ mod tests {
     edgeMode="{edge_mode}"
     preserveAlpha="true"
     color-interpolation-filters="{color_interpolation}"
-    result="{}"
+    result="result-1"
 />
-"#,
-                node.iri()
+"#
             ),
         );
     }

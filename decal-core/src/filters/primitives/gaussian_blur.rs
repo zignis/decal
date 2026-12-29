@@ -1,7 +1,6 @@
 use crate::{
     filters::{
         FilterRegion,
-        HasFilterRegion,
         primitives::PrimitiveBuilder,
     },
     macros::properties,
@@ -11,11 +10,7 @@ use crate::{
         FilterInput,
         PositiveF32Pair,
     },
-    svg::ResourceIri,
-    utils::{
-        ElementWriter,
-        IsDefault,
-    },
+    utils::ElementWriter,
 };
 use smart_default::SmartDefault;
 use std::fmt::{
@@ -24,10 +19,11 @@ use std::fmt::{
 };
 
 /// The gaussian blur filter primitive.
-#[derive(Debug, Hash, Eq, PartialEq, Copy, Clone, SmartDefault)]
+#[derive(Debug, Hash, Eq, PartialEq, Clone, SmartDefault)]
 pub struct GaussianBlur {
     pub(crate) input: Option<FilterInput>,
     std_deviation: PositiveF32Pair,
+    #[default(EdgeMode::None)]
     edge_mode: EdgeMode,
     pub(crate) region: FilterRegion,
     #[default(ColorInterpolation::LinearRgb)]
@@ -45,21 +41,15 @@ properties!(GaussianBlur {
 
 impl GaussianBlur {
     /// Creates a new [`GaussianBlur`] primitive.
-    pub(crate) fn new() -> Self {
-        GaussianBlur::default()
+    pub(crate) fn new(input: Option<FilterInput>) -> Self {
+        GaussianBlur {
+            input,
+            ..Default::default()
+        }
     }
-}
 
-impl HasFilterRegion for GaussianBlur {
-    fn region_mut(&mut self) -> &mut FilterRegion {
-        &mut self.region
-    }
-}
-
-impl ResourceIri for GaussianBlur {}
-
-impl Display for GaussianBlur {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    /// Writes the element with a name for its result.
+    pub(crate) fn write_xml(&self, f: &mut Formatter<'_>, result: FilterInput) -> std::fmt::Result {
         ElementWriter::new(f, "feGaussianBlur")?
             .write(|out| self.region.fmt(out))?
             .attr("in", self.input.map(|x| (x,)))?
@@ -68,42 +58,35 @@ impl Display for GaussianBlur {
                 self.std_deviation,
                 !self.std_deviation.is_zero(),
             )?
-            .attr_if("edgeMode", (self.edge_mode,), !self.edge_mode.is_default())?
+            .attr_if(
+                "edgeMode",
+                (self.edge_mode,),
+                self.edge_mode != EdgeMode::None,
+            )?
             .attrs(self.color_interpolation.filter_attr())?
-            .attr("result", (self.iri(),))?
+            .attr("result", (result,))?
             .close()
     }
 }
 
-impl PrimitiveBuilder<'_, GaussianBlur> {
-    /// Sets the input for the gaussian blur.
-    pub fn input<T>(mut self, input: T) -> Self
-    where
-        T: Into<FilterInput>,
-    {
-        self.inner.input = Some(input.into());
-        self
-    }
-
+impl PrimitiveBuilder<GaussianBlur> {
     /// Sets the standard deviation of the gaussian blur.
-    pub fn std_deviation<T>(mut self, std_deviation: T) -> Self
+    pub fn std_deviation<T>(self, std_deviation: T) -> Self
     where
         T: Into<PositiveF32Pair>,
     {
-        self.inner.std_deviation = std_deviation.into();
-        self
+        let std_deviation = std_deviation.into();
+        self.set(|blur| blur.std_deviation = std_deviation)
     }
 
     /// Sets the edge handling mode.
-    pub fn edge_mode(mut self, edge_mode: EdgeMode) -> Self {
-        self.inner.edge_mode = edge_mode;
-        self
+    pub fn edge_mode(self, edge_mode: EdgeMode) -> Self {
+        self.set(|blur| blur.edge_mode = edge_mode)
     }
 
     /// Sets the color interpolation space used during the blur computation.
-    pub fn color_interpolation(mut self, value: ColorInterpolation) -> Self {
-        self.inner.color_interpolation = value;
-        self
+    pub fn color_interpolation(self, value: ColorInterpolation) -> Self {
+        self.set(|blur| blur.color_interpolation = value)
     }
 }
 
@@ -121,53 +104,36 @@ mod tests {
     #[test]
     fn renders_with_filter_region() {
         let ctx = FilterContext::default();
-        ctx.gaussian_blur()
-            .x(0.5)
-            .y(0.6)
-            .width(110)
-            .height(120)
-            .finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.gaussian_blur(None).x(0.5).y(0.6).width(110).height(120);
 
         assert_xml(
-            node.to_string(),
-            format!(
-                r#"<feGaussianBlur x="0.5" y="0.6" width="110" height="120" result="{}" />"#,
-                node.iri()
-            ),
+            ctx.to_string(),
+            r#"<feGaussianBlur x="0.5" y="0.6" width="110" height="120" result="result-1" />"#,
         );
     }
 
     #[test]
     fn renders() {
         let ctx = FilterContext::default();
-        ctx.gaussian_blur().finish();
-        let node = &ctx.into_primitives()[0];
+        ctx.gaussian_blur(None);
 
-        assert_xml(
-            node.to_string(),
-            format!(r#"<feGaussianBlur result="{}" />"#, node.iri()),
-        );
+        assert_xml(ctx.to_string(), r#"<feGaussianBlur result="result-1" />"#);
     }
 
     #[test]
     fn renders_with_attrs() {
         let ctx = FilterContext::default();
-        let input = FilterInput::source_graphic();
+        let input = ctx.source_graphic();
         let edge_mode = EdgeMode::Wrap;
         let color_interpolation = ColorInterpolation::SRgb;
 
-        ctx.gaussian_blur()
-            .input(input)
+        ctx.gaussian_blur(input)
             .std_deviation((2.5, 3.5))
             .edge_mode(edge_mode)
-            .color_interpolation(color_interpolation)
-            .finish();
-
-        let node = &ctx.into_primitives()[0];
+            .color_interpolation(color_interpolation);
 
         assert_xml(
-            node.to_string(),
+            ctx.to_string(),
             format!(
                 r#"
 <feGaussianBlur
@@ -175,10 +141,9 @@ mod tests {
     stdDeviation="2.5 3.5"
     edgeMode="{edge_mode}"
     color-interpolation-filters="{color_interpolation}"
-    result="{}"
+    result="result-1"
 />
-"#,
-                node.iri()
+"#
             ),
         );
     }
