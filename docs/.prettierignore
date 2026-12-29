@@ -3,6 +3,7 @@
 dist
 .astro
 **/target
+src/scripts/playground/pkg
 
 # rendered snippets and example output
 src/assets/scenes
