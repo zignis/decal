@@ -1,0 +1,39 @@
+---
+import ChevronDown from '@tabler/icons-astro/icons/chevron-down';
+import type { HTMLAttributes } from 'astro/types';
+import '../../styles/control.css';
+import Icon from '../Icon.astro';
+
+type Props = HTMLAttributes<'select'>;
+---
+
+<span class="select">
+	<select class="control" {...Astro.props}><slot /></select>
+	<Icon icon={ChevronDown} />
+</span>
+
+<style>
+	.select {
+		position: relative;
+		display: flex;
+		align-items: center;
+	}
+
+	select {
+		align-self: stretch;
+		width: 100%;
+		padding-inline-end: calc(var(--control-pad) + var(--dcl-icon-size));
+		text-overflow: ellipsis;
+		cursor: pointer;
+	}
+
+	.select :global(svg) {
+		position: absolute;
+		inset-inline-end: var(--control-pad);
+		pointer-events: none;
+	}
+
+	.select :global(option) {
+		background-color: var(--sl-color-black);
+	}
+</style>
