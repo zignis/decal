@@ -1,6 +1,3 @@
-mod custom;
-mod lights;
-
 use crate::case::{
     Case,
     check,
@@ -9,6 +6,9 @@ use decal::{
     filters::filter_primitives::Order,
     prelude::*,
 };
+
+mod custom;
+mod lights;
 
 /// The filter of a node.
 pub mod filter {

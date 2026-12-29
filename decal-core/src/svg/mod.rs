@@ -1,20 +1,5 @@
 //! SVG elements and resources written to the `<defs>` of a scene.
 
-mod border;
-mod clip_path;
-mod contour;
-mod fragment;
-mod glyph_image;
-mod iri;
-mod mask;
-mod mask_type;
-mod path;
-mod resource;
-mod resources;
-mod round_rect;
-mod scaled_radii;
-mod shape;
-
 pub(crate) use border::*;
 pub(crate) use clip_path::*;
 use contour::*;
@@ -29,3 +14,18 @@ pub(crate) use resources::*;
 pub(crate) use round_rect::*;
 pub(crate) use scaled_radii::*;
 pub(crate) use shape::*;
+
+mod border;
+mod clip_path;
+mod contour;
+mod fragment;
+mod glyph_image;
+mod iri;
+mod mask;
+mod mask_type;
+mod path;
+mod resource;
+mod resources;
+mod round_rect;
+mod scaled_radii;
+mod shape;

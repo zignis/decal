@@ -1,3 +1,8 @@
+use crate::case::{
+    Case,
+    check,
+};
+
 mod appearance;
 mod borders;
 mod containers;
@@ -8,11 +13,6 @@ mod paths;
 mod sizes;
 mod text;
 mod typography;
-
-use crate::case::{
-    Case,
-    check,
-};
 
 /// A node as it is.
 pub mod node {

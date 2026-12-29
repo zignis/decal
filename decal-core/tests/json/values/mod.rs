@@ -1,3 +1,8 @@
+use crate::case::{
+    Case,
+    check,
+};
+
 mod conversions;
 mod filters;
 mod layout;
@@ -6,11 +11,6 @@ mod nodes;
 mod paints;
 mod paths;
 mod text;
-
-use crate::case::{
-    Case,
-    check,
-};
 
 pub fn cases() -> Vec<Case> {
     [

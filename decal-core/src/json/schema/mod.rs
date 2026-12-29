@@ -1,8 +1,8 @@
 #[cfg(feature = "schemars")]
-mod object;
+pub(crate) use object::*;
 
 #[cfg(feature = "schemars")]
-pub(crate) use object::*;
+mod object;
 
 /// Implements [`JsonSchema`] for a type from its schema.
 ///

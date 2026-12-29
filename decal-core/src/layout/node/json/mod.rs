@@ -1,10 +1,3 @@
-mod capability;
-mod options;
-mod read;
-#[cfg(feature = "schemars")]
-mod schema;
-mod write;
-
 pub(crate) use capability::Capability;
 pub(crate) use read::NodeSeed;
 #[cfg(feature = "schemars")]
@@ -23,6 +16,13 @@ use serde::{
     Deserialize,
     Serialize,
 };
+
+mod capability;
+mod options;
+mod read;
+#[cfg(feature = "schemars")]
+mod schema;
+mod write;
 
 const CHILDREN: &str = "children";
 const CONTENT: &str = "content";

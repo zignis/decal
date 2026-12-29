@@ -1,3 +1,14 @@
+pub(crate) use angle_to_line::*;
+pub(crate) use element_writer::*;
+pub(crate) use encode_image::*;
+pub(crate) use escaped::*;
+pub(crate) use float_writer::*;
+pub(crate) use is_default::*;
+pub(crate) use lerp::*;
+pub(crate) use path_writer::*;
+pub(crate) use render_cache::*;
+pub(crate) use write_spaced::*;
+
 mod angle_to_line;
 mod element_writer;
 mod encode_image;
@@ -9,14 +20,3 @@ mod path_writer;
 mod render_cache;
 mod write_spaced;
 mod writer;
-
-pub(crate) use angle_to_line::*;
-pub(crate) use element_writer::*;
-pub(crate) use encode_image::*;
-pub(crate) use escaped::*;
-pub(crate) use float_writer::*;
-pub(crate) use is_default::*;
-pub(crate) use lerp::*;
-pub(crate) use path_writer::*;
-pub(crate) use render_cache::*;
-pub(crate) use write_spaced::*;

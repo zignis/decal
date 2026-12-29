@@ -1,6 +1,3 @@
-#[cfg(feature = "serde")]
-mod json;
-
 use crate::primitives::LengthPercentage;
 #[cfg(feature = "schemars")]
 pub(super) use json::track_schema;
@@ -10,6 +7,9 @@ use taffy::{
     TrackSizingFunction,
     style_helpers::TaffyFitContent,
 };
+
+#[cfg(feature = "serde")]
+mod json;
 
 /// The minimum size of a grid track.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]

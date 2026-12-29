@@ -1,12 +1,5 @@
 //! Filters and filter primitives applied to nodes.
 
-mod context;
-mod filter;
-mod presets;
-mod primitives;
-mod region;
-//
-
 pub use context::*;
 pub use filter::*;
 #[cfg(feature = "serde")]
@@ -25,6 +18,12 @@ pub use primitives::{
     TransferFunction,
     TurbulenceType,
 };
+
+mod context;
+mod filter;
+mod presets;
+mod primitives;
+mod region;
 
 /// Collection of filter primitive nodes
 pub mod filter_primitives {

@@ -1,5 +1,10 @@
 #![cfg(not(target_arch = "wasm32"))]
 
+use decal::{
+    prelude::*,
+    tiny_skia::Pixmap,
+};
+
 mod border;
 mod filter;
 mod image;
@@ -8,11 +13,6 @@ mod outlines;
 mod path;
 mod text;
 mod transform;
-
-use decal::{
-    prelude::*,
-    tiny_skia::Pixmap,
-};
 
 /// Returns the SVG of a scene and its size.
 fn vectorize(scene: &Scene) -> (String, Size<f32>) {

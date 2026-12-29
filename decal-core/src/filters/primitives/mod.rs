@@ -1,25 +1,3 @@
-mod blend;
-mod builder;
-mod color_matrix;
-mod component_transfer;
-mod composite;
-mod convolve_matrix;
-mod diffuse_lighting;
-mod displacement_map;
-mod drop_shadow;
-mod flood;
-mod gaussian_blur;
-mod image;
-#[cfg(feature = "serde")]
-mod json;
-mod merge;
-mod morphology;
-mod offset;
-mod specular_lighting;
-mod tile;
-mod turbulence;
-mod variants;
-
 pub use blend::*;
 pub use builder::*;
 pub use color_matrix::*;
@@ -44,3 +22,25 @@ pub use specular_lighting::*;
 pub use tile::*;
 pub use turbulence::*;
 pub use variants::*;
+
+mod blend;
+mod builder;
+mod color_matrix;
+mod component_transfer;
+mod composite;
+mod convolve_matrix;
+mod diffuse_lighting;
+mod displacement_map;
+mod drop_shadow;
+mod flood;
+mod gaussian_blur;
+mod image;
+#[cfg(feature = "serde")]
+mod json;
+mod merge;
+mod morphology;
+mod offset;
+mod specular_lighting;
+mod tile;
+mod turbulence;
+mod variants;

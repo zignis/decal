@@ -1,6 +1,3 @@
-#[cfg(feature = "serde")]
-mod json;
-
 use crate::{
     filters::{
         FilterRegion,
@@ -32,6 +29,9 @@ use std::{
     },
     hash::Hash,
 };
+
+#[cfg(feature = "serde")]
+mod json;
 
 /// The container for one or more [`FilterPrimitive`].
 #[derive(Debug, Hash, Eq, PartialEq, Clone, SmartDefault)]

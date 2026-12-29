@@ -1,6 +1,3 @@
-mod corner;
-mod piece;
-
 use crate::{
     primitives::Point,
     svg::ScaledRadii,
@@ -15,6 +12,9 @@ use std::{
     },
     fmt::Write,
 };
+
+mod corner;
+mod piece;
 
 /// The number of corners and edges.
 const PIECES: usize = 8;

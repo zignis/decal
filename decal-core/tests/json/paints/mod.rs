@@ -1,13 +1,13 @@
+use crate::case::{
+    Case,
+    check,
+};
+
 mod colors;
 mod gradients;
 mod images;
 mod layers;
 mod patterns;
-
-use crate::case::{
-    Case,
-    check,
-};
 
 /// A paint as the background of a node.
 pub mod paint {

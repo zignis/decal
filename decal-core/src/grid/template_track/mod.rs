@@ -1,6 +1,3 @@
-#[cfg(feature = "serde")]
-mod json;
-
 use super::{
     MaxTrackSize,
     MinTrackSize,
@@ -11,6 +8,9 @@ use taffy::{
     GridTemplateComponent,
     GridTemplateRepetition,
 };
+
+#[cfg(feature = "serde")]
+mod json;
 
 /// How often tracks are repeated.
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]

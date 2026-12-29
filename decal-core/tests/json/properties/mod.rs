@@ -1,12 +1,5 @@
 //! `properties!` macro test.
 
-#[macro_use]
-mod object;
-mod filters;
-mod nodes;
-mod paints;
-mod source;
-
 use crate::{
     case,
     schema,
@@ -28,6 +21,13 @@ use source::{
     tables,
 };
 use std::collections::BTreeSet;
+
+#[macro_use]
+mod object;
+mod filters;
+mod nodes;
+mod paints;
+mod source;
 
 fn objects() -> Vec<Object> {
     [nodes::objects(), paints::objects(), filters::objects()]

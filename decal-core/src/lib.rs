@@ -69,6 +69,13 @@
 #![warn(missing_docs)]
 #![warn(clippy::expect_used, clippy::unwrap_used)]
 //
+// Public macros re-export
+pub use decal_macros::*;
+//
+// Third party types re-export
+pub use tiny_skia;
+pub use usvg;
+//
 // Private
 #[cfg(feature = "serde")]
 mod json;
@@ -89,10 +96,3 @@ pub mod grid;
 pub mod layout;
 pub mod prelude;
 pub mod primitives;
-//
-// Public macros re-export
-pub use decal_macros::*;
-//
-// Third party types re-export
-pub use tiny_skia;
-pub use usvg;

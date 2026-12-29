@@ -6,14 +6,6 @@
 #![forbid(unsafe_code)]
 #![warn(clippy::expect_used, clippy::unwrap_used)]
 
-mod child;
-mod constants;
-mod ctrl_expr;
-mod method_call;
-mod node;
-pub mod text;
-mod tree;
-
 pub use child::{
     Children,
     NodeChild,
@@ -35,3 +27,11 @@ pub use node::{
     NodeBody,
 };
 pub use tree::SceneTree;
+
+mod child;
+mod constants;
+mod ctrl_expr;
+mod method_call;
+mod node;
+pub mod text;
+mod tree;

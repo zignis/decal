@@ -1,7 +1,3 @@
-#[cfg(feature = "schemars")]
-mod schema;
-mod types;
-
 use crate::{
     filters::filter_primitives::{
         ColorMatrix,
@@ -43,6 +39,10 @@ use serde::{
 };
 use std::fmt::Formatter;
 use types::PRIMITIVE_TYPES;
+
+#[cfg(feature = "schemars")]
+mod schema;
+mod types;
 
 const INPUTS: &str = "inputs";
 const MERGE: &str = "merge";

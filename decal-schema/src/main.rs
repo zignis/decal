@@ -1,7 +1,5 @@
 //! Writes the JSON schema spec of a scene.
 
-mod description;
-
 use decal::prelude::Scene;
 use schemars::{
     Schema,
@@ -13,6 +11,8 @@ use std::{
     fs,
     io,
 };
+
+mod description;
 
 const PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../decal.schema.json");
 

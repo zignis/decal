@@ -1,7 +1,5 @@
 //! Public API coverage.
 
-pub mod api;
-
 use crate::{
     all_cases,
     schema::{
@@ -22,6 +20,8 @@ use serde_json::{
     json,
 };
 use std::collections::BTreeSet;
+
+pub mod api;
 
 /// The types & items of public API that cannot be a part of a scene.
 const NOT_IN_SCENES: &[&str] = &[

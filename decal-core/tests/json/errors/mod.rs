@@ -1,3 +1,7 @@
+#[cfg(feature = "schemars")]
+use crate::schema;
+use decal::prelude::Scene;
+
 mod filters;
 #[cfg(feature = "grid")]
 mod grid;
@@ -8,10 +12,6 @@ mod paints;
 mod syntax;
 mod transforms;
 mod values;
-
-#[cfg(feature = "schemars")]
-use crate::schema;
-use decal::prelude::Scene;
 
 /// Returns the error of a scene.
 fn error(json: &str) -> String {

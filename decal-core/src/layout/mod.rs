@@ -1,34 +1,5 @@
 //! Layout and rendering.
 
-mod appearance;
-mod backdrop;
-mod bitmap_glyph;
-mod bounds;
-mod color_glyph;
-mod context;
-mod engine;
-#[cfg(fetch_any)]
-mod fetch;
-mod font;
-mod glyph_path;
-mod glyph_run;
-mod image;
-mod image_cache;
-mod laid_out_node;
-mod laid_out_scene;
-mod layout_tree;
-mod node;
-mod node_id;
-mod options;
-mod path;
-mod scene;
-mod stencil;
-mod style;
-mod tabs;
-mod text;
-mod text_layout;
-mod typography;
-
 pub use engine::*;
 pub use font::*;
 pub use image::*;
@@ -64,3 +35,32 @@ pub(crate) use style::*;
 pub(crate) use text::*;
 use text_layout::*;
 pub(crate) use typography::*;
+
+mod appearance;
+mod backdrop;
+mod bitmap_glyph;
+mod bounds;
+mod color_glyph;
+mod context;
+mod engine;
+#[cfg(fetch_any)]
+mod fetch;
+mod font;
+mod glyph_path;
+mod glyph_run;
+mod image;
+mod image_cache;
+mod laid_out_node;
+mod laid_out_scene;
+mod layout_tree;
+mod node;
+mod node_id;
+mod options;
+mod path;
+mod scene;
+mod stencil;
+mod style;
+mod tabs;
+mod text;
+mod text_layout;
+mod typography;

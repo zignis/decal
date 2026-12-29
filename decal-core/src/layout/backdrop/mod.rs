@@ -1,6 +1,3 @@
-mod pattern;
-mod plan;
-
 use crate::{
     error::VectorizeError,
     layout::{
@@ -33,6 +30,9 @@ use plan::{
     plan_node,
 };
 use std::fmt::Write;
+
+mod pattern;
+mod plan;
 
 /// The backdrops of a scene.
 #[derive(Debug, Default)]

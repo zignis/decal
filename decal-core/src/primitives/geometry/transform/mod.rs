@@ -1,7 +1,4 @@
 #[cfg(feature = "serde")]
-mod json;
-
-#[cfg(feature = "serde")]
 pub(crate) use json::{
     Axes,
     MATRIX_NOT_FIRST,
@@ -12,6 +9,9 @@ pub(crate) use json::{
 use super::matrix3d::Matrix3d;
 use crate::utils::write_floats;
 use std::fmt::Write;
+
+#[cfg(feature = "serde")]
+mod json;
 
 #[derive(Debug, Clone, PartialEq)]
 enum RotationAnchor {

@@ -1,12 +1,12 @@
-mod ctrl_expr;
-mod node;
-
 use crate::IdentGen;
 use decal_syntax::NodeChild;
 use proc_macro2::{
     Ident,
     TokenStream,
 };
+
+mod ctrl_expr;
+mod node;
 
 pub(crate) trait Tokenize {
     /// Emits the code for self.

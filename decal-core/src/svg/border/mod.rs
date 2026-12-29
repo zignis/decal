@@ -1,6 +1,3 @@
-mod span;
-mod track;
-
 use crate::{
     primitives::{
         BorderStyle,
@@ -17,6 +14,9 @@ use crate::{
 };
 use std::fmt::Write;
 use track::Track;
+
+mod span;
+mod track;
 
 /// The narrowest side with room for the two lines and the gap of a double
 /// border.

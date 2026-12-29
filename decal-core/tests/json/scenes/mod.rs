@@ -1,7 +1,3 @@
-mod forms;
-mod numbers;
-mod round_trips;
-
 use crate::case::{
     Case,
     check,
@@ -9,6 +5,10 @@ use crate::case::{
 };
 use decal::prelude::*;
 use serde_json::Value;
+
+mod forms;
+mod numbers;
+mod round_trips;
 
 /// A scene as it is.
 pub mod scene {

@@ -1,7 +1,4 @@
 #[cfg(feature = "serde")]
-mod json;
-
-#[cfg(feature = "serde")]
 pub(crate) use json::*;
 
 use crate::{
@@ -20,6 +17,9 @@ use crate::{
     },
     svg::Resource,
 };
+
+#[cfg(feature = "serde")]
+mod json;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum NodeKind {

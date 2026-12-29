@@ -6,19 +6,22 @@ use std::sync::Arc;
 use usvg::ImageKind;
 
 #[cfg(fetch_sync)]
-mod blocking;
-#[cfg(fetch_sync)]
 pub(crate) use blocking::*;
 
-#[cfg(all(feature = "fetch-async", target_arch = "wasm32"))]
-mod browser;
 #[cfg(all(feature = "fetch-async", target_arch = "wasm32"))]
 pub(crate) use browser::*;
 
 #[cfg(all(feature = "fetch-async", not(target_arch = "wasm32")))]
-mod native;
-#[cfg(all(feature = "fetch-async", not(target_arch = "wasm32")))]
 pub(crate) use native::*;
+
+#[cfg(fetch_sync)]
+mod blocking;
+
+#[cfg(all(feature = "fetch-async", target_arch = "wasm32"))]
+mod browser;
+
+#[cfg(all(feature = "fetch-async", not(target_arch = "wasm32")))]
+mod native;
 
 /// Returns `true` if the image referenced by `href` is on a remote server.
 pub(crate) fn is_remote_image(href: &str) -> bool {

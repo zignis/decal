@@ -1,3 +1,12 @@
+#[cfg(feature = "serde")]
+pub(super) use json::{
+    Effect,
+    write_preset,
+};
+
+use crate::primitives::Color;
+use strict_num::FiniteF32;
+
 mod blur;
 mod brightness;
 mod contrast;
@@ -11,15 +20,6 @@ mod opacity;
 mod posterize;
 mod saturate;
 mod sepia;
-
-#[cfg(feature = "serde")]
-pub(super) use json::{
-    Effect,
-    write_preset,
-};
-
-use crate::primitives::Color;
-use strict_num::FiniteF32;
 
 /// The name and the arguments of a preset filter.
 #[derive(Debug, Hash, Eq, PartialEq, Copy, Clone)]

@@ -1,13 +1,13 @@
+use decal::{
+    prelude::*,
+    usvg,
+};
+
 mod bitmap_glyphs;
 mod features;
 mod fonts;
 mod layered_glyphs;
 mod layout;
-
-use decal::{
-    prelude::*,
-    usvg,
-};
 
 fn vectorize_texts(fonts: FontRegistry, texts: Vec<Text>) -> String {
     let mut scene = Scene::new(Column::new().finish());

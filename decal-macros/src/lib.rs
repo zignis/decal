@@ -1,15 +1,15 @@
 #![warn(clippy::expect_used, clippy::unwrap_used)]
 
-mod codegen;
-mod ident_gen;
-mod text;
-
 use crate::text::text_impl;
 use codegen::Tokenize;
 use decal_syntax::SceneTree;
 use ident_gen::IdentGen;
 use proc_macro::TokenStream;
 use syn::parse_macro_input;
+
+mod codegen;
+mod ident_gen;
+mod text;
 
 #[proc_macro]
 pub fn decal(input: TokenStream) -> TokenStream {

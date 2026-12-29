@@ -1,17 +1,5 @@
 //! Points, sizes, lengths and transforms.
 
-mod corner;
-mod length;
-mod matrix3d;
-mod path_data;
-mod point;
-mod positive_f32_pair;
-mod preserve_aspect_ratio;
-mod rect;
-mod size;
-mod transform;
-mod view_box;
-
 pub use corner::*;
 pub use length::*;
 pub use path_data::*;
@@ -25,3 +13,15 @@ pub use view_box::*;
 
 #[cfg(feature = "helpers")]
 pub use length::helpers::*;
+
+mod corner;
+mod length;
+mod matrix3d;
+mod path_data;
+mod point;
+mod positive_f32_pair;
+mod preserve_aspect_ratio;
+mod rect;
+mod size;
+mod transform;
+mod view_box;
