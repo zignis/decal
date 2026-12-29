@@ -1,0 +1,124 @@
+---
+title: Working with JSON scenes
+description: Templates, scenes in files and other data, and scenes from users.
+sidebar:
+  label: Usage patterns
+---
+
+## Files
+
+A scene that is a part of the program can be included in the binary:
+
+```rust
+let scene: Scene = serde_json::from_str(include_str!("card.json"))?;
+```
+
+Other scenes can be read when they are needed so they can change without a new
+build:
+
+```rust
+let json = std::fs::read_to_string("card.json")?;
+let scene: Scene = serde_json::from_str(&json)?;
+```
+
+A scene can be rendered multiple times so read it only once.
+
+## Templates
+
+To fill in values, read the file as a
+[`Value`](https://docs.rs/serde_json/latest/serde_json/enum.Value.html) and
+change it before turning it into a scene:
+
+```rust
+use serde_json::Value;
+
+let mut card: Value = serde_json::from_str(include_str!("card.json"))?;
+card["children"][0]["content"] = name.into();
+card["children"][1]["content"] = title.into();
+
+let scene: Scene = serde_json::from_value(card)?;
+```
+
+<Aside>
+	Do not insert text into the JSON string itself. Quotes in the text can break
+	the JSON file.
+</Aside>
+
+The `json!` macro works well for scenes that are mostly dynamic:
+
+```rust
+use serde_json::json;
+
+let scene: Scene = serde_json::from_value(json!({
+    "type": "row",
+    "gap": 8,
+    "children": tags.iter().map(|tag| json!({
+        "type": "text",
+        "content": tag,
+    })).collect::<Vec<_>>(),
+}))?;
+```
+
+## Mixing with Rust
+
+A scene from JSON can be a node of a scene in Rust, and the other way around:
+
+```rust
+let logo: Scene = serde_json::from_str(include_str!("logo.json"))?;
+
+let scene = decal! {
+    Column {
+        Scene(logo)
+        Text(title).font_size(24.0)
+    }
+        .gap(16)
+};
+
+let json = serde_json::to_string_pretty(&scene)?;
+```
+
+## Other data
+
+A `Scene` can be a field of our own types. The same goes for finer values such
+as `Color`, `Length`, `Paint`, and `Filter`:
+
+```rust
+use decal::{prelude::*, primitives::Color};
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+struct Theme {
+    accent: Color,
+    font_weight: FontWeight,
+    logo: Scene,
+}
+
+let theme: Theme = serde_json::from_str(include_str!("theme.json"))?;
+```
+
+## Other formats
+
+Scenes work with other formats that support `serde` such as YAML, TOML, and
+MessagePack, using the same keys and values:
+
+```yaml
+type: row
+gap: 8
+children:
+  - type: text
+    content: decal
+    font_size: 24
+```
+
+## Scenes from users
+
+Reading a scene does not run any code and does not access files or the network.
+Rendering a scene that you do not trust needs some care:
+
+- `rasterize` downloads the images of a scene. Set a
+  [resolver](/guides/images/#resolvers) to decide which URLs are allowed, or
+  turn off the `fetch` feature.
+- The markup of patterns and SVG images is copied to the SVG output, including
+  scripts. SVG can be used inside an `<img>` element where scripts do not run.
+- A scene can be very large. `vectorize` returns the size of a scene which can
+  be checked before calling `rasterize`.
