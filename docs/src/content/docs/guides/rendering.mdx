@@ -50,6 +50,9 @@ SVG paths.
 | `svg_dimensions(SvgDimensions::Custom { width, height })` | writes custom `width` and `height` values                        |
 | `omit_svg_xmlns(true)`                                    | omits `xmlns`, for inline SVG in HTML                            |
 | `omit_generator(true)`                                    | omits the generator tool comment                                 |
+| `debug(true)`                                             | outlines the layout box of every element above the scene         |
+| `debug_block_outline_color(Color::rgb(255, 0, 0))`        | color of the debug outlines of all nodes except text             |
+| `debug_text_outline_color(Color::rgb(0, 0, 255))`         | color of the debug outlines of text                              |
 
 ```rust
 let options = VectorizeOptions::default()
@@ -90,18 +93,17 @@ let (pixmap, size) = engine.rasterize(&scene, &options)?;
 | `image_rendering`   | scaling quality for images (`ImageRendering`)                                                               |
 | `scale`             | multiplies the pixmap size and the drawing; defaults to `1.0`                                               |
 | `root_transform`    | a `decal::tiny_skia::Transform` applied to the whole scene, before `scale`; does not change the pixmap size |
-| `debug`             | draws the bounding box of every element                                                                     |
 
 ```rust
 let options = RasterizeOptions::default()
-    .debug(true)
+    .vectorize_options(VectorizeOptions::default().debug(true))
     .image(ImageOptions::default().disable_caching(true));
 ```
 
 ### Non-blocking
 
-With the `fetch-async` feature, or on WebAssembly, `rasterize_async` fetches
-remote images with async I/O before rendering:
+With the `fetch-async` feature, `rasterize_async` fetches remote images with
+async I/O before rendering:
 
 ```rust
 let (pixmap, size) = engine
