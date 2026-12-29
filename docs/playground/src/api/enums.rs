@@ -49,6 +49,7 @@ enums! {
     BorderStyle { Solid Dashed Dotted Double }
     ChannelSelector { R G B A }
     ColorInterpolation { SRgb LinearRgb }
+    CompositeOperator { Over In Out Atop Xor Lighter }
     CrossOrigin { Anonymous UseCredentials }
     Display { Block Flex Grid None }
     EdgeMode { Duplicate Wrap None }
@@ -90,6 +91,9 @@ pub(super) fn register(engine: &mut Engine) {
     });
 
     // variants with a value
+    functions!(engine, CompositeOperator {
+        arithmetic(k1: f32, k2: f32, k3: f32, k4: f32);
+    });
     functions!(engine, Ellipsize {
         Start(lines: usize);
         Middle(lines: usize);

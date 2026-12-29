@@ -7,13 +7,34 @@ use super::{
     dynamic,
     functions,
     methods,
+    mismatch,
 };
 use crate::translate::script_name;
+use context::{
+    Context,
+    Input,
+    Primitive,
+};
 use decal::{
     filters::filter_primitives::{
-        self,
+        Blend,
+        ColorMatrix,
+        ComponentTransfer,
+        Composite,
+        ConvolveMatrix,
+        DiffuseLighting,
+        DisplacementMap,
+        DropShadow,
+        Flood,
+        GaussianBlur,
+        Image,
+        Merge,
+        Morphology,
+        Offset,
         Order,
-        PrimitiveBuilder,
+        SpecularLighting,
+        Tile,
+        Turbulence,
     },
     prelude::*,
 };
@@ -23,7 +44,8 @@ use rhai::{
     FnPtr,
     NativeCallContext,
 };
-use std::rc::Rc;
+
+mod context;
 
 pub(super) fn register(engine: &mut Engine) {
     functions!(engine, Filter {
@@ -53,25 +75,6 @@ pub(super) fn register(engine: &mut Engine) {
         height(value: Option<LengthPercentage>);
     });
 
-    functions!(engine, FilterInput {
-        source_graphic();
-        source_alpha();
-    });
-
-    functions!(engine, CompositeOperator {
-        over();
-        out();
-        atop();
-        xor();
-        lighter();
-        arithmetic(k1: f32, k2: f32, k3: f32, k4: f32);
-    });
-
-    engine.register_fn(
-        script_name("CompositeOperator::in"),
-        CompositeOperator::r#in,
-    );
-
     functions!(engine, TransferFunction {
         identity();
         table(values: Vec<f32>);
@@ -92,27 +95,70 @@ pub(super) fn register(engine: &mut Engine) {
     });
 
     // used in error messages
-    engine.register_type_with_name::<Rc<FilterContext>>("FilterContext");
-    register_primitives(engine);
+    engine.register_type_with_name::<Context>("FilterContext");
+    engine.register_type_with_name::<Input>("FilterInput");
+    engine.register_fn("source_graphic", |_: Context| Input::SourceGraphic);
+    engine.register_fn("source_alpha", |_: Context| Input::SourceAlpha);
+    engine.register_fn(script_name("FilterInput::from"), Input::from_script);
     engine.register_fn(
         "image",
-        |ctx: Rc<FilterContext>, href: Dynamic| -> ScriptResult<Image> {
+        |ctx: Context, href: Dynamic| -> ScriptResult<Primitive<Image>> {
             let href = String::from_script(href)?;
-            Ok(Image {
-                ctx,
-                build: Rc::new(move |ctx| ctx.image(&href)),
-            })
+            Ok(ctx.add(move |replay| replay.ctx.image(&href)))
         },
     );
+    engine.register_fn(
+        "merge",
+        |ctx: Context, inputs: Dynamic| -> ScriptResult<Primitive<Merge>> {
+            let inputs = Vec::from_script(inputs)?;
+            Ok(ctx.add(move |replay| replay.ctx.merge(replay.inputs(inputs))))
+        },
+    );
+    register_constructors(engine);
+    register_primitives(engine);
 }
 
 /// Runs the closure of `Filter::new`.
 fn custom_filter(call: NativeCallContext, build: FnPtr) -> ScriptResult<Filter> {
-    let ctx = Rc::new(FilterContext::default());
+    let ctx = Context::default();
     let _: Dynamic = build.call_within_context(&call, (ctx.clone(),))?;
-    let ctx = Rc::into_inner(ctx).ok_or("the context can only be used inside of `Filter::new`")?;
+    Ok(ctx.into_filter())
+}
 
-    Ok(Filter::new(|filter_ctx| *filter_ctx = ctx))
+/// Registers the methods of the context that add primitives.
+macro_rules! constructors {
+    ($($name:ident($($input:ident),* $(; $arg:ident: $arg_ty:ty)?);)*) => {
+        fn register_constructors(engine: &mut Engine) {
+            $(engine.register_fn(
+                stringify!($name),
+                |ctx: Context $(, $input: Dynamic)* $(, $arg: Dynamic)?| -> ScriptResult<Primitive<_>> {
+                    $(let $input = Option::from_script($input)?;)*
+                    $(let $arg = <$arg_ty>::from_script($arg)?;)?
+                    Ok(ctx.add(move |replay| {
+                        replay.ctx.$name($(replay.input($input),)* $($arg)?)
+                    }))
+                },
+            );)*
+        }
+    };
+}
+
+constructors! {
+    blend(input, input2);
+    color_matrix(input);
+    component_transfer(input);
+    composite(input, input2);
+    convolve_matrix(input; kernel: Vec<f32>);
+    diffuse_lighting(input; light: LightSource);
+    displacement_map(input, map);
+    drop_shadow(input);
+    flood();
+    gaussian_blur(input);
+    morphology(input);
+    offset(input);
+    specular_lighting(input; light: LightSource);
+    tile(input);
+    turbulence();
 }
 
 /// Registers methods of a primitive.
@@ -120,26 +166,20 @@ macro_rules! primitive_methods {
     ($engine:ident, $ty:ident { $($name:ident($($arg:ident: $arg_ty:ty)?);)* }) => {$(
         $engine.register_fn(
             stringify!($name),
-            (|$ty { ctx, build } $(, $arg)?| {
+            (|this $(, $arg)?| {
                 $(let $arg = <$arg_ty>::from_script($arg)?;)?
-                Ok($ty { ctx, build: Rc::new(move |ctx| build(ctx).$name($($arg.clone())?)) })
-            }) as fn($ty $(, dynamic!($arg))?) -> ScriptResult<$ty>,
+                Ok(this.set(move |builder| builder.$name($($arg)?)))
+            }) as fn(Primitive<$ty> $(, dynamic!($arg))?) -> ScriptResult<Primitive<$ty>>,
         );
     )*};
 }
 
-/// Defines the primitives of a filter.
+/// Defines the methods of the primitives.
 macro_rules! primitives {
     ($($ty:ident { $($methods:tt)* })*) => {
-        $(#[derive(Clone)]
-        struct $ty {
-            ctx: Rc<FilterContext>,
-            build: Rc<dyn Fn(&FilterContext) -> PrimitiveBuilder<'_, filter_primitives::$ty>>,
-        })*
-
         fn register_primitives(engine: &mut Engine) {
             $(
-                engine.register_fn("finish", |this: $ty| (this.build)(&this.ctx).finish());
+                engine.register_type_with_name::<Primitive<$ty>>(stringify!($ty));
                 primitive_methods!(engine, $ty {
                     x(value: Option<LengthPercentage>);
                     y(value: Option<LengthPercentage>);
@@ -148,21 +188,28 @@ macro_rules! primitives {
                     $($methods)*
                 });
             )*
+        }
 
-            register_constructors(engine);
+        impl FromScript for Input {
+            fn from_script(value: Dynamic) -> ScriptResult<Self> {
+                $(if value.is::<Primitive<$ty>>() {
+                    return Ok(value.cast::<Primitive<$ty>>().result());
+                })*
+
+                value
+                    .try_cast_result()
+                    .map_err(|value| mismatch("a filter input", &value))
+            }
         }
     };
 }
 
 primitives! {
     Blend {
-        input(value: FilterInput);
-        input2(value: FilterInput);
         mode(value: BlendMode);
         color_interpolation(value: ColorInterpolation);
     }
     ColorMatrix {
-        input(value: FilterInput);
         matrix(value: [[f32; 5]; 4]);
         saturate(value: f32);
         hue_rotate(value: f32);
@@ -171,7 +218,6 @@ primitives! {
         color_interpolation(value: ColorInterpolation);
     }
     ComponentTransfer {
-        input(value: FilterInput);
         func_r(value: TransferFunction);
         func_g(value: TransferFunction);
         func_b(value: TransferFunction);
@@ -179,13 +225,10 @@ primitives! {
         color_interpolation(value: ColorInterpolation);
     }
     Composite {
-        input(value: FilterInput);
-        input2(value: FilterInput);
         operator(value: CompositeOperator);
         color_interpolation(value: ColorInterpolation);
     }
     ConvolveMatrix {
-        input(value: FilterInput);
         order(value: Order);
         divisor(value: Option<f32>);
         bias(value: f32);
@@ -196,7 +239,6 @@ primitives! {
         color_interpolation(value: ColorInterpolation);
     }
     DiffuseLighting {
-        input(value: FilterInput);
         lighting_color(value: Option<Color>);
         surface_scale(value: f32);
         diffuse_constant(value: f32);
@@ -204,15 +246,12 @@ primitives! {
         color_interpolation(value: ColorInterpolation);
     }
     DisplacementMap {
-        input(value: FilterInput);
-        map(value: FilterInput);
         scale(value: f32);
         x_channel(value: ChannelSelector);
         y_channel(value: ChannelSelector);
         color_interpolation(value: ColorInterpolation);
     }
     DropShadow {
-        input(value: FilterInput);
         dx(value: f32);
         dy(value: f32);
         std_deviation(value: FloatPair);
@@ -225,7 +264,6 @@ primitives! {
         opacity(value: f32);
     }
     GaussianBlur {
-        input(value: FilterInput);
         std_deviation(value: FloatPair);
         edge_mode(value: EdgeMode);
         color_interpolation(value: ColorInterpolation);
@@ -235,23 +273,18 @@ primitives! {
         preserve_aspect_ratio(value: Option<PreserveAspectRatio>);
     }
     Merge {
-        input(value: FilterInput);
-        inputs(value: Vec<FilterInput>);
         color_interpolation(value: ColorInterpolation);
     }
     Morphology {
-        input(value: FilterInput);
         operator(value: MorphologyOperator);
         radius(value: FloatPair);
         color_interpolation(value: ColorInterpolation);
     }
     Offset {
-        input(value: FilterInput);
         dx(value: f32);
         dy(value: f32);
     }
     SpecularLighting {
-        input(value: FilterInput);
         lighting_color(value: Option<Color>);
         surface_scale(value: f32);
         specular_constant(value: f32);
@@ -259,9 +292,7 @@ primitives! {
         kernel_unit_length(value: FloatPair);
         color_interpolation(value: ColorInterpolation);
     }
-    Tile {
-        input(value: FilterInput);
-    }
+    Tile {}
     Turbulence {
         base_freq(value: FloatPair);
         num_octaves(value: u64);
@@ -270,40 +301,6 @@ primitives! {
         fractal_noise();
         color_interpolation(value: ColorInterpolation);
     }
-}
-
-/// Defines the methods of the context that create primitives.
-macro_rules! constructors {
-    ($($name:ident($($arg:ident: $arg_ty:ty)?) -> $ty:ident;)*) => {
-        fn register_constructors(engine: &mut Engine) {
-            $(engine.register_fn(
-                stringify!($name),
-                |ctx: Rc<FilterContext> $(, $arg: Dynamic)?| -> ScriptResult<$ty> {
-                    $(let $arg = <$arg_ty>::from_script($arg)?;)?
-                    Ok($ty { ctx, build: Rc::new(move |ctx| ctx.$name($($arg.clone())?)) })
-                },
-            );)*
-        }
-    };
-}
-
-constructors! {
-    blend() -> Blend;
-    color_matrix() -> ColorMatrix;
-    component_transfer() -> ComponentTransfer;
-    composite() -> Composite;
-    convolve_matrix(kernel: Vec<f32>) -> ConvolveMatrix;
-    diffuse_lighting(light: LightSource) -> DiffuseLighting;
-    displacement_map() -> DisplacementMap;
-    drop_shadow() -> DropShadow;
-    flood() -> Flood;
-    gaussian_blur() -> GaussianBlur;
-    merge() -> Merge;
-    morphology() -> Morphology;
-    offset() -> Offset;
-    specular_lighting(light: LightSource) -> SpecularLighting;
-    tile() -> Tile;
-    turbulence() -> Turbulence;
 }
 
 impl FromScript for Order {

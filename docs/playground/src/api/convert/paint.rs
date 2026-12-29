@@ -10,7 +10,6 @@ use decal::prelude::*;
 use rhai::Dynamic;
 
 opaque!(
-    CompositeOperator,
     ImagePaint,
     LightSource,
     LinearGradient,
@@ -104,11 +103,5 @@ impl FromScript for Filter {
         }
 
         first_of!(value, "a filter", [Filter])
-    }
-}
-
-impl FromScript for FilterInput {
-    fn from_script(value: Dynamic) -> ScriptResult<Self> {
-        first_of!(value, "a filter input", [FilterInput, PrimitiveNode])
     }
 }
