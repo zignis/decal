@@ -1,5 +1,9 @@
 # build output
 dist/
+
+# playground
+src/scripts/playground/pkg/
+
 # generated types
 .astro/
 
