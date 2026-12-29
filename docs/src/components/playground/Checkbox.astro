@@ -1,0 +1,46 @@
+---
+import Check from '@tabler/icons-astro/icons/check';
+import type { HTMLAttributes } from 'astro/types';
+import Icon from '../Icon.astro';
+
+type Props = HTMLAttributes<'input'>;
+---
+
+<span class="checkbox">
+	<input type="checkbox" {...Astro.props} />
+	<Icon icon={Check} />
+</span>
+
+<style>
+	.checkbox {
+		display: grid;
+		flex: none;
+	}
+
+	.checkbox > :global(*) {
+		grid-area: 1 / 1;
+	}
+
+	input {
+		appearance: none;
+		width: var(--dcl-icon-size);
+		height: var(--dcl-icon-size);
+		border: 1px solid var(--sl-color-gray-3);
+		border-radius: var(--dcl-radius);
+		cursor: pointer;
+	}
+
+	input:checked {
+		border-color: var(--sl-color-text-accent);
+		background-color: var(--sl-color-text-accent);
+	}
+
+	.checkbox :global(svg) {
+		color: var(--sl-color-black);
+		pointer-events: none;
+	}
+
+	input:not(:checked) + :global(svg) {
+		display: none;
+	}
+</style>
