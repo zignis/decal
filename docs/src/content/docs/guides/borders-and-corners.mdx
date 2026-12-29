@@ -1,0 +1,71 @@
+---
+title: Borders and corners
+description: Borders, border styles, and rounded corners.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Scene from '../../../components/Scene.astro';
+
+## Borders
+
+`border_width` sets the width of each side and `border` sets its paint.
+
+<Scene
+	name="borders"
+	alt="A square with a blue border, a square with thick green side borders, and a rounded square with an amber-to-red gradient border."
+/>
+
+`border_width` takes the same values as padding: one value, `(y, x)`,
+`(top, x, bottom)`, or `(top, right, bottom, left)`. Per-side methods are also
+exposed as `border_x_width`, `border_y_width`, `border_top_width`,
+`border_right_width`, `border_bottom_width`, and `border_left_width`.
+
+<Aside>
+	The border is part of the node's size; similar to `box-sizing: border-box` in
+	CSS.
+</Aside>
+
+## Border styles
+
+`border_style` draws the border as dashes, dots, or two lines instead of a solid
+line.
+
+<Scene
+	name="border-styles"
+	alt="Three blue borders having dashed, dotted, and double lines, and a dashed border with an amber-to-red gradient."
+/>
+
+| Style                 | Line                                             |
+| --------------------- | ------------------------------------------------ |
+| `BorderStyle::Solid`  | a solid line; the default                        |
+| `BorderStyle::Dashed` | dashes twice as long as the border is wide       |
+| `BorderStyle::Dotted` | round dots as wide as the border                 |
+| `BorderStyle::Double` | two lines, each a third of the width, with a gap |
+
+Dashes and dots are spread evenly along each side with one centered on each
+corner where two sides meet. Gradients and other paints cover the whole border.
+
+<Aside>
+	A double border is drawn solid when a side is thinner than 3 pixels.
+</Aside>
+
+## Rounded corners
+
+`corner_radius` rounds the corners of the background, border, and clip area.
+
+<Scene
+	name="corners"
+	alt="A rounded square, a circle, a leaf with two round corners and a shape with four different radii."
+/>
+
+| Value            | Corners                                              |
+| ---------------- | ---------------------------------------------------- |
+| `16`             | all corners                                          |
+| `(32, 0)`        | top left and bottom right, top right and bottom left |
+| `(8, 16, 4)`     | top left, top right and bottom left, bottom right    |
+| `(0, 16, 40, 8)` | top left, top right, bottom right, bottom left       |
+
+Per-corner methods are also exposed: `corner_top_left_radius`,
+`corner_top_right_radius`, `corner_bottom_right_radius`, and
+`corner_bottom_left_radius`. Percentages are relative to the node's size, so
+`corner_radius(pct(50.0))` makes a circle or an ellipse.

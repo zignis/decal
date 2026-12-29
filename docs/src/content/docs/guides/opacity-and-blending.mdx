@@ -1,0 +1,29 @@
+---
+title: Opacity and blending
+description: Fade nodes and blend them with what is behind them.
+---
+
+import Scene from '../../../components/Scene.astro';
+
+## Opacity
+
+`opacity` fades a node and everything inside it. Values are clamped between
+`0.0` and `1.0`.
+
+<Scene
+	name="opacity"
+	alt="Four gray squares at full, three quarters, half, and quarter opacity."
+/>
+
+## Blend modes
+
+`blend_mode` sets how a node mixes with what is behind it. Paint layers have
+their own `blend_mode` too, see [layers](/guides/colors-and-paint/#layers).
+
+<Scene
+	name="blend-mode"
+	alt="Four pairs of overlapping blue and green squares with normal, multiply, screen, and difference blending."
+/>
+
+All CSS blend modes are available. See
+[`BlendMode`](https://docs.rs/decal/latest/decal/primitives/enum.BlendMode.html).
