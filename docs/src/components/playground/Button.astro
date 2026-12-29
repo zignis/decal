@@ -1,0 +1,23 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import '../../styles/control.css';
+
+interface Props extends HTMLAttributes<'button'> {
+	as?: 'button' | 'label';
+}
+
+const { as: Tag = 'button', ...attributes } = Astro.props;
+---
+
+<Tag class="button control" type={Tag === 'button' ? 'button' : undefined} {...attributes}
+	><slot
+/></Tag>
+
+<style>
+	.button {
+		display: flex;
+		align-items: center;
+		gap: var(--gap);
+		cursor: pointer;
+	}
+</style>
