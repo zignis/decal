@@ -1,26 +1,31 @@
 use decal::prelude::*;
 use std::{
-    f32::consts::FRAC_PI_6,
+    f32::consts::FRAC_1_SQRT_2,
     fs,
 };
 
-const SIZE: f32 = 192.0;
+const SIZE: f32 = 240.0; // edge of the cube
 const PADDING: f32 = 48.0;
-const BLEED: f32 = 0.5; // how far each face extends under next one to avoid gaps
+/// How far faces reach under each other so their shared edges have no gaps.
+const BLEED: f32 = 0.5;
+/// How far the cube is turned around its vertical axis in degrees.
+const TURN: f32 = 45.0;
 
 fn gradient(direction: LinearGradient, from: u32, to: u32) -> LinearGradient {
     direction.stops([(0.0, rgb(from)), (1.0, rgb(to))])
 }
 
-/// A square is mapped onto the face by the `(x, y)` axes of the matrix around
-/// its top-left corner at `origin`.
-fn face(paint: LinearGradient, x: (f32, f32), y: (f32, f32), origin: (f32, f32)) -> Scene {
+/// A face of the cube. `facing` turns it from the front to its side and
+/// `center` is where its center is seen.
+fn face(paint: LinearGradient, facing: Transform, tilt: f32, center: (f32, f32)) -> Scene {
+    let size = SIZE + BLEED;
+
     decal! {
         Block {}
-            .size(SIZE + BLEED)
+            .size(size)
             .position(Position::Absolute)
-            .margin((origin.1, 0.0, 0.0, origin.0))
-            .transform(Transform::matrix(x.0, x.1, y.0, y.1, 0.0, 0.0))
+            .margin((center.1 - size / 2.0, 0.0, 0.0, center.0 - size / 2.0))
+            .transform(facing.rotate_y(TURN).rotate_x(tilt))
             .background(paint)
     }
 }
@@ -28,24 +33,36 @@ fn face(paint: LinearGradient, x: (f32, f32), y: (f32, f32), origin: (f32, f32))
 fn main() {
     let mut engine = Engine::new(EngineOptions::default());
 
-    // iso axes are 30° from the horizontal
-    let (sin, cos) = FRAC_PI_6.sin_cos();
-    // top corner of the cube
-    let (x, y) = (PADDING + cos * SIZE, PADDING);
+    // isometric angle that shows the top
+    let tilt = -FRAC_1_SQRT_2.atan().to_degrees();
+    let (turn_sin, turn_cos) = TURN.to_radians().sin_cos();
+    let (tilt_sin, tilt_cos) = tilt.to_radians().sin_cos();
+
+    // size of the cube in the view
+    let width = SIZE * (turn_sin + turn_cos);
+    let height = SIZE * (tilt_cos - tilt_sin * (turn_sin + turn_cos));
+    let (x, y) = (PADDING + width / 2.0, PADDING + height / 2.0);
+
+    // each face is half an edge out from the center of the cube
+    let half = SIZE / 2.0;
+    let top = (x, y - half * tilt_cos);
+    let left = (x - half * turn_cos, y - half * tilt_sin * turn_sin);
+    let front = (x + half * turn_sin, y - half * tilt_sin * turn_cos);
+
     // lit from the top left
-    let top = gradient(LinearGradient::top_right(), 0xcdf87c, 0x89d972);
-    let left = gradient(LinearGradient::top_right(), 0x438e62, 0x83d370);
-    let right = gradient(LinearGradient::bottom_right(), 0x276955, 0x133134);
+    let top_paint = gradient(LinearGradient::bottom_right(), 0xcdf87c, 0x89d972);
+    let left_paint = gradient(LinearGradient::top_right(), 0x438e62, 0x83d370);
+    let front_paint = gradient(LinearGradient::bottom_right(), 0x276955, 0x133134);
 
     let scene = decal! {
         Block {
             // back to front
-            Scene(face(left, (cos, sin), (0.0, 1.0), (x - cos * SIZE, y + sin * SIZE)))
-            Scene(face(right, (cos, -sin), (0.0, 1.0), (x, y + SIZE)))
-            Scene(face(top, (cos, sin), (-cos, sin), (x, y)))
+            Scene(face(left_paint, Transform::new().rotate_y(-90.0), tilt, left))
+            Scene(face(front_paint, Transform::new(), tilt, front))
+            Scene(face(top_paint, Transform::new().rotate_x(90.0), tilt, top))
         }
-            .width(2.0 * (cos * SIZE + PADDING))
-            .height(2.0 * (SIZE + PADDING))
+            .width(width + 2.0 * PADDING)
+            .height(height + 2.0 * PADDING)
     };
 
     let (svg, _size) = engine
