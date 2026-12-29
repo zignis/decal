@@ -1,0 +1,9 @@
+@layer starlight, decal;
+
+@import './theme.css' layer(decal);
+@import './header.css' layer(decal);
+@import './sidebar.css' layer(decal);
+@import './content.css' layer(decal);
+@import './toc.css' layer(decal);
+@import './footer.css' layer(decal);
+@import './layout.css';

@@ -1,0 +1,33 @@
+.right-sidebar {
+	border-inline-start: none;
+
+	h2 {
+		margin-block: 1rem 0.45rem;
+		padding-left: 0.5rem;
+		font-size: var(--sl-text-xs);
+		font-weight: 700;
+	}
+
+	a {
+		padding-bottom: 0.45rem;
+
+		&[aria-current='true'] {
+			color: var(--sl-color-text-accent);
+		}
+
+		&:hover {
+			color: var(--sl-color-white);
+		}
+	}
+
+	mobile-starlight-toc {
+		> nav {
+			border-top: none;
+			background-color: var(--sl-color-black);
+		}
+
+		.toggle {
+			border-radius: 0;
+		}
+	}
+}

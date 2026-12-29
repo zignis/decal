@@ -4,7 +4,7 @@
 	--dcl-sidebar-edge: calc(var(--dcl-gutter) + var(--sl-sidebar-width));
 }
 
-@media (min-width: 50rem) {
+@media (width >= 50rem) {
 	html:root[data-has-sidebar] {
 		--sl-content-inline-start: var(--dcl-sidebar-edge);
 	}
@@ -19,7 +19,7 @@
 	}
 }
 
-@media (min-width: 72rem) {
+@media (width >= 72rem) {
 	:root[data-has-sidebar] .main-frame {
 		padding-inline-end: var(--dcl-gutter);
 	}
@@ -32,12 +32,6 @@
 	}
 
 	.right-sidebar-panel .sl-container {
-		max-width: calc(
-			(
-					min(100vw, var(--dcl-layout-width)) - var(--sl-sidebar-width) - 2 *
-						var(--sl-content-pad-x) - 2 * var(--sl-sidebar-pad-x)
-				) *
-				0.25
-		);
+		max-width: none;
 	}
 }

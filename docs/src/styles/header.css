@@ -1,0 +1,54 @@
+header.header {
+	border-bottom: 1px solid var(--sl-color-hairline);
+	background-color: var(--sl-color-black);
+	color: var(--sl-color-white);
+}
+
+#starlight__search {
+	--pagefind-ui-border-radius: var(--dcl-radius);
+	--pagefind-ui-image-border-radius: var(--dcl-radius);
+	--sl-search-corners: var(--dcl-radius);
+}
+
+site-search :is(button[data-open-modal], dialog, kbd) {
+	border-radius: var(--dcl-radius);
+}
+
+@media (width >= 50rem) {
+	site-search button[data-open-modal] {
+		height: 2.125rem;
+		color: var(--sl-color-gray-1);
+
+		&:hover {
+			border-color: var(--sl-color-gray-5);
+			background-color: var(--sl-color-gray-6);
+			color: var(--sl-color-gray-1);
+		}
+	}
+}
+
+.sl-menu-button {
+	border-radius: 0;
+	background-color: transparent;
+	box-shadow: none;
+
+	&:has(~ :popover-open) {
+		background-color: var(--sl-color-gray-6);
+	}
+}
+
+@media (width < 50rem) {
+	:is(site-search button[data-open-modal], .sl-menu-button) {
+		align-items: center;
+		justify-content: center;
+		width: var(--sl-menu-button-size);
+		height: var(--sl-menu-button-size);
+		padding: 0;
+		color: var(--sl-color-gray-2);
+
+		svg {
+			width: var(--dcl-icon-size);
+			height: var(--dcl-icon-size);
+		}
+	}
+}

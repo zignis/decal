@@ -1,0 +1,48 @@
+.sidebar-pane {
+	border-inline-end: 0;
+	scrollbar-width: thin;
+
+	summary {
+		flex-direction: row-reverse;
+		gap: 0.375rem;
+		justify-content: start;
+		padding-inline: calc(var(--sl-sidebar-item-padding-inline) / 2)
+			var(--sl-sidebar-item-padding-inline);
+	}
+
+	a,
+	.large {
+		font-size: var(--sl-text-sm);
+	}
+
+	.large {
+		font-weight: 700;
+	}
+
+	:is(summary, a.large):is(:hover, :focus-visible),
+	summary:is(:hover, :focus-visible) .large {
+		color: var(--sl-color-accent-high);
+	}
+
+	ul ul li {
+		margin-inline-start: calc(var(--sl-sidebar-item-padding-inline) + (0.625rem / 2));
+	}
+
+	a[aria-current='page'] {
+		background-color: initial;
+		color: var(--dcl-sidebar-active);
+	}
+
+	ul ul li:has(> a[aria-current='page']) {
+		border-inline-start-color: var(--dcl-sidebar-active);
+	}
+
+	ul ul li:has(> a:not([aria-current='page']):is(:hover, :focus-visible)),
+	ul summary:is(:hover, :focus-visible) ~ ul > li {
+		border-inline-start-color: var(--sl-color-gray-2);
+	}
+}
+
+.sidebar-content {
+	padding-top: 1.5rem;
+}

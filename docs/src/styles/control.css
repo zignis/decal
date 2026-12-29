@@ -1,0 +1,13 @@
+.control {
+	appearance: none;
+	height: 1.75rem;
+	padding: 0 var(--control-pad);
+	border: var(--dcl-border);
+	border-radius: var(--dcl-radius);
+	background-color: transparent;
+	color: var(--sl-color-white);
+
+	&:is(:hover, :focus-visible) {
+		border-color: var(--sl-color-gray-3);
+	}
+}
