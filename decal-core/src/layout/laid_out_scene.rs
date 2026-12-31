@@ -96,6 +96,26 @@ impl<'a> LaidOutScene<'a> {
         Ok(size)
     }
 
+    /// Returns the size of the raster image.
+    pub(crate) fn pixmap_size(
+        &self,
+        options: &RasterizeOptions,
+    ) -> Result<Size<u32>, RasterizeError> {
+        let size = self.size()?;
+        let pixels = Size::from_values(
+            (size.width * options.scale).ceil() as u32,
+            (size.height * options.scale).ceil() as u32,
+        );
+
+        if let Some(max) = options.max_size
+            && (pixels.width > max.width || pixels.height > max.height)
+        {
+            return Err(RasterizeError::TooLarge { size: pixels });
+        }
+
+        Ok(pixels)
+    }
+
     /// Streams the vectorized SVG representation into the given output writer.
     ///
     /// Returns the size of the scene.
@@ -188,7 +208,7 @@ impl<'a> LaidOutScene<'a> {
             .map(|size| (out, size))
     }
 
-    /// Rasterizes the scene into a [`Pixmap`].
+    /// Rasterizes the scene into a [`Pixmap`] of the given size.
     ///
     /// `failed` holds the `href`s of images that failed to load while
     /// preloading.
@@ -199,22 +219,12 @@ impl<'a> LaidOutScene<'a> {
         fonts: &mut FontRegistry,
         image_cache: &ImageCache,
         failed: &HashSet<String>,
+        pixels: Size<u32>,
         options: &RasterizeOptions,
     ) -> Result<(Pixmap, Size<f32>), RasterizeError> {
-        let scale = options.scale;
-        let size = self.size()?;
-        let pixels = Size::from_values(
-            (size.width * scale).ceil() as u32,
-            (size.height * scale).ceil() as u32,
-        );
-
-        if let Some(max) = options.max_size
-            && (pixels.width > max.width || pixels.height > max.height)
-        {
-            return Err(RasterizeError::TooLarge { size: pixels });
-        }
-
-        let tf = options.root_transform.post_scale(scale, scale);
+        let tf = options
+            .root_transform
+            .post_scale(options.scale, options.scale);
         let usvg_options = usvg::Options {
             shape_rendering: options.shape_rendering,
             text_rendering: options.text_rendering,
@@ -237,7 +247,7 @@ impl<'a> LaidOutScene<'a> {
             );
         }
 
-        let (svg, _) = self.vectorize(fonts, &options.vectorize_options)?;
+        let (svg, size) = self.vectorize(fonts, &options.vectorize_options)?;
         let tree =
             Tree::from_str(&svg, &usvg_options, &resolvers).map_err(RasterizeError::Parse)?;
         let mut pixmap =

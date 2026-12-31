@@ -140,15 +140,16 @@ impl Engine {
         scene: &Scene,
         options: &RasterizeOptions,
     ) -> Result<(Pixmap, Size<f32>), RasterizeError> {
-        #[cfg(fetch_sync)]
-        let failed = self.image_cache.preload(scene, &options.image);
-        #[cfg(not(fetch_sync))]
-        let failed = HashSet::new();
-        let output = self.render(scene, |scene, fonts, image_cache| {
-            scene.rasterize(fonts, image_cache, &failed, options)
-        });
-        self.image_cache.cleanup(&options.image);
-        output
+        self.render(scene, |laid_out, fonts, image_cache| {
+            let size = laid_out.pixmap_size(options)?;
+            #[cfg(fetch_sync)]
+            let failed = image_cache.preload(scene, &options.image);
+            #[cfg(not(fetch_sync))]
+            let failed = HashSet::new();
+            let output = laid_out.rasterize(fonts, image_cache, &failed, size, options);
+            image_cache.cleanup(&options.image);
+            output
+        })
     }
 
     /// Rasterizes the given scene into a [`Pixmap`] asynchronously.
@@ -166,11 +167,22 @@ impl Engine {
         scene: &Scene,
         options: &RasterizeOptions<'_>,
     ) -> Result<(Pixmap, Size<f32>), RasterizeError> {
-        let failed = self.image_cache.preload_async(scene, &options.image).await;
-        let output = self.render(scene, |scene, fonts, image_cache| {
-            scene.rasterize(fonts, image_cache, &failed, options)
-        });
-        self.image_cache.cleanup(&options.image);
+        let laid_out = LaidOutScene::new(scene, &mut self.fonts);
+
+        let output = match laid_out.pixmap_size(options) {
+            Ok(pixels) => {
+                let image_cache = &self.image_cache;
+                let failed = image_cache.preload_async(scene, &options.image).await;
+                let output =
+                    laid_out.rasterize(&mut self.fonts, image_cache, &failed, pixels, options);
+                image_cache.cleanup(&options.image);
+                output
+            }
+
+            Err(error) => Err(error),
+        };
+
+        self.fonts.end_render();
         output
     }
 
@@ -520,6 +532,27 @@ mod tests {
             engine.rasterize(&scene, &options).unwrap();
             assert_eq!(requests.load(Ordering::SeqCst), 4);
             assert_eq!(engine.image_cache.0.lock().len(), 0);
+        }
+
+        #[test]
+        fn skips_images_of_rejected_scenes() {
+            let (url, requests) = serve();
+            let scene = scene(&url, 2);
+            let mut engine = Engine::new(EngineOptions::default());
+            let options = RasterizeOptions::default().max_size((8, 8)); 
+            let error = engine.rasterize(&scene, &options).unwrap_err();
+            assert!(matches!(error, RasterizeError::TooLarge { .. }));
+
+            #[cfg(feature = "fetch-async")]
+            {
+                let runtime = Builder::new_current_thread().enable_all().build().unwrap();
+                let error = runtime
+                    .block_on(engine.rasterize_async(&scene, &options))
+                    .unwrap_err();
+                assert!(matches!(error, RasterizeError::TooLarge { .. }));
+            }
+
+            assert_eq!(requests.load(Ordering::SeqCst), 0);
         }
 
         #[test]
