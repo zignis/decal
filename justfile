@@ -35,3 +35,6 @@ run-example example="":
             (cd "$(dirname "$manifest")" && cargo run)
         done
     fi
+
+publish:
+    cargo publish --workspace
